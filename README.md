@@ -39,6 +39,19 @@ O aplicativo usa Web Bluetooth. Funciona no Chrome do Android e do computador, e
 
 Cada pessoa usa a própria chave da API da Anthropic, digitada no aplicativo. Ela fica só no aparelho e vai direto para a Anthropic. O uso é cobrado na conta da chave. **Nunca coloque uma chave neste repositório.** Os dados do carro só saem do aparelho quando você pede a análise. O chassi não é enviado.
 
+## Formas de usar com o Claude
+
+A mesma placa serve para todas: o programa fala por Bluetooth e pelo cabo USB.
+
+| Forma | Precisa de | Situação |
+|---|---|---|
+| Demonstração, com carro simulado | Só abrir o aplicativo | Pronta |
+| Celular ou computador, pelo aplicativo | Chave da API da Anthropic, cobrada por uso | Pronta, falta testar em carro |
+| Computador, com o Claude lendo o aplicativo aberto no Chrome | Conta do Claude com a extensão do Chrome | Ideia, falta testar |
+| Computador, com um conector próprio (servidor MCP) que lê o ESP32 pelo cabo ou Bluetooth | Conta do Claude, sem chave da API | Planejada |
+
+Falta confirmar em quais planos do Claude, inclusive o grátis, cada forma funciona.
+
 ## Cuidados
 
 - Não use em caminhão de 24 V.
@@ -54,6 +67,8 @@ O que mais falta é teste em carro. Abra uma issue com modelo, ano, motor, proto
 
 ## Próximas etapas
 
+- Conector do ScanLivre para o Claude no computador (servidor MCP): ler falhas, ver sensores e gravar
+- Conexão pelo cabo USB também no aplicativo do Chrome
 - Volkswagen e Audi antigos pelo KWP1281
 - Volkswagen pela rede CAN (TP 2.0 e UDS)
 - Placa de circuito impresso
@@ -61,3 +76,7 @@ O que mais falta é teste em carro. Abra uma issue com modelo, ano, motor, proto
 ## Créditos
 
 Descrições de falhas em inglês: [OBDex](https://github.com/foerbsnavi/OBDex), dados em CC0.
+
+## Licença
+
+[GNU GPL versão 3](LICENSE). Você pode usar, estudar, modificar e até vender. Quem distribuir uma versão modificada precisa abrir o código dela com a mesma licença. Sem garantia.
