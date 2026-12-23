@@ -1,0 +1,20 @@
+{
+ "name": "ScanLivre",
+ "short_name": "ScanLivre",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#111214",
+ "theme_color": "#111214",
+ "icons": [
+  {
+   "src": "icone192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icone512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
