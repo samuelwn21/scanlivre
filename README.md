@@ -8,10 +8,11 @@ Ele abre em modo demonstração, com um carro simulado. Dá para conhecer tudo s
 
 ## O que faz
 
-- Lê falhas e mostra a descrição. As mais comuns estão em português.
+- Lê falhas e mostra a descrição. Cerca de 2.500 falhas estão em português.
 - Mostra a luz da injeção, os testes internos e o que mudou desde a última leitura.
 - Apaga falhas, só com o motor parado e depois de ler.
 - Mostra sensores um a um, com gráfico, mínimo, máximo e gravação.
+- Lê sensores próprios da montadora em alguns carros com rede CAN: câmbio, bateria, freios e detalhes do motor. Só leitura.
 - Gráfico da sonda lambda ao vivo, com avaliação da resposta.
 - Diagnóstico com o Claude: envia falhas, sensores e o relato do motorista, e recebe hipóteses e testes a fazer. Pode acompanhar ao vivo.
 - Modo Mitsubishi antigo (MUT-II), usado numa Pajero Full 2004 3.2 diesel.
@@ -75,10 +76,27 @@ O que mais falta é teste em carro. Abra uma issue com modelo, ano, motor, proto
 - Volkswagen pela rede CAN (TP 2.0 e UDS)
 - Mais proteção no circuito: CAN (NUP2105L) e transistor mais forte no pino 1
 
+## Sensores da montadora
+
+| Carro no aplicativo | De onde vêm os dados |
+|---|---|
+| Nivus, Polo, T-Cross, Golf, Audi A3 novo, Grand Cherokee nova | Do próprio modelo |
+| Fox 2015 | Tentativa, com dados de Polo, T-Cross e Nivus |
+| Clio 2014 | Tentativa, com dados do Clio europeu |
+| Peugeot 2008 THP | Tentativa, com dados do 2008 de 2021 |
+
+Só entraram os sensores em que a conta bate com uma leitura real gravada na OBDb. O ScanLivre ainda não testou nenhum deles em carro. Audi A3 2001, Grand Cherokee 2002 e Pajero não têm dados desse tipo.
+
 ## Créditos
 
-Descrições de falhas em inglês: [OBDex](https://github.com/foerbsnavi/OBDex), dados em CC0.
+| Projeto | O que veio dele | Licença |
+|---|---|---|
+| [OBDb](https://github.com/OBDb) | Sensores da montadora, em `extras.json`, selecionados e traduzidos | CC BY-SA 4.0 |
+| [AndrOBD](https://github.com/fr3ts0n/AndrOBD) | Falhas em português, em `falhas_pt.json`, com correções | GPL versão 3 |
+| [OBDex](https://github.com/foerbsnavi/OBDex) | Falhas em inglês, em `codigos.json` | CC0 |
 
 ## Licença
 
 [GNU GPL versão 3](LICENSE). Você pode usar, estudar, modificar e até vender. Quem distribuir uma versão modificada precisa abrir o código dela com a mesma licença. Sem garantia.
+
+O arquivo `extras.json` é a exceção: ele vem da OBDb e segue a licença [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

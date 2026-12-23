@@ -64,7 +64,8 @@ def carrega(arq):
         return {}
 
 
-PT, EN = carrega(AQUI / "falhas_pt.json"), carrega(AQUI.parent / "codigos.json")
+PT = {**carrega(AQUI.parent / "falhas_pt.json"), **carrega(AQUI / "falhas_pt.json")}   # as revisadas a mao valem mais
+EN = carrega(AQUI.parent / "codigos.json")
 
 
 # ---------- caminhos ate o ESP32: todos entregam linhas de texto numa fila ----------

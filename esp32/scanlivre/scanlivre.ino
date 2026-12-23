@@ -447,8 +447,10 @@ bool ehCan29(Proto p) { return p == CAN29_500 || p == CAN29_250; }
 // ---------- CAN ----------
 void canFecha() { if (canAberto) { twai_stop(); twai_driver_uninstall(); canAberto = false; } }
 
-bool canAbre(bool k500, bool escuta, int filtro) {   // filtro: 0 = tudo, 11 ou 29 = respostas OBD
+int filtroAtual = 0;
+bool canAbre(bool k500, bool escuta, int filtro) {   // filtro: 0 = tudo, 11 ou 29 = respostas OBD, maior = so esse endereco
   canFecha();
+  filtroAtual = filtro;
   twai_general_config_t g = TWAI_GENERAL_CONFIG_DEFAULT((gpio_num_t)CAN_TX, (gpio_num_t)CAN_RX,
                               escuta ? TWAI_MODE_LISTEN_ONLY : TWAI_MODE_NORMAL);
   g.rx_queue_len = 64;
@@ -456,6 +458,7 @@ bool canAbre(bool k500, bool escuta, int filtro) {   // filtro: 0 = tudo, 11 ou 
   twai_filter_config_t f = TWAI_FILTER_CONFIG_ACCEPT_ALL();
   if (filtro == 11) { f.acceptance_code = 0x7E8UL << 21; f.acceptance_mask = ~(uint32_t)(0x7F8UL << 21); }
   if (filtro == 29) { f.acceptance_code = 0x18DAF100UL << 3; f.acceptance_mask = ~(uint32_t)(0x1FFFFF00UL << 3); }
+  if (filtro > 29) { f.acceptance_code = (uint32_t)filtro << 21; f.acceptance_mask = ~(uint32_t)(0x7FFUL << 21); }
   if (twai_driver_install(&g, k500 ? &t5 : &t2, &f) != ESP_OK) return false;
   if (twai_start() != ESP_OK) { twai_driver_uninstall(); return false; }
   canAberto = true;
@@ -493,6 +496,8 @@ bool canEnvia(uint32_t id, const uint8_t *d) {
 }
 
 void canPede(const uint8_t *req, int n) {
+  int filtro = ehCan29(proto) ? 29 : 11;
+  if (filtroAtual != filtro && !canAbre(proto == CAN11_500 || proto == CAN29_500, false, filtro)) return;
   twai_message_t m;
   while (twai_receive(&m, 0) == ESP_OK) {}
   uint8_t q[8] = {(uint8_t)n};
@@ -999,6 +1004,66 @@ void appMitsu(const char *arg) {
   fechaRx();
 }
 
+// Leitura propria da montadora. So os servicos 21 e 22, que apenas leem. Um pedido, uma central.
+// @X 7E0 7E8 22F40C  ->  @X ok 0D48 | @X nao 31 (a central recusou) | @X mudo
+void appExtra(const char *a) {
+  if (!appLigado) { appErro("conecte primeiro"); return; }
+  if (proto != CAN11_500 && proto != CAN11_250) { appErro("extras so em CAN de 11 bits"); return; }
+  unsigned tx = 0, rx = 0; char h[8] = "";
+  if (sscanf(a, "%3x %3x %7s", &tx, &rx, h) != 3) { appErro("pedido invalido"); return; }
+  uint8_t q[8] = {0};
+  int n = strlen(h) / 2;
+  for (int i = 0; i < n; i++) {
+    unsigned b;
+    if (!isxdigit(h[2 * i]) || !isxdigit(h[2 * i + 1]) || sscanf(h + 2 * i, "%2x", &b) != 1) { appErro("pedido invalido"); return; }
+    q[i + 1] = b;
+  }
+  q[0] = n;
+  bool leitura = strlen(h) % 2 == 0 && ((q[1] == 0x22 && n == 3) || (q[1] == 0x21 && n == 2));
+  if (!leitura || tx < 0x600 || tx > 0x7FF || tx == 0x7DF || rx < 0x600 || rx > 0x7FF || rx == tx) { appErro("so leitura 21 ou 22"); return; }
+  if (filtroAtual != (int)rx && !canAbre(proto == CAN11_500, false, rx)) { appErro("nao abriu o CAN"); return; }
+  twai_message_t m;
+  while (twai_receive(&m, 0) == ESP_OK) {}
+  static uint8_t d[128];
+  int tem = 0, total = 0; uint8_t seq = 1;
+  uint32_t t = millis(), limite = 150;
+  if (!canEnvia(tx, q)) { Tela.println("@X mudo"); return; }
+  while (millis() - t < limite) {
+    if (twai_receive(&m, pdMS_TO_TICKS(5)) != ESP_OK || m.extd || m.identifier != rx || m.data_length_code < 2) continue;
+    int tipo = m.data[0] >> 4;
+    if (tipo == 0 && !total) {
+      int len = m.data[0] & 15;
+      if (len < 1 || len >= m.data_length_code) continue;
+      if (m.data[1] == 0x7F) {
+        if (len < 3 || m.data[2] != q[1]) continue;
+        if (m.data[3] == 0x78) { t = millis(); limite = 3000; continue; }
+        Tela.printf("@X nao %02X\n", m.data[3]); return;
+      }
+      if (m.data[1] != q[1] + 0x40 || len < n || memcmp(m.data + 2, q + 2, n - 1)) continue;
+      memcpy(d, m.data + 1, len); tem = total = len;
+    } else if (tipo == 1 && !total && m.data_length_code == 8) {
+      if (m.data[2] != q[1] + 0x40 || memcmp(m.data + 3, q + 2, n - 1)) continue;
+      total = ((m.data[0] & 15) << 8) | m.data[1];
+      if (total > (int)sizeof(d)) total = sizeof(d);
+      memcpy(d, m.data + 2, 6); tem = 6;
+      const uint8_t fc[8] = {0x30, 0, 0, 0, 0, 0, 0, 0};
+      canEnvia(tx, fc);
+      t = millis(); limite = 500;
+    } else if (tipo == 2 && total) {
+      if ((m.data[0] & 15) != (seq & 15)) break;   // faltou um pedaco
+      seq++;
+      for (int i = 1; i < m.data_length_code && tem < total; i++) d[tem++] = m.data[i];
+    }
+    if (total && tem >= total) {
+      Tela.print("@X ok ");
+      for (int i = n; i < total; i++) Tela.printf("%02X", d[i]);
+      Tela.println();
+      return;
+    }
+  }
+  Tela.println("@X mudo");
+}
+
 void app() {                                      // ja leu o '@'
   char l[96]; int n = 0;
   uint32_t t = millis();
@@ -1017,6 +1082,7 @@ void app() {                                      // ja leu o '@'
     case 'A': appApaga(arg); break;
     case 'I': appChassi(); break;
     case 'M': appMitsu(arg); break;
+    case 'X': appExtra(arg); break;
     case 'Q': desconecta(); appLigado = false; Tela.println("@Q"); break;
     case 'S': Tela.println("@S"); break;
     default: appErro("comando desconhecido");
@@ -1044,7 +1110,7 @@ void setup() {
   Serial.begin(115200);
   bleComeca();
   delay(500);
-  Tela.println("\nScanLivre v11");
+  Tela.println("\nScanLivre v12");
   Tela.println(CIRCUITO == 2 ? "Linha K: chip L9637D" : "Linha K: transistores");
   menu();
 }
