@@ -73,7 +73,7 @@ O que mais falta é teste em carro. Abra uma issue com modelo, ano, motor, proto
 - Conexão pelo cabo USB também no aplicativo do Chrome
 - Volkswagen e Audi antigos pelo KWP1281
 - Volkswagen pela rede CAN (TP 2.0 e UDS)
-- Placa de circuito impresso, com proteção no CAN (NUP2105L) e transistor mais forte e protegido no pino 1
+- Mais proteção no circuito: CAN (NUP2105L) e transistor mais forte no pino 1
 
 ## Créditos
 
