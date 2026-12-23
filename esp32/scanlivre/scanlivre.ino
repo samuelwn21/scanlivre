@@ -437,7 +437,7 @@ bool canAberto = false;
 
 struct Resposta { uint32_t origem; int n, total; uint8_t d[128]; };
 Resposta resp[8];
-int nResp;
+int nResp, nRecusa;
 bool rapida = false;                              // aplicativo ao vivo: volta na primeira resposta completa
 bool podeApagar = false;                          // so apagaFalhas() liga, por um instante
 
@@ -472,15 +472,24 @@ int canEscuta(bool k500) {
   twai_status_info_t st;
   twai_get_status_info(&st);
   canFecha();
-  if (bons >= 3) return 1;
+  if (bons >= 1) return 1;                        // quadro com CRC certo ja prova a velocidade
   return st.bus_error_count > 5 ? -1 : 0;
 }
 
-void canEnvia(uint32_t id, const uint8_t *d) {
+bool canEnvia(uint32_t id, const uint8_t *d) {
   twai_message_t m = {};
   m.identifier = id; m.extd = id > 0x7FF; m.ss = 1; m.data_length_code = 8;
   for (int i = 0; i < 8; i++) m.data[i] = d[i];
-  twai_transmit(&m, pdMS_TO_TICKS(50));
+  uint32_t t = millis();
+  do {
+    twai_status_info_t a, b;
+    twai_get_status_info(&a);
+    if (twai_transmit(&m, pdMS_TO_TICKS(50)) != ESP_OK) return false;
+    uint32_t t1 = millis();
+    do { delay(1); twai_get_status_info(&b); } while (b.msgs_to_tx && millis() - t1 < 20);
+    if (b.arb_lost_count == a.arb_lost_count) return b.tx_failed_count == a.tx_failed_count;
+  } while (millis() - t < 60);
+  return false;
 }
 
 void canPede(const uint8_t *req, int n) {
@@ -502,12 +511,17 @@ void canPede(const uint8_t *req, int n) {
     if (tipo == 0) {
       int len = m.data[0] & 15;
       if (len == 0 || len > 7 || len >= m.data_length_code) continue;
-      if (m.data[1] == 0x7F) { if (len >= 3 && m.data[3] == 0x78) { t = millis(); limite = 3000; } continue; }
+      if (m.data[1] == 0x7F) {
+        if (len >= 3 && m.data[2] == req[0]) { if (m.data[3] == 0x78) { t = millis(); limite = 3000; } else nRecusa++; }
+        continue;
+      }
+      if (n > 1 && (len < 2 || m.data[2] != req[1])) continue;
       if (m.data[1] != req[0] + 0x40 || r >= 0 || nResp >= 8) continue;
       Resposta &p = resp[nResp++];
       p.origem = m.identifier; p.n = p.total = len;
       for (int i = 0; i < len; i++) p.d[i] = m.data[1 + i];
     } else if (tipo == 1 && m.data_length_code == 8) {
+      if (n > 1 && m.data[3] != req[1]) continue;
       if (m.data[2] != req[0] + 0x40 || r >= 0 || nResp >= 8) continue;
       Resposta &p = resp[nResp++];
       p.origem = m.identifier; p.total = ((m.data[0] & 15) << 8) | m.data[1]; p.n = 6;
@@ -530,7 +544,7 @@ void canPede(const uint8_t *req, int n) {
 void kEnviaMsg(const uint8_t *m, int n) {
   delay(60);
   limpa();
-  for (int i = 0; i < n; i++) { enviaByte(m[i], 10400); delay(5); }
+  for (int i = 0; i < n; i++) { enviaByte(m[i], 10400); delay(6); }
   for (int i = 0; i < n; i++) leByte(20);         // eco
 }
 
@@ -541,6 +555,7 @@ int kLeMsg(uint8_t *b, int maxn, uint32_t espera) {   // devolve tamanho, ou 0
   while (n < maxn && n != falta) {
     if ((c = leByte(22)) < 0) break;
     b[n++] = c;
+    if (proto == ISO_9141 && n == 11) break;
     if (proto != ISO_9141) {                      // KWP informa o tamanho
       int len = b[0] & 0x3F;
       if (n == 3 && len) falta = len + 4;
@@ -572,7 +587,9 @@ void kPede(const uint8_t *req, int n) {
     int cab = (proto != ISO_9141 && !(b[0] & 0x3F)) ? 4 : 3;
     int len = tam - cab - 1;
     if (len >= 3 && b[cab] == 0x7F && b[cab + 2] == 0x78) { espera = 3000; continue; }
-    if (len < 1 || b[cab] != req[0] + 0x40) continue;
+    if (len >= 3 && b[cab] == 0x7F && b[cab + 1] == req[0]) { nRecusa++; continue; }
+    if (len < 1 || len > (int)sizeof(resp[0].d) || b[cab] != req[0] + 0x40) continue;
+    if (n > 1 && (len < 2 || b[cab + 1] != req[1])) continue;
     Resposta &p = resp[nResp++];
     p.origem = b[2]; p.n = p.total = len;
     for (int i = 0; i < len && i < (int)sizeof(p.d); i++) p.d[i] = b[cab + i];
@@ -700,7 +717,7 @@ bool abreKwpRapido() {
   kBaixo(); delay(25); kSolta(); delay(25);
   limpa();
   const uint8_t m[5] = {0xC1, 0x33, 0xF1, 0x81, 0x66};
-  for (uint8_t b : m) { enviaByte(b, 10400); delay(5); }
+  for (uint8_t b : m) { enviaByte(b, 10400); delay(6); }
   for (int i = 0; i < 5; i++) leByte(20);
   uint8_t r[20];
   int n = kLeMsg(r, sizeof r, 200);
@@ -729,7 +746,7 @@ bool abreLento() {
 int pede(uint8_t modo, int pid = -1) {
   if (modo != 0x01 && modo != 0x03 && modo != 0x07 && modo != 0x09 && modo != 0x0A && !(modo == 0x04 && podeApagar)) return 0;
   uint8_t q[2] = {modo, (uint8_t)pid};
-  nResp = 0;
+  nResp = nRecusa = 0;
   int nq = pid < 0 ? 1 : 2;
   if (ehCan(proto)) canPede(q, nq); else if (proto == J1850_VPW) vpwPede(q, nq); else kPede(q, nq);
   return nResp;
@@ -756,6 +773,7 @@ bool conectaOBD(bool soVpw = false) {
   pino1(false);                                   // OBD2 padrao nunca usa o pino 1
   static Proto ultimo = NENHUM;
   if (soVpw) { if (abre(J1850_VPW)) { ultimo = proto; return true; } return false; }
+  if (ehCan(ultimo) && canEscuta(ultimo == CAN11_500 || ultimo == CAN29_500) < 0) ultimo = NENHUM;
   if (ultimo != NENHUM && (ehCan(ultimo) || !sessaoMut) && abre(ultimo)) return true;
   ultimo = NENHUM;
   uint8_t lixo[12];                               // so escuta: ha conversa J1850 no pino 2?
@@ -915,6 +933,9 @@ void appVivo(const char *arg) {
 void appFalhas() {
   if (!appPronto()) return;
   const uint8_t modos[] = {0x03, 0x07, 0x0A};
+  if (suporta[1] && pede(0x01, 0x01))             // luz da injecao e testes internos, uma linha por central
+    for (int r = 0; r < nResp; r++) if (resp[r].n >= 6)
+      Tela.printf("@P %02X%02X%02X%02X\n", resp[r].d[2], resp[r].d[3], resp[r].d[4], resp[r].d[5]);
   for (uint8_t m : modos) {
     int ok = pede(m);
     Tela.printf("@F %02X %s", m, ok ? "ok" : "mudo");
@@ -931,12 +952,15 @@ void appFalhas() {
 void appApaga(const char *arg) {
   if (!appPronto()) return;
   if (!strstr(arg, "APAGAR")) { appErro("falta confirmar"); return; }
-  if (!pede(0x01, 0x0C) || resp[0].n < 4) { appErro("nao li a rotacao, nao vou apagar"); return; }
-  if (resp[0].d[2] || resp[0].d[3]) { appErro("desligue o motor e deixe so a chave ligada"); return; }
+  if (!pede(0x01, 0x0C)) { appErro("nao li a rotacao, nao vou apagar"); return; }
+  for (int r = 0; r < nResp; r++) {
+    if (resp[r].n < 4) { appErro("nao li a rotacao, nao vou apagar"); return; }
+    if (resp[r].d[2] || resp[r].d[3]) { appErro("desligue o motor e deixe so a chave ligada"); return; }
+  }
   podeApagar = true;
   int n = pede(0x04);
   podeApagar = false;
-  if (n) Tela.println("@A ok"); else appErro("a central recusou apagar");
+  if (n && !nRecusa) Tela.println("@A ok"); else appErro("a central recusou apagar");
   ultimoPedido = millis();
 }
 
@@ -1020,7 +1044,7 @@ void setup() {
   Serial.begin(115200);
   bleComeca();
   delay(500);
-  Tela.println("\nScanLivre v10");
+  Tela.println("\nScanLivre v11");
   Tela.println(CIRCUITO == 2 ? "Linha K: chip L9637D" : "Linha K: transistores");
   menu();
 }
@@ -1031,11 +1055,20 @@ void loop() {
     pino1(false);
     if (appLigado) { desconecta(); appLigado = false; }
   }
+  static uint32_t ultimoUso = 0;
+  if (Tela.available() || !modoMitsu) ultimoUso = millis();
+  else if (millis() - ultimoUso > 600000UL) { pino1(false); ultimoUso = millis(); }  // 10 min parado: solta o pino 1
   if (!Tela.available()) {
-    if (appLigado && !ehCan(proto) && millis() - ultimoPedido > 2000) { pede(0x01, 0x00); ultimoPedido = millis(); }  // nao deixa a linha K dormir
+    if (appLigado && !ehCan(proto) && millis() - ultimoPedido > 2000) {
+      static int semResposta = 0;
+      semResposta = pede(0x01, 0x00) ? 0 : semResposta + 1;
+      ultimoPedido = millis();
+      if (semResposta >= 2) { semResposta = 0; appLigado = false; desconecta(); appErro("perdeu a conexao"); }
+    }  // nao deixa a linha K dormir
     return;
   }
   char c = Tela.read();
+  if (c == '\n' || c == '\r') return;
   if (c == '@') { app(); return; }
   if (appLigado && isalpha((unsigned char)c)) { desconecta(); appLigado = false; }
   delay(60);                                      // recebe o resto da linha

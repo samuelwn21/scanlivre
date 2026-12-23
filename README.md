@@ -9,7 +9,8 @@ Ele abre em modo demonstração, com um carro simulado. Dá para conhecer tudo s
 ## O que faz
 
 - Lê falhas e mostra a descrição. As mais comuns estão em português.
-- Apaga falhas, só com o motor parado e depois de salvar o relatório.
+- Mostra a luz da injeção, os testes internos e o que mudou desde a última leitura.
+- Apaga falhas, só com o motor parado e depois de ler.
 - Mostra sensores um a um, com gráfico, mínimo, máximo e gravação.
 - Gráfico da sonda lambda ao vivo, com avaliação da resposta.
 - Diagnóstico com o Claude: envia falhas, sensores e o relato do motorista, e recebe hipóteses e testes a fazer. Pode acompanhar ao vivo.
@@ -31,9 +32,9 @@ O Bluetooth compilou, mas ainda não foi testado num ESP32. **É um projeto em d
 1. `documentos/ScanLivre_placa_principal.pdf`: esquema, lista de peças e testes.
 2. `documentos/ScanLivre_placa_perfurada.pdf`: desenho da placa, fio por fio.
 3. `documentos/ScanLivre_plaquinha_J1850.pdf`: circuito opcional para Chrysler e GM antigos.
-4. Grave `esp32/scanlivre/scanlivre.ino` num ESP32 comum (WROOM). Na Arduino IDE, use a placa "ESP32 Dev Module" e Partition Scheme: Huge APP.
+4. Grave `esp32/scanlivre/scanlivre.ino` num ESP32 comum (WROOM). Na Arduino IDE, use a placa "ESP32 Dev Module" e Partition Scheme: Huge APP. O programa vem para o chip L9637D. Na placa com transistores, mude para `#define CIRCUITO 1`.
 
-O aplicativo usa Web Bluetooth. Funciona no Chrome do Android e do computador, e não funciona no iPhone.
+Depois de aberto uma vez, o aplicativo abre sem internet. Ele usa Web Bluetooth. Funciona no Chrome do Android e do computador, e não funciona no iPhone.
 
 ## Diagnóstico com o Claude
 
@@ -48,13 +49,14 @@ A mesma placa serve para todas: o programa fala por Bluetooth e pelo cabo USB.
 | Demonstração, com carro simulado | Só abrir o aplicativo | Pronta |
 | Celular ou computador, pelo aplicativo | Chave da API da Anthropic, cobrada por uso | Pronta, falta testar em carro |
 | Computador, com o Claude lendo o aplicativo aberto no Chrome | Conta do Claude com a extensão do Chrome | Ideia, falta testar |
-| Computador, com um conector próprio (servidor MCP) que lê o ESP32 pelo cabo ou Bluetooth | Conta do Claude, sem chave da API | Planejada |
+| Computador, com um conector próprio (servidor MCP) que lê o ESP32 pelo cabo ou Bluetooth | Conta do Claude, sem chave da API | Primeira versão em [`conector/`](conector/README.md), testada só com leitor simulado |
 
 Falta confirmar em quais planos do Claude, inclusive o grátis, cada forma funciona.
 
 ## Cuidados
 
 - Não use em caminhão de 24 V.
+- Monte o protetor D4 (TVS 1.5KE27A). Sem ele, um pico do alternador pode queimar o leitor.
 - Regule o LM2596 em 5,2 V antes de ligar no ESP32.
 - O modo Mitsubishi liga o pino 1 ao terra. Não use em outros carros.
 - Tire o leitor da tomada depois de usar.
@@ -67,11 +69,11 @@ O que mais falta é teste em carro. Abra uma issue com modelo, ano, motor, proto
 
 ## Próximas etapas
 
-- Conector do ScanLivre para o Claude no computador (servidor MCP): ler falhas, ver sensores e gravar
+- Testar o conector do Claude com o ESP32 e em carro
 - Conexão pelo cabo USB também no aplicativo do Chrome
 - Volkswagen e Audi antigos pelo KWP1281
 - Volkswagen pela rede CAN (TP 2.0 e UDS)
-- Placa de circuito impresso
+- Placa de circuito impresso, com proteção no CAN (NUP2105L) e transistor mais forte e protegido no pino 1
 
 ## Créditos
 
