@@ -35,7 +35,9 @@ O Bluetooth compilou, mas ainda não foi testado num ESP32. **É um projeto em d
 3. `documentos/ScanLivre_plaquinha_J1850.pdf`: circuito opcional para Chrysler e GM antigos.
 4. Grave `esp32/scanlivre/scanlivre.ino` num ESP32 comum (WROOM). Na Arduino IDE, use a placa "ESP32 Dev Module" e Partition Scheme: Huge APP. O programa vem para o chip L9637D. Na placa com transistores, mude para `#define CIRCUITO 1`.
 
-O Painel é um dash personalizável. Vem com três prontos: Cockpit 3D, Clássico e Pista. Toque em Editar para mover, mudar o tamanho, trocar a informação, a cor, a escala e o aviso de cada mostrador. Dá para criar outros, e cada um guarda um arranjo em pé e outro deitado, só naquele aparelho. O consumo em km/L é uma estimativa. O dash foi testado só com o carro simulado.
+O Painel é um dash personalizável. Vem com quatro prontos: Cockpit 3D, Clássico, Pista e Mapa. Toque em Editar para mover, mudar o tamanho, trocar a informação, a cor, a escala e o aviso de cada mostrador. Dá para criar outros, e cada um guarda um arranjo em pé e outro deitado, só naquele aparelho. O consumo em km/L é uma estimativa. O dash foi testado só com o carro simulado.
+
+O mapa é opcional e só mostra onde o carro está, sem rota. Usa o GPS e a internet do aparelho. As imagens são do [OpenStreetMap](https://www.openstreetmap.org/copyright), cujo servidor recebe a região vista na tela. O servidor gratuito não dá garantia e não serve para muita gente: para uso maior, troque o endereço no começo de `mapa.js`.
 
 O carro 3D é desenho próprio (`carro3d.js`) e usa a biblioteca [three.js](https://threejs.org), licença MIT (`three.module.min.js`).
 

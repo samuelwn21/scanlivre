@@ -1,5 +1,5 @@
 // Rede primeiro. Sem internet, usa a copia guardada.
-const C='scanlivre',F=['./','codigos.json','falhas_pt.json','extras.json','carro3d.js','three.module.min.js','manifest.webmanifest','icone192.png','icone512.png'];
+const C='scanlivre',F=['./','codigos.json','falhas_pt.json','extras.json','carro3d.js','mapa.js','three.module.min.js','manifest.webmanifest','icone192.png','icone512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!='GET'||u.origin!=location.origin)return;
