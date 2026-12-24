@@ -39,6 +39,8 @@ O Painel é um dash personalizável. Vem com quatro prontos: Cockpit 3D, Clássi
 
 O mapa é opcional e só mostra onde o carro está, sem rota. Usa o GPS e a internet do aparelho. As imagens são do [OpenStreetMap](https://www.openstreetmap.org/copyright), cujo servidor recebe a região vista na tela. O servidor gratuito não dá garantia e não serve para muita gente: para uso maior, troque o endereço no começo de `mapa.js`.
 
+O mapinha redondo (`minimapa.js`) desenha só as ruas e gira com o carro. As ruas vêm do [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), dados do [OpenStreetMap](https://www.openstreetmap.org/copyright), sem chave e sem garantia.
+
 O carro 3D é desenho próprio (`carro3d.js`) e usa a biblioteca [three.js](https://threejs.org), licença MIT (`three.module.min.js`).
 
 Depois de aberto uma vez, o aplicativo abre sem internet. Ele usa Web Bluetooth. Funciona no Chrome do Android e do computador, e não funciona no iPhone.
