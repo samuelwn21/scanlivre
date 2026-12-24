@@ -37,6 +37,8 @@ O Bluetooth compilou, mas ainda não foi testado num ESP32. **É um projeto em d
 
 O Painel é um dash personalizável. Vem com quatro prontos: Cockpit 3D, Clássico, Pista e Mapa. Toque em Editar para mover, mudar o tamanho, trocar a informação, a cor, a escala e o aviso de cada mostrador. Dá para criar outros, e cada um guarda um arranjo em pé e outro deitado, só naquele aparelho. O consumo em km/L é uma estimativa. O dash foi testado só com o carro simulado.
 
+A tela Logs grava vários sensores ao mesmo tempo e fica só no aparelho. Tem gráficos com o mesmo tempo, zoom, resumo, marcas e arquivo CSV para baixar e abrir. O leitor pergunta um sensor por vez, e cada leitura leva o tempo do relógio dele. Testada só com o carro simulado.
+
 O mapa é opcional e só mostra onde o carro está, sem rota. Usa o GPS e a internet do aparelho. As imagens são do [OpenStreetMap](https://www.openstreetmap.org/copyright), cujo servidor recebe a região vista na tela. O servidor gratuito não dá garantia e não serve para muita gente: para uso maior, troque o endereço no começo de `mapa.js`.
 
 O mapinha redondo (`minimapa.js`) desenha só as ruas e gira com o carro. As ruas vêm do [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), dados do [OpenStreetMap](https://www.openstreetmap.org/copyright), sem chave e sem garantia.

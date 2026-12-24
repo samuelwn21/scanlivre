@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ScanLivre</title>
-<meta name="claude:search" content="ScanLivre, aplicativo de diagnóstico automotivo para celular que conversa por Bluetooth com um leitor OBD2 feito com ESP32. Mostra rotação e sensores ao vivo, lê e apaga códigos de falha em português, tem gráfico da sonda lambda e modo Mitsubishi antigo. O painel é um dash personalizável, com um cockpit de carro 3D e um mapa opcional que mostra a posição do carro. Visual de instrumento de medição, cinza alumínio, preto e laranja, com modo demonstração. Parecido com um scanner automotivo.">
+<meta name="claude:search" content="ScanLivre, aplicativo de diagnóstico automotivo para celular que conversa por Bluetooth com um leitor OBD2 feito com ESP32. Mostra rotação e sensores ao vivo, lê e apaga códigos de falha em português, grava logs de vários sensores com tela de análise, tem gráfico da sonda lambda e modo Mitsubishi antigo. O painel é um dash personalizável, com um cockpit de carro 3D e um mapa opcional que mostra a posição do carro. Visual de instrumento de medição, cinza alumínio, preto e laranja, com modo demonstração. Parecido com um scanner automotivo.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23111214'/%3E%3Cpath d='M10 30h44M10 30v14M24.700 30v9M39.300 30v9M54 30v14' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M32 16v30' stroke='%23ff4f00' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,7 +46,7 @@ header button{background:#24262a;border-color:#3b3e44;color:#fff}
 <section id="painel" class="on">
 <style>
 main>#painel.on{max-width:none;height:100%;padding:0;--hb:56px}
-#db{height:var(--hb);display:flex;gap:8px;align-items:center;padding:6px 12px}#db select{flex:0 1 210px;font-weight:500}#db button{padding:0 14px;white-space:nowrap}#db .esp{flex:1}#dfl{display:none;gap:8px;align-items:center}#db.ed #dfl{display:flex}
+#db{height:var(--hb);display:flex;gap:8px;align-items:center;padding:6px 12px}#db select{flex:0 1 210px;font-weight:500}#db button{padding:0 14px;white-space:nowrap}#db .esp{flex:1}#db #dgr{width:44px;padding:0;flex:none}#dgr i{display:block;width:16px;height:16px;border-radius:50%;background:#e02d22;margin:auto}#db.ed #dgr{display:none}#dgr[hidden]{display:none}#dfl{display:none;gap:8px;align-items:center}#db.ed #dfl{display:flex}
 #dash{position:relative;height:calc(100% - var(--hb));min-height:300px;overflow:hidden;background:var(--bg);color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:pan-y}
 #dash.noite{color-scheme:dark;background:radial-gradient(120% 75% at 50% 30%,#1a2430 0,#0c1118 55%,#05070a 100%)}
 .w{position:absolute;touch-action:inherit}.w canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -72,7 +72,7 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
 @media(max-width:560px){#db .lg{display:none}#db{gap:6px;padding:6px 8px}#db button{padding:0 11px}#db.ed #dqual,#db.ed .esp{display:none}main>#painel.on.ed{--hb:108px}#db.ed{flex-wrap:wrap}#db.ed #dfl{order:9;flex:1 0 100%}#db.ed #dfl select{flex:1}#db.ed button{flex:1 0 auto;padding:0 7px;font-size:15px}}
 </style>
  <div id="db"><select id="dqual" aria-label="Dash"></select><span class="esp"></span><label id="dfl">Fundo<select id="dfu"></select></label>
-  <button id="dmais" hidden>Adicionar</button><button id="ddes" hidden>Desfazer</button><button id="dres" hidden>Restaurar</button><button id="ded">Editar</button><button id="dch">Tela cheia</button></div>
+  <button id="dmais" hidden>Adicionar</button><button id="ddes" hidden>Desfazer</button><button id="dres" hidden>Restaurar</button><button id="dgr" aria-label="Gravar log" title="Gravar log"><i></i></button><button id="ded">Editar</button><button id="dch">Tela cheia</button></div>
  <div id="dash"><div id="dvz"><p>Dash vazio.<br>Toque em Editar e depois em Adicionar.</p></div><div id="dst"></div><p id="dcr" hidden><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p><button id="dsai">Sair</button></div>
  <p id="nota" class="dim"></p>
  <dialog id="edw" aria-labelledby="edt"><h3 id="edt">Mostrador</h3><button id="edk" style="width:100%;margin-top:12px">Colocar o carro 3D</button><button id="edm" style="width:100%;margin-top:8px">Colocar o mapa</button><button id="edr" style="width:100%;margin-top:8px">Colocar o mapinha redondo</button><div id="edc"></div><div class="row" style="margin-top:18px"><button id="edx">Remover</button><button id="edf">Para a frente</button><button id="edb">Para trás</button><button id="edo" class="pri">Pronto</button></div></dialog>
@@ -123,7 +123,7 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
 </style>
  <h2>Sensores um a um</h2>
  <p class="dim" style="margin:6px 0 14px">Marque os que quer acompanhar, até 12. Quanto menos sensores, mais rápida a leitura. Toque no nome para ver o gráfico.</p>
- <div class="row"><button id="grav">Gravar</button><button id="csv" disabled>Copiar gravação</button><span id="taxa" class="dim num"></span></div>
+ <div class="row"><button id="grav">Gravar</button><button id="csv">Ver logs</button><span id="taxa" class="dim num"></span></div>
  <canvas id="grande" role="img" aria-label="Gráfico do sensor escolhido"></canvas><p id="gnome" class="dim" style="font-size:14px"></p>
  <div id="ls"></div>
  <h2 style="margin-top:30px">Sensores da montadora</h2>
@@ -132,6 +132,8 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
  <div id="xl"></div>
  <p class="dim" id="xc" style="font-size:14px;max-width:66ch;margin-top:12px">Dados da <a href="https://github.com/OBDb" target="_blank" rel="noopener">OBDb</a>, licença <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a>, selecionados e traduzidos pelo ScanLivre.</p>
 </section>
+
+<section id="logs"></section>
 
 <section id="analise">
 <style>
@@ -172,6 +174,7 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
 <style>
 nav{background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{flex:1;border:0;border-top:3px solid transparent;border-radius:0;background:none;padding:0 2px;min-height:54px;font-size:13px;font-weight:500;color:var(--dim)}
+@media(max-width:480px){nav button{font-size:12px;padding:0}}
 nav button[aria-current=page]{color:var(--ink);border-top-color:var(--ac)}
 dialog{border:0;border-radius:10px;background:var(--card);color:var(--ink);max-width:min(440px,92vw);padding:22px}dialog::backdrop{background:#000a}
 dialog p{margin:10px 0 18px}
@@ -181,6 +184,7 @@ dialog p{margin:10px 0 18px}
 <div id="msg" role="alert"></div>
 <dialog id="dlg"><h3 id="dt"></h3><p id="dp"></p><div class="row"><button id="dn">Cancelar</button><button id="ds" class="pri"></button></div></dialog>
 
+<script src="logs.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -385,7 +389,7 @@ const descr=c=>PT[c]||FP[c]||(EN[c]&&!/^ISO\/SAE/i.test(EN[c])?EN[c]:fabrica(c)?
 const SV='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 let via=null,espera=null,resto='',sup=[],proto=0,vivo=false,ocupado=false;
 const PROTO=['','CAN 11 bits, 500k','CAN 29 bits, 500k','CAN 11 bits, 250k','CAN 29 bits, 250k','KWP2000 rápido','ISO 9141-2','KWP2000 lento','J1850 VPW'];
-const dados={},hist={};let regs=[],gravando=false,cont=0;
+const dados={},hist={};let cont=0,LG=null;
 function msg(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',7000)}
 function estado(h){$('est').innerHTML=h}
 let fila=Promise.resolve();
@@ -403,7 +407,7 @@ function linha(l){
  if(/^Modo Mitsubishi.*(LIGADO|DESLIGADO)|^Modo Mitsubishi: /.test(l))mitsu(/: LIGADO|LIGADO:/.test(l)&&!/DESLIGADO/.test(l));
  if(espera)espera(l);else if(l.startsWith('@E ')){vivo=false;if(mviv){mviv=false;$('mviv').textContent='Ao vivo'}msg(traduz(l.slice(3)));if(!mlig&&/perdeu a conexao|conecte primeiro/.test(l))religa()}}
 function religa(){return tarefa(async()=>{try{await acha()}catch(e){sup=[];estado('<b>Leitor conectado</b>, mas o carro não respondeu.');$('denovo').hidden=false;throw e}})}
-function ponto(p,t,v){const h=hist[p]??=[];if(h.length&&t<h.at(-1)[0]-1000)h.length=0;h.push([t,v]);while(h.length>2&&t-h[0][0]>60000)h.shift();const d=dados[p]??={min:v,max:v};const qa=d.q;d.v=v;d.q=performance.now();if(p=='0D')viaja(v,d.q-qa);d.min=Math.min(d.min,v);d.max=Math.max(d.max,v);cont++;if(gravando&&regs.length<200000)regs.push([t,p,v]);sujo=true}
+function ponto(p,t,v){const h=hist[p]??=[];if(h.length&&t<h.at(-1)[0]-1000)h.length=0;h.push([t,v]);while(h.length>2&&t-h[0][0]>60000)h.shift();const d=dados[p]??={min:v,max:v};const qa=d.q;d.v=v;d.q=performance.now();if(p=='0D')viaja(v,d.q-qa);d.min=Math.min(d.min,v);d.max=Math.max(d.max,v);cont++;LG?.ponto(t,p,v);sujo=true}
 
 const ble={async abre(){
    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[SV]},{name:'ScanLivre'}],optionalServices:[SV]});this.dev=dev;
@@ -433,7 +437,7 @@ const demo={t0:performance.now(),apagou:false,mm:false,motor:true,abre(){this.mo
   else if(t=='@Q')r(20,'@Q');else if(t=='@S')r(20,'@S')},
  fecha(){clearInterval(this.tm)}};
 
-function caiu(){if(!via)return;const era=via;via=null;fila=Promise.resolve();vivo=false;lida=false;$('denovo').hidden=true;for(const k in dados)delete dados[k];montaDash();sujo=true;sup=[];xvai=false;xv={};mostraX();mitsu(false);espera?.('@E o leitor desconectou');era.fecha();$('ligar').textContent='Conectar';estado('Leitor desconectado.');botoes()}
+function caiu(){if(!via)return;LG?.para('A conexão acabou. ');const era=via;via=null;fila=Promise.resolve();vivo=false;lida=false;$('denovo').hidden=true;for(const k in dados)delete dados[k];montaDash();sujo=true;sup=[];xvai=false;xv={};mostraX();mitsu(false);espera?.('@E o leitor desconectou');era.fecha();$('ligar').textContent='Conectar';estado('Leitor desconectado.');botoes()}
 async function conecta(q){
  if(ocupado)return;ocupado=true;botoes();
  try{await q.abre();via=q;resto='';$('ligar').textContent='Desconectar';
@@ -447,16 +451,16 @@ async function acha(){$('denovo').hidden=true;estado('Procurando o protocolo do 
  for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];ult=null;lida=false;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaDash()}
 
 // ---------- telas ----------
-const TELAS=[['painel','Painel'],['falhas','Falhas'],['lambda','Lambda'],['sensores','Sensores'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
+const TELAS=[['painel','Painel'],['falhas','Falhas'],['lambda','Lambda'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
 $('nav').innerHTML=TELAS.map(([i,n])=>`<button data-t="${i}">${n}</button>`).join('');
-function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';tela=t;if(t!='sensores')xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));sujo=true;if(t!='painel')sairCheio();else giraTela();ligaGps();polling()}
+function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';tela=t;if(t!='sensores')xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));sujo=true;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();polling()}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)};
 const carro=()=>CARROS.find(c=>c.id==$('carro').value)||CARROS[0];
 $('carro').innerHTML=CARROS.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('');$('carro').value=pega('carro','fox');if(!$('carro').value)$('carro').value='fox';
-$('carro').onchange=()=>{guarda('carro',carro().id);montaDash();$('nota').textContent=carro().nota;xvai=false;xv={};mostraX();ult=null;lida=false;mostraFalhas();mostraHist();botoes()};$('nota').textContent=carro().nota;
+$('carro').onchange=()=>{LG?.para('Você trocou de carro. ');guarda('carro',carro().id);montaDash();$('nota').textContent=carro().nota;xvai=false;xv={};mostraX();ult=null;lida=false;mostraFalhas();mostraHist();botoes()};$('nota').textContent=carro().nota;
 $('ligar').onclick=()=>{if(via&&via!=demo){manda('@Q').catch(()=>{}).finally(()=>caiu())}else{if(via==demo){caiu()}if(!navigator.bluetooth){msg('Este navegador não tem Bluetooth para páginas. Use o Chrome no Android ou no computador. A demonstração continua.');conecta(demo)}else conecta(ble)}};
 let mlig=false,mviv=false;$('denovo').onclick=()=>religa();
-function botoes(){const c=!!sup.length&&!!via&&!ocupado;$('lerf').disabled=!c;$('apagar').disabled=!c||!lida;$('copiar').disabled=!ult;$('mmodo').disabled=!via||ocupado;for(const i of['mproc','mfal','mviv'])$(i).disabled=!via||!mlig||ocupado;$('csv').disabled=!regs.length||gravando;$('ligar').disabled=ocupado;if(via==demo)$('ligar').textContent='Conectar'}
+function botoes(){const c=!!sup.length&&!!via&&!ocupado;$('lerf').disabled=!c;$('apagar').disabled=!c||!lida;$('copiar').disabled=!ult;$('mmodo').disabled=!via||ocupado;for(const i of['mproc','mfal','mviv'])$(i).disabled=!via||!mlig||ocupado;$('ligar').disabled=ocupado;if(via==demo)$('ligar').textContent='Conectar'}
 const MK=[['17','Rotação aproximada','rpm',v=>v*25.8,0],['1A','Bateria','V',v=>v*.0733,1],['2A','Correção da marcha lenta','',v=>v,0],['24','Resposta do controle','',v=>v,0],['18','Pedal','',v=>v,0]];
 // ---------- dash personalizavel ----------
 // Cada mostrador: {t:tipo, s:sensor, x,y,w,h em 24 avos da tela, c:cor, a:minimo, b:maximo, ac:avisar acima, ab:avisar abaixo, n:mostra nome}
@@ -639,7 +643,7 @@ setInterval(()=>{if(sobra&&vivo)polling()},3000);
 let tranca=null;async function acesa(){try{const q=!!via&&via!=demo&&!document.hidden;if(q&&!tranca){tranca=await navigator.wakeLock?.request('screen')??null;tranca?.addEventListener('release',()=>tranca=null)}else if(!q&&tranca)await tranca.release()}catch(e){}}
 document.addEventListener('visibilitychange',()=>acesa());
 async function polling(){acesa();if(!via||ocupado||espera)return;try{
- if(mlig&&(tela=='mitsu'||mviv||tela=='painel'||tela=='analise'&&carro().id=='pajero')){if(tela!='mitsu'){mviv=true;$('mviv').textContent='Parar'}if(vivo){vivo=false;await manda('@S')}if(mviv&&mlig)await manda('@M 17,1A,2A,24,18');return}
+ if(mlig&&(tela=='mitsu'||mviv||tela=='painel'||tela=='logs'||tela=='analise'&&carro().id=='pajero')){if(tela!='mitsu'){mviv=true;$('mviv').textContent='Parar'}if(vivo){vivo=false;await manda('@S')}if(mviv&&mlig)await manda('@M 17,1A,2A,24,18');return}
  if(mviv){mviv=false;$('mviv').textContent='Ao vivo';await manda('@S')}if(!sup.length)return;const l=lista();if(l.length){vivo=true;await manda('@L '+l.join(','))}else if(vivo){vivo=false;await manda('@S')}}catch(e){msg(e.message)}}
 // ---------- sensores da montadora (OBDb): so leitura, um pedido por vez ----------
 let XT=null,xv={},xvai=false,xq=0;fetch('extras.json').then(r=>r.json()).then(j=>{XT=j;mostraX()}).catch(()=>{});
@@ -747,12 +751,14 @@ $('mfal').onclick=()=>{mviv=false;tarefa(()=>pede('d',l=>/hipotese|Nao conectou|
 $('mviv').onclick=()=>{mviv=!mviv;$('mviv').textContent=mviv?'Parar':'Ao vivo';if(mviv)polling();else manda('@S').catch(()=>{})};
 
 // ---------- gravacao ----------
-$('grav').onclick=()=>{gravando=!gravando;if(gravando)regs=[];$('grav').textContent=gravando?'Parar gravação':'Gravar';$('grav').classList.toggle('pri',gravando);if(!gravando&&regs.length)msg(regs.length.toLocaleString('pt-BR')+' leituras gravadas.');botoes()};
-$('csv').onclick=()=>copia('tempo_ms;sensor;valor;unidade\n'+regs.map(([t,p,v])=>`${t-regs[0][0]};${p[0]=='m'?'Mitsubishi '+p.slice(1):nome(p)};${String(+v.toFixed(3)).replace('.',',')};${P[p]?.[1]||''}`).join('\n'));
+$('csv').onclick=()=>vai('logs');
+LG=criaLogs({$,esc,nf,msg,pergunta,guarda,pega,tela2,hist,cores:()=>C,carro,demo:()=>via==demo,lendo:()=>!!via&&(sup.length>0||mlig),
+ info:p=>sinfo(p),valor:(p,v)=>p[0]=='m'?(MK.find(m=>'m'+m[0]==p)?.[3](v)??v):v,
+ vaiGravar:()=>mlig?MK.map(m=>'m'+m[0]):[...new Set([...listaDash(),...sup.filter(p=>fav.includes(p)).slice(0,12),$('sonda').value])].filter(p=>sup.includes(p)),redesenha:()=>{sujo=true}});
 
 // ---------- desenho ----------
 let C={};function cores(){C={ink:css('--ink'),dim:css('--dim'),line:css('--line'),card:css('--card'),ac:'#ff4f00'}}cores();
-const obT=new MutationObserver(cores);obT.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',cores);
+const obT=new MutationObserver(()=>{cores();LG?.pinta()});obT.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',cores);
 function tela2(c){const r=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;if(c.width!=Math.round(W*r)||c.height!=Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);return[g,W,H]}
 function curva(g,h,t1,jan,x0,x1,y,cor,lw){g.beginPath();let f=true;for(const[t,v]of h){if(t<t1-jan)continue;const X=x1-(t1-t)/jan*(x1-x0),Y=y(v);f?g.moveTo(X,Y):g.lineTo(X,Y);f=false}g.strokeStyle=cor;g.lineWidth=lw;g.lineJoin='round';g.stroke()}
 function grafico(c,p,jan,faixas){const[g,W,H]=tela2(c),d=P[p];if(!d)return;const h=hist[p]||[];let a=d[2],b=d[3];
@@ -783,7 +789,7 @@ function quadro(n){requestAnimationFrame(quadro);juntaGraf(n);if(tela=='painel')
    $('lst').innerHTML=[['Agora',dados[p]?nf(dados[p].v,2)+' '+u:'–'],['Mínimo e máximo',k?nf(a.mi,2)+' a '+nf(a.ma,2):'–'],['Trocas em 10 s',k?nf(a.tr,0):'–'],['Leituras por segundo',k?nf(a.tx,0):'–'],['Ajuste curto',dados['06']?nf(dados['06'].v,1)+' %':'–'],['Ajuste longo',dados['07']?nf(dados['07'].v,1)+' %':'–']].map(x=>`<div><p>${x[0]}</p><strong class="num">${x[1]}</strong></div>`).join('');const t=veredito(a);if($('ver').textContent!=t)$('ver').textContent=t}else{tela2($('scope'));$('lst').innerHTML='';$('ver').textContent=sup.length?'Este carro não informa a sonda pelo OBD2 padrão.':'Conecte para ver a sonda.'}}
  if(tela=='mitsu')for(const m of MK){const d=dados['m'+m[0]];if(d)$('mm'+m[0]).textContent=nf(m[3](d.v),m[4])}}
 addEventListener('resize',()=>{sujo=true;giraTela()});
-if(location.hash=='#teste')window.teste={D,get pos(){return pos},get gps(){return gpsId},lista,get gh(){return gh},listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
+if(location.hash=='#teste')window.teste={LG,D,get pos(){return pos},get gps(){return gpsId},lista,get gh(){return gh},listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
 mostraHist();mostraFalhas();montaDash();vai('painel');requestAnimationFrame(quadro);conecta(demo);
 }
 if(location.hostname.endsWith('github.io'))navigator.serviceWorker?.register('sw.js').catch(()=>{});
