@@ -52,8 +52,8 @@ main>#painel.on{max-width:none;height:100%;padding:0}
 .w{position:absolute;touch-action:inherit}.w canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .w.car canvas{-webkit-mask:linear-gradient(#000 82%,#0000);mask:linear-gradient(#000 82%,#0000)}
 #dash.ed{touch-action:none;background-image:linear-gradient(#8883 1px,#0000 1px),linear-gradient(90deg,#8883 1px,#0000 1px);background-size:calc(100%/24) calc(100%/24)}
-#dash.ed .w{outline:1px dashed #8a8f98;outline-offset:-2px;border-radius:8px;cursor:move}#dash.ed .w.sel{outline:2px solid var(--ac);z-index:5}
-.w .al{display:none}#dash.ed .w.sel .al{display:block;position:absolute;right:0;bottom:0;width:44px;height:44px;cursor:nwse-resize;touch-action:none}
+#dash.ed .w{outline:1px dashed #8a8f98;outline-offset:-2px;border-radius:8px;cursor:move}#dash.ed .w.sel{outline:2px solid var(--ac)}#dash.ed .w.sel:not(.car){z-index:5}
+.w .al{display:none}#dash.ed .w.sel .al{display:block;position:absolute;z-index:6;right:0;bottom:0;width:44px;height:44px;cursor:nwse-resize;touch-action:none}
 .al::after{content:"";position:absolute;right:4px;bottom:4px;width:22px;height:22px;border-radius:6px;background:var(--ac)}
 #dst{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:13px;color:var(--dim);pointer-events:none;white-space:nowrap}
 #dvz{position:absolute;inset:0;display:none;place-content:center;text-align:center;color:var(--dim);padding:20px}
@@ -69,7 +69,7 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
   <button id="dmais" hidden>Adicionar</button><button id="ddes" hidden>Desfazer</button><button id="dres" hidden>Restaurar</button><button id="ded">Editar</button><button id="dch">Tela cheia</button></div>
  <div id="dash"><div id="dvz"><p>Dash vazio.<br>Toque em Editar e depois em Adicionar.</p></div><div id="dst"></div><button id="dsai">Sair</button></div>
  <p id="nota" class="dim"></p>
- <dialog id="edw" aria-labelledby="edt"><h3 id="edt">Mostrador</h3><div id="edc"></div><div class="row" style="margin-top:18px"><button id="edx">Remover</button><button id="edf">Para a frente</button><button id="edo" class="pri">Pronto</button></div></dialog>
+ <dialog id="edw" aria-labelledby="edt"><h3 id="edt">Mostrador</h3><button id="edk" style="width:100%;margin-top:12px">Colocar o carro 3D</button><div id="edc"></div><div class="row" style="margin-top:18px"><button id="edx">Remover</button><button id="edf">Para a frente</button><button id="edb">Para trás</button><button id="edo" class="pri">Pronto</button></div></dialog>
  <dialog id="nvd"><h3>Novo dash</h3><label>Nome<input id="nvn" maxlength="24" placeholder="Ex.: Viagem"></label><label>Começar de<select id="nvb"></select></label><div class="row" style="margin-top:18px"><button id="nvc">Cancelar</button><button id="nvo" class="pri">Criar</button></div></dialog>
 </section>
 
@@ -169,7 +169,7 @@ nav button{flex:1;border:0;border-top:3px solid transparent;border-radius:0;back
 nav button[aria-current=page]{color:var(--ink);border-top-color:var(--ac)}
 dialog{border:0;border-radius:10px;background:var(--card);color:var(--ink);max-width:min(440px,92vw);padding:22px}dialog::backdrop{background:#000a}
 dialog p{margin:10px 0 18px}
-#msg{position:fixed;left:16px;right:16px;bottom:76px;max-width:560px;margin:auto;background:var(--top);color:#fff;padding:14px 16px;border-radius:8px;display:none}
+#msg{position:fixed;left:16px;right:16px;bottom:76px;max-width:560px;margin:auto;background:var(--top);color:#fff;padding:14px 16px;border-radius:8px;display:none;pointer-events:none}
 </style>
 <nav id="nav" aria-label="Telas"></nav>
 <div id="msg" role="alert"></div>
@@ -496,7 +496,7 @@ function listaDash(){const n=[...new Set(atual().flatMap(w=>w.t=='carro'?['0D']:
 function montaDash(){lado=pe()?'p':'d';const d=D.l[D.q];caixa.classList.toggle('noite',!!d.noite);caixa.classList.toggle('ed',edita);
  $('dqual').innerHTML=Object.entries(D.l).map(([i,x])=>`<option value="${i}">${esc(x.n)}</option>`).join('')+'<option value="+">+ Novo dash</option>';$('dqual').value=D.q;$('dqual').disabled=edita;$('db').classList.toggle('ed',edita);
  for(const v of vis)if(v.w.t!='carro')v.e.remove();
- const l=atual();if(selW&&!l.includes(selW))selW=null;vis=l.map(w=>{let e;if(w.t=='carro'&&c3m)e=c3m;else{e=document.createElement('div');e.className='w'+(w.t=='carro'?' car':'');e.innerHTML='<canvas></canvas><i class="al"></i>'}if(w.t=='carro')c3m=e;caixa.insertBefore(e,$('dvz'));e.tabIndex=edita?0:-1;const v={w,e,c:e.firstChild,m:null,k:''};poeW(v);return v});
+ const l=atual();if(selW&&!l.includes(selW))selW=null;vis=l.map(w=>{let e;if(w.t=='carro'&&c3m)e=c3m;else{e=document.createElement('div');e.className='w'+(w.t=='carro'?' car':'');e.innerHTML='<canvas></canvas><i class="al"></i>'}if(w.t=='carro'){c3m=e;caixa.prepend(e)}else caixa.insertBefore(e,$('dvz'));e.tabIndex=edita?0:-1;const v={w,e,c:e.firstChild,m:null,k:''};poeW(v);return v});
  if(c3m&&!l.some(w=>w.t=='carro')){c3m.remove();c3m=null;c3?.solta?.();c3=null;c3n++}
  const cw=l.find(w=>w.t=='carro');if(cw)poeCarro(cw);
  $('dvz').style.display=l.length?'none':'grid';for(const i of['dmais','ddes','dres'])$(i).hidden=!edita;$('ddes').disabled=!desfaz.length;$('dres').textContent=PRONTOS[D.q]?'Restaurar':'Apagar';$('ded').textContent=edita?'Pronto':'Editar';$('ded').classList.toggle('pri',edita);$('dch').hidden=edita;
@@ -514,9 +514,11 @@ $('ddes').onclick=()=>{const u=desfaz.pop();if(u){D.l[D.q][lado]=limpa(JSON.pars
 $('dres').onclick=async()=>{const p=PRONTOS[D.q];if(!await pergunta(p?'Voltar este dash ao original?':'Apagar este dash?',p?'Suas mudanças nele, em pé e deitado, serão perdidas.':'Ele sai deste aparelho e não dá para desfazer.',p?'Restaurar':'Apagar'))return;if(p)D.l[D.q]=limpo(D.q);else{delete D.l[D.q];D.q='cockpit';edita=false}desfaz=[];selW=null;mudou()};
 $('dmais').onclick=()=>{if(atual().length>=40){msg('No máximo 40 mostradores por dash.');return}guardaPasso();const usados=atual().map(w=>w.s),s=['0C','0D','05','42','0B','11','0F','0E',...sup].find(p=>!usados.includes(p)&&temSensor(p))||'0C';
  let w=mo('num',s,8,9,lado=='p'?10:6,lado=='p'?4:6,{c:'azul',n:1});fora:for(let y=0;y<=24-w.h;y++)for(let x=0;x<=24-w.w;x++)if(!atual().some(o=>o.t!='carro'&&x<o.x+o.w&&o.x<x+w.w&&y<o.y+o.h&&o.y<y+w.h)){w.x=x;w.y=y;break fora}
- atual().push(w);selW=w;mudou();abreW()};
+ atual().push(w);selW=w;novoW=w;mudou();abreW()};
+let novoW=null;$('edw').addEventListener('close',()=>novoW=null);
+$('edk').onclick=()=>{const l=atual();if(novoW)l.splice(l.indexOf(novoW),1);else guardaPasso();selW=car(0,0,24,lado=='p'?11:24);l.unshift(selW);novoW=null;mudou();abreW()};
 // ajustes de um mostrador
-function abreW(){const w=selW;if(!w)return;const op=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(n)}</option>`).join('');$('edt').textContent=w.t=='carro'?'Carro 3D':'Mostrador';const i=w.t=='carro'?null:sinfo(w.s);
+function abreW(){const w=selW;if(!w)return;const op=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(n)}</option>`).join('');$('edt').textContent=w.t=='carro'?'Carro 3D':'Mostrador';$('edf').hidden=$('edb').hidden=w.t=='carro';$('edk').hidden=atual().some(x=>x.t=='carro');const i=w.t=='carro'?null:sinfo(w.s);
  const temCar=atual().some(x=>x.t=='carro'&&x!=w),todos=[...Object.keys(VS),...Object.keys(P),...MK.map(m=>'m'+m[0])],grupo=(n,l)=>l.length?`<optgroup label="${n}">${l.map(p=>`<option value="${p}" ${p==w.s?'selected':''}>${esc(sinfo(p).n+(p[0]=='m'?' (Mitsubishi antigo)':''))}</option>`).join('')}</optgroup>`:'';
  const tipo=`<label>Tipo<select id="et">${op({...TIPOS,...(temCar?{}:{carro:'Carro 3D'})},w.t)}</select></label>`;
  $('edc').innerHTML=w.t=='carro'?tipo+`<label>Carroceria<select id="ef">${op({'':'Conforme o carro',...FORMA},w.f)}</select></label><label>Cor<input type="color" id="e3" value="${w.c3}"></label><label>Câmera<select id="em">${op(CAMERA,w.cam)}</select></label>`
@@ -530,9 +532,10 @@ $('edc').onchange=e=>{const w=selW,i=e.target.id,v=e.target.value;if(!w)return;g
  else{const f=sinfo(w.s),x=ln(v),k={ea:'a',eb:'b',eab:'ab',eac:'ac'}[i];if(x===undefined)delete w[k];else w[k]=x;if((w.a??f.a)>=(w.b??f.b)){delete w.a;delete w.b;msg('O mínimo precisa ser menor que o máximo.');re=true}}
  mudou();if(re)abreW()};
 $('edo').onclick=()=>$('edw').close();$('edx').onclick=()=>{guardaPasso();const l=atual();l.splice(l.indexOf(selW),1);selW=null;$('edw').close();mudou()};
-$('edf').onclick=()=>{guardaPasso();const l=atual();l.push(l.splice(l.indexOf(selW),1)[0]);mudou()};
+$('edb').onclick=()=>{guardaPasso();const l=atual();l.unshift(l.splice(l.indexOf(selW),1)[0]);mudou()};$('edf').onclick=()=>{guardaPasso();const l=atual();l.push(l.splice(l.indexOf(selW),1)[0]);mudou()};
 // mover, mudar o tamanho e girar o carro
-let arr=null,seg0;caixa.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;mexeu=performance.now();const el=e.target.closest('.w'),v=vis.find(x=>x.e==el);clearTimeout(seg0);
+let arr=null,seg0;caixa.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;mexeu=performance.now();const el=e.target.closest('.w');let v=vis.find(x=>x.e==el);clearTimeout(seg0);
+ if(edita&&v&&v.w==selW&&e.target.className!='al'){const q=caixa.getBoundingClientRect(),X=(e.clientX-q.left)/q.width*24,Y=(e.clientY-q.top)/q.height*24,s=v.w;v=vis.findLast(({w:o})=>o!=s&&o.t!='carro'&&X>=o.x&&X<o.x+o.w&&Y>=o.y&&Y<o.y+o.h&&o.x>=s.x&&o.y>=s.y&&o.x+o.w<=s.x+s.w&&o.y+o.h<=s.y+s.h&&o.w*o.h<s.w*s.h/2)||v}
  if(!edita){const x0=e.clientX,y0=e.clientY;arr={gira:v?.w.t=='carro',x:x0,x0,y0};if(v&&!document.body.classList.contains('cheio'))seg0=setTimeout(()=>{arr=null;edita=true;selW=v.w;montaDash()},700);return}
  if(!v){selW=null;vis.forEach(poeW);return}const ja=selW==v.w;selW=v.w;vis.forEach(poeW);v.e.focus({preventScroll:true});caixa.setPointerCapture(e.pointerId);
  arr={v,ja,tam:e.target.className=='al',x0:e.clientX,y0:e.clientY,o:{...v.w},antes:JSON.stringify(atual()),foi:false}});
