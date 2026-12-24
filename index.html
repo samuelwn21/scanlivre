@@ -412,7 +412,7 @@ const ble={async abre(){
 const demo={t0:performance.now(),apagou:false,mm:false,motor:true,abre(){this.motor=true},
  envia(t){clearInterval(this.tm);t=t.trim();const r=(ms,...l)=>setTimeout(()=>via==demo&&chega(l.join('\n')+'\n'),ms),seg=()=>(performance.now()-this.t0)/1000;
   const x=n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0').toUpperCase(),x2=n=>{n=Math.max(0,Math.min(65535,Math.round(n)));return x(n>>8)+x(n&255)};
-  const anda=()=>{const c=seg()%50;return!this.motor||tela!='painel'||c<4?0:c<24?118*(1-Math.exp(-(c-4)/8)):c<34?107+3*Math.sin(c):c<45?107*(45-c)/11:0},giro=()=>this.motor?tela=='painel'?(v=>{if(v<3)return 870+18*Math.sin(seg()*3);const m=[8,14.5,21,28.5,37],acel=seg()%50<24,g=m.find(k=>v/k<(acel?3.6:2.4))||37;return Math.max(900,v/g*1000)})(anda()):(s=>{const c=s%24;return 860+22*Math.sin(s*3)+(c>8&&c<17?1650*Math.min(1,(c-8)/1.2)*Math.min(1,(17-c)/1.5):0)})(seg()):0;
+  const anda=()=>{const c=seg()%50;return!this.motor||c<4?0:c<24?118*(1-Math.exp(-(c-4)/8)):c<34?107+3*Math.sin(c):c<45?107*(45-c)/11:0},giro=()=>this.motor?(v=>{if(v<3)return 870+18*Math.sin(seg()*3);const m=[8,14.5,21,28.5,37],acel=seg()%50<24,g=m.find(k=>v/k<(acel?3.6:2.4))||37;return Math.max(900,v/g*1000)})(anda()):0;
   const val={'04':()=>x(giro()/22+30),'05':()=>x(131+Math.sin(seg()/9)*2),'06':()=>x(128+4*Math.sin(seg()*1.7)),'07':()=>x(132),'0B':()=>x(this.motor?33+giro()/200+(anda()&&seg()%50<24?55:0):94),'0C':()=>x2(giro()*4),'0D':()=>x(anda()),'0E':()=>x2((12+giro()/160+64)*512).slice(0,2),'0F':()=>x(74),'11':()=>x(30+giro()/70),
    '14':()=>x(this.motor?200*(.46+.38*Math.tanh(2.6*Math.sin(seg()*2*Math.PI*(giro()>1500?1.5:.8)))+.012*Math.sin(seg()*31)):90)+'80','15':()=>x(200*(.66+.03*Math.sin(seg()*.7)))+'FF','2F':()=>x(140),'42':()=>x2(this.motor?14150+60*Math.sin(seg()*2):12350),'44':()=>x2(32768),'46':()=>x(67),'49':()=>x(38+giro()/70),'52':()=>x(196),'33':()=>x(92),'1F':()=>x2(seg()+400)};
   if(t.startsWith('@C'))r(700,`@C ${t=='@C 8'?8:1} `+Object.keys(val).sort().join(','));
@@ -491,8 +491,7 @@ const salvaDash=()=>{if(!guarda('dash',D))msg('Este navegador não deixou salvar
 const caixa=$('dash');let edita=false,selW=null,desfaz=[],lado='d',vis=[],c3=null,c3m=null,c3n=0;
 const pe=()=>caixa.clientHeight>caixa.clientWidth*1.05,atual=()=>D.l[D.q][lado];
 const formaCarro=()=>({nivus:'suv',cherokee:'suv',pajero:'suv',p2008:'suv',tcross:'suv',gcherokee:'suv',a3novo:'seda'})[carro().id]||'hatch';
-function listaDash(){const n=[...new Set(atual().flatMap(w=>w.t=='carro'?['0D']:deps(w.s)))].filter(p=>sup.includes(p)),r=['0C','0D'].filter(p=>n.includes(p)),o=n.filter(p=>!r.includes(p)).slice(0,18);
- if(!o.length)return r;if(!r.length)return o;const passo=Math.max(1,Math.ceil(o.length*r.length/(24-o.length))),s=[];o.forEach((p,i)=>{if(i%passo==0)s.push(...r);s.push(p)});return s.slice(0,24)}
+const listaDash=()=>[...new Set(atual().flatMap(w=>w.t=='carro'?['0D']:deps(w.s)))].filter(p=>sup.includes(p));
 function montaDash(){lado=pe()?'p':'d';const d=D.l[D.q];caixa.classList.toggle('noite',!!d.noite);caixa.classList.toggle('ed',edita);
  $('dqual').innerHTML=Object.entries(D.l).map(([i,x])=>`<option value="${i}">${esc(x.n)}</option>`).join('')+'<option value="+">+ Novo dash</option>';$('dqual').value=D.q;$('dqual').disabled=edita;$('db').classList.toggle('ed',edita);
  for(const v of vis)if(v.w.t!='carro')v.e.remove();
@@ -580,11 +579,12 @@ function pinta(v,val,som){const w=v.w,i=sinfo(w.s),[g,W,H]=tela2(v.c),a=w.a??i.a
   else if(w.t=='graf'){const s=tx+(i.u?' '+i.u:''),t=fonteT(g,s,W*.45,Math.min(24,H*.2));letra(g,s,W-pad,t+4,num,'right');if(nm){fonteT(g,nm,W*.5-pad,tn);letra(g,nm,pad,t+2,K.dim,'left')}const y0=t+14,y1=H-8;g.strokeStyle=K.line;g.lineWidth=1;for(const q of[0,.5,1]){const y=y0+(y1-y0)*q;g.beginPath();g.moveTo(pad,y);g.lineTo(W-pad,y);g.stroke()}
    const h=v.h||[];if(h.length>1){g.save();g.beginPath();g.rect(pad,y0-2,W-pad*2,y1-y0+4);g.clip();curva(g,h,h.at(-1)[0],30000,pad,W-pad,q=>y1-(y1-y0)*Math.max(0,Math.min(1,(q-a)/(b-a))),cor,2.5);g.restore()}}}
  g.globalAlpha=1}
+const gh={};function juntaGraf(n){for(const{w}of vis)if(w.t=='graf'&&temSensor(w.s)){const o=gh[w.s]??={l:[],q:0};if(n-o.q<120)continue;const x=valor(w.s);if(x==null||parado(w.s))continue;o.q=n;o.l.push([n,x]);while(o.l[0][0]<n-31000)o.l.shift()}}
 let antD=0,vivoC=0;function quadroDash(n){const dt=Math.min(.2,(n-antD)/1000);if(n-antD<15)return;antD=n;if(!caixa.coresOk){coresDash();for(const v of vis)v.k=''}if(caixa.clientWidth!=med[0]||caixa.clientHeight!=med[1])giraTela();
  $('dsai').classList.toggle('some',n-mexeu>4000);
  for(const v of vis){const w=v.w;if(w.t=='carro'){if(c3?.quadro&&v.W&&n-vivoC>=30){c3.tam(v.W,v.H);c3.quadro(Math.min(.1,(n-vivoC)/1000),velho('0D')?0:cru('0D')??0,edita||matchMedia('(prefers-reduced-motion:reduce)').matches);vivoC=n}continue}
   const x=temSensor(w.s)?valor(w.s):null,som=x!=null&&parado(w.s);if(x==null)v.m=null;else if(v.m==null)v.m=x;else{v.m+=(x-v.m)*Math.min(1,dt*9);const f=sinfo(w.s);if(Math.abs(x-v.m)<(f.b-f.a)/3000)v.m=x}
-  if(w.t=='graf'&&x!=null&&n-(v.hq||0)>120){v.hq=n;(v.h??=[]).push([n,x]);while(v.h[0][0]<n-31000)v.h.shift()}
+  if(w.t=='graf'){v.h=gh[w.s]?.l;v.hq=gh[w.s]?.q}
   const k=(w.s=='hora'?Math.floor(Date.now()/60000):v.m)+'|'+som+'|'+(w.t=='graf'?v.hq:'');if(k!=v.k&&v.W){v.k=k;pinta(v,w.s=='hora'?0:v.m,som)}}}
 document.fonts?.ready.then(()=>medeDash());
 
@@ -596,14 +596,25 @@ function sondas(){return sup.filter(p=>P[p][6])}
 function montaSondas(){const s=sondas(),v=$('sonda').value;$('sonda').innerHTML=s.map(p=>`<option value="${p}">${esc(nome(p))}</option>`).join('')||'<option value="">Nenhuma sonda informada</option>';if(s.includes(v))$('sonda').value=v}
 $('sonda').onchange=()=>polling();
 
-function lista(){if(tela=='painel')return listaDash();
- if(tela=='sensores')return sup.filter(p=>fav.includes(p)).slice(0,12);
- if(tela=='lambda'){const s=$('sonda').value;if(!s)return[];const e=['0C','05','06','07'].filter(p=>sup.includes(p));return e.length?e.flatMap(p=>[s,s,s,s,p]):[s]}
- if(tela=='analise')return NUC().slice(0,14);return[]}
+// O leitor le uma lista de ate 24 pedidos, em volta. O que esta na tela entra mais vezes;
+// o resto (dash, sensores marcados e sonda) continua sendo lido em segundo plano.
+let giro=0,sobra=false;
+function lista(){const tem=l=>[...new Set(l)].filter(p=>sup.includes(p)),dash=listaDash(),favs=sup.filter(p=>fav.includes(p)).slice(0,12),so=$('sonda').value;
+ let rap=[],meio=[],peso=1,vaga=24;
+ if(tela=='painel'){rap=tem(['0C','0D']).filter(p=>dash.includes(p));meio=dash.filter(p=>!rap.includes(p))}
+ else if(tela=='sensores')rap=favs;
+ else if(tela=='lambda'&&so){rap=[so];meio=tem(['0C','05','06','07']);peso=4;vaga=proto<=4?4:2}
+ else if(tela=='analise')rap=tem(NUC()).slice(0,14);
+ meio=meio.slice(0,18);const fundo=tem([...dash,...favs,so]).filter(p=>!rap.includes(p)&&!meio.includes(p));
+ vaga=Math.max(0,Math.min(vaga,24-(rap.length?Math.max(rap.length,tela=='painel'?6:0):0)-meio.length));sobra=vaga>0&&fundo.length>vaga;if(!sobra)giro=0;
+ const o=[...meio,...(sobra?Array.from({length:vaga},(_,i)=>fundo[(giro+i)%fundo.length]):fundo.slice(0,vaga))];if(sobra)giro=(giro+vaga)%fundo.length;
+ if(!rap.length)return o;if(!o.length)return rap;const G=Math.max(1,Math.min(Math.floor((24-o.length)/rap.length),o.length*peso)),l=[];let k=0;
+ for(let g=1;g<=G;g++){l.push(...rap);while(k<Math.round(g*o.length/G))l.push(o[k++])}return l}
+setInterval(()=>{if(sobra&&vivo)polling()},3000);
 let tranca=null;async function acesa(){try{const q=!!via&&via!=demo&&!document.hidden;if(q&&!tranca){tranca=await navigator.wakeLock?.request('screen')??null;tranca?.addEventListener('release',()=>tranca=null)}else if(!q&&tranca)await tranca.release()}catch(e){}}
 document.addEventListener('visibilitychange',()=>acesa());
 async function polling(){acesa();if(!via||ocupado||espera)return;try{
- if(tela=='mitsu'||(tela=='analise'&&carro().id=='pajero'||tela=='painel')&&mlig){if(tela!='mitsu'){mviv=true;$('mviv').textContent='Parar'}if(vivo){vivo=false;await manda('@S')}if(mviv&&mlig)await manda('@M 17,1A,2A,24,18');return}
+ if(mlig&&(tela=='mitsu'||mviv||tela=='painel'||tela=='analise'&&carro().id=='pajero')){if(tela!='mitsu'){mviv=true;$('mviv').textContent='Parar'}if(vivo){vivo=false;await manda('@S')}if(mviv&&mlig)await manda('@M 17,1A,2A,24,18');return}
  if(mviv){mviv=false;$('mviv').textContent='Ao vivo';await manda('@S')}if(!sup.length)return;const l=lista();if(l.length){vivo=true;await manda('@L '+l.join(','))}else if(vivo){vivo=false;await manda('@S')}}catch(e){msg(e.message)}}
 // ---------- sensores da montadora (OBDb): so leitura, um pedido por vez ----------
 let XT=null,xv={},xvai=false,xq=0;fetch('extras.json').then(r=>r.json()).then(j=>{XT=j;mostraX()}).catch(()=>{});
@@ -740,14 +751,14 @@ function veredito(a){if(!a)return'Esperando leituras da sonda.';if(a.pouco)retur
  if(a.ma-a.mi<.05)return'Parada no meio da escala. Pode estar fria, desligada ou com defeito.';if(R===undefined||R<1800)return a.tr<2?'Mudou pouco em 10 segundos. Repita a 2.500 rpm para avaliar.':'Está oscilando. Para avaliar a velocidade, repita a 2.500 rpm.';
   if(a.tr<6)return'Oscila devagar para esta rotação. A sonda pode estar cansada.';return a.ma>.6&&a.mi<.3?'Oscila bem entre pobre e rica. Sonda respondendo.':'Oscila com pouca amplitude. Repita com o motor bem quente a 2.500 rpm.'}
 let tq=performance.now(),ls=0;
-function quadro(n){requestAnimationFrame(quadro);if(tela=='painel')quadroDash(n);if(n-tq>1000){$('taxa').textContent=cont?nf(cont/(n-tq)*1000,0)+' leituras por segundo':'';cont=0;tq=n}if(!sujo||n-ls<60)return;ls=n;sujo=false;
+function quadro(n){requestAnimationFrame(quadro);juntaGraf(n);if(tela=='painel')quadroDash(n);if(n-tq>1000){$('taxa').textContent=cont?nf(cont/(n-tq)*1000,0)+' leituras por segundo':'';cont=0;tq=n}if(!sujo||n-ls<60)return;ls=n;sujo=false;
  if(tela=='sensores'){if(!sup.includes(foco))foco=sup[0]||'0C';if(P[foco]){grafico($('grande'),foco,30000);$('gnome').textContent=nome(foco)}
   for(const p of sup){const d=dados[p],on=fav.includes(p);const e=$('v'+p);if(!e)continue;e.closest('.s').classList.toggle('off',!on);if(!d)continue;e.textContent=nf(d.v,P[p][5])+' '+P[p][1];$('m'+p).textContent=`mín. ${nf(d.min,P[p][5])}, máx. ${nf(d.max,P[p][5])}`;const c=$('g'+p);if(on&&c.clientWidth){const[g,W,H]=tela2(c),h=hist[p],u=h.at(-1)[0],q=h.filter(x=>x[0]>u-20000).map(x=>x[1]),mi=Math.min(...q),ma=Math.max(...q),k=Math.max(ma-mi,(P[p][3]-P[p][2])*.03);curva(g,h,u,20000,1,W-1,v=>H-4-(v-mi)/k*(H-8),C.ink,1.5)}}}
  if(tela=='lambda'){const p=$('sonda').value;if(p&&P[p]){grafico($('scope'),p,10000,P[p][6]=='e'?[[0,.45,'Pobre'],[.45,1.1,'Rica']]:[[.7,1,'Rica'],[1,1.4,'Pobre']]);const a=analisa(p),u=P[p][1],k=a&&!a.pouco;
    $('lst').innerHTML=[['Agora',dados[p]?nf(dados[p].v,2)+' '+u:'–'],['Mínimo e máximo',k?nf(a.mi,2)+' a '+nf(a.ma,2):'–'],['Trocas em 10 s',k?nf(a.tr,0):'–'],['Leituras por segundo',k?nf(a.tx,0):'–'],['Ajuste curto',dados['06']?nf(dados['06'].v,1)+' %':'–'],['Ajuste longo',dados['07']?nf(dados['07'].v,1)+' %':'–']].map(x=>`<div><p>${x[0]}</p><strong class="num">${x[1]}</strong></div>`).join('');const t=veredito(a);if($('ver').textContent!=t)$('ver').textContent=t}else{tela2($('scope'));$('lst').innerHTML='';$('ver').textContent=sup.length?'Este carro não informa a sonda pelo OBD2 padrão.':'Conecte para ver a sonda.'}}
  if(tela=='mitsu')for(const m of MK){const d=dados['m'+m[0]];if(d)$('mm'+m[0]).textContent=nf(m[3](d.v),m[4])}}
 addEventListener('resize',()=>{sujo=true;giraTela()});
-if(location.hash=='#teste')window.teste={D,listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
+if(location.hash=='#teste')window.teste={D,lista,get gh(){return gh},listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
 mostraHist();mostraFalhas();montaDash();vai('painel');requestAnimationFrame(quadro);conecta(demo);
 }
 if(location.hostname.endsWith('github.io'))navigator.serviceWorker?.register('sw.js').catch(()=>{});
