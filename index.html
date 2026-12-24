@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ScanLivre</title>
-<meta name="claude:search" content="ScanLivre, aplicativo de diagnóstico automotivo para celular que conversa por Bluetooth com um leitor OBD2 feito com ESP32. Mostra rotação e sensores ao vivo, lê e apaga códigos de falha em português, tem gráfico da sonda lambda e modo Mitsubishi antigo. Visual de instrumento de medição, cinza alumínio, preto e laranja, com modo demonstração. Parecido com um scanner automotivo.">
+<meta name="claude:search" content="ScanLivre, aplicativo de diagnóstico automotivo para celular que conversa por Bluetooth com um leitor OBD2 feito com ESP32. Mostra rotação e sensores ao vivo, lê e apaga códigos de falha em português, tem gráfico da sonda lambda e modo Mitsubishi antigo. O painel é um dash personalizável, com um cockpit de carro 3D. Visual de instrumento de medição, cinza alumínio, preto e laranja, com modo demonstração. Parecido com um scanner automotivo.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23111214'/%3E%3Cpath d='M10 30h44M10 30v14M24.700 30v9M39.300 30v9M54 30v14' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M32 16v30' stroke='%23ff4f00' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,20 +45,32 @@ header button{background:#24262a;border-color:#3b3e44;color:#fff}
 <main>
 <section id="painel" class="on">
 <style>
-.tac{padding:6px 0 18px}
-.tac .v{font-size:clamp(76px,23vw,190px);line-height:.95;font-weight:500;letter-spacing:-.045em}
-.tac .v small{font-size:20px;letter-spacing:0;color:var(--dim);margin-left:10px;font-weight:400}
-.reg{position:relative;height:74px;margin-top:14px;border-top:2px solid var(--ink)}
-.reg i{position:absolute;top:0;width:1px;height:12px;background:var(--dim)}.reg i.g{height:24px;width:2px;background:var(--ink)}
-.reg span{position:absolute;top:28px;transform:translateX(-50%);font-size:15px;color:var(--dim)}.reg span:nth-of-type(1){transform:none}.reg span:last-of-type{transform:translateX(-100%)}
-.reg b{position:absolute;top:-16px;width:4px;height:58px;margin-left:-2px;background:var(--ac);transition:left .12s linear}
-#kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));border-top:1px solid var(--line)}
-#kpi div{padding:14px 12px 14px 0;border-bottom:1px solid var(--line)}
-#kpi p{font-size:14px;color:var(--dim)}#kpi strong{font-size:34px;font-weight:500;line-height:1.15;letter-spacing:-.02em}#kpi small{font-size:15px;color:var(--dim)}
+main>#painel.on{max-width:none;height:100%;padding:0}
+#db{height:56px;display:flex;gap:8px;align-items:center;padding:6px 12px}#db select{flex:0 1 210px;font-weight:500}#db button{padding:0 14px;white-space:nowrap}#db .esp{flex:1}
+#dash{position:relative;height:calc(100% - 56px);min-height:300px;overflow:hidden;background:var(--bg);color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:pan-y}
+#dash.noite{color-scheme:dark;background:radial-gradient(120% 75% at 50% 30%,#1a2430 0,#0c1118 55%,#05070a 100%)}
+.w{position:absolute;touch-action:inherit}.w canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.w.car canvas{-webkit-mask:linear-gradient(#000 82%,#0000);mask:linear-gradient(#000 82%,#0000)}
+#dash.ed{touch-action:none;background-image:linear-gradient(#8883 1px,#0000 1px),linear-gradient(90deg,#8883 1px,#0000 1px);background-size:calc(100%/24) calc(100%/24)}
+#dash.ed .w{outline:1px dashed #8a8f98;outline-offset:-2px;border-radius:8px;cursor:move}#dash.ed .w.sel{outline:2px solid var(--ac);z-index:5}
+.w .al{display:none}#dash.ed .w.sel .al{display:block;position:absolute;right:0;bottom:0;width:44px;height:44px;cursor:nwse-resize;touch-action:none}
+.al::after{content:"";position:absolute;right:4px;bottom:4px;width:22px;height:22px;border-radius:6px;background:var(--ac)}
+#dst{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:13px;color:var(--dim);pointer-events:none;white-space:nowrap}
+#dvz{position:absolute;inset:0;display:none;place-content:center;text-align:center;color:var(--dim);padding:20px}
+#dsai{position:absolute;right:8px;top:8px;z-index:9;display:none;background:#24262acc;border-color:#3b3e44;color:#fff}
+body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}body.cheio #dash{height:100%}body.cheio #dsai{display:block}body.cheio #dsai.some{opacity:0}
+#nota{max-width:62ch;padding:16px}
+#edw,#nvd{width:min(440px,100vw);max-height:86dvh;overflow-y:auto}#edw label{display:grid;grid-template-columns:118px 1fr;gap:10px;align-items:center;margin-top:10px}
+#edw input,#edw select,#nvd input,#nvd select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:0 10px;font-size:16px}
+#edw input[type=color]{padding:4px}#edw .p2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#nvd label{display:block;margin-top:12px}
+@media(max-width:560px){#db .lg{display:none}#db{gap:6px;padding:6px 8px}#db button{padding:0 11px}#db.ed select,#db.ed .esp{display:none}#db.ed button{flex:1 0 auto}}
 </style>
- <div class="tac"><div class="v num"><span id="rpm">0</span><small>rpm</small></div><div class="reg" id="reg"></div></div>
- <div id="kpi"></div>
- <p id="nota" class="dim" style="margin-top:18px;max-width:62ch"></p>
+ <div id="db"><select id="dqual" aria-label="Dash"></select><span class="esp"></span>
+  <button id="dmais" hidden>Adicionar</button><button id="ddes" hidden>Desfazer</button><button id="dres" hidden>Restaurar</button><button id="ded">Editar</button><button id="dch">Tela cheia</button></div>
+ <div id="dash"><div id="dvz"><p>Dash vazio.<br>Toque em Editar e depois em Adicionar.</p></div><div id="dst"></div><button id="dsai">Sair</button></div>
+ <p id="nota" class="dim"></p>
+ <dialog id="edw" aria-labelledby="edt"><h3 id="edt">Mostrador</h3><div id="edc"></div><div class="row" style="margin-top:18px"><button id="edx">Remover</button><button id="edf">Para a frente</button><button id="edo" class="pri">Pronto</button></div></dialog>
+ <dialog id="nvd"><h3>Novo dash</h3><label>Nome<input id="nvn" maxlength="24" placeholder="Ex.: Viagem"></label><label>Começar de<select id="nvb"></select></label><div class="row" style="margin-top:18px"><button id="nvc">Cancelar</button><button id="nvo" class="pri">Criar</button></div></dialog>
 </section>
 
 <section id="falhas">
@@ -385,7 +397,7 @@ function linha(l){
  if(/^Modo Mitsubishi.*(LIGADO|DESLIGADO)|^Modo Mitsubishi: /.test(l))mitsu(/: LIGADO|LIGADO:/.test(l)&&!/DESLIGADO/.test(l));
  if(espera)espera(l);else if(l.startsWith('@E ')){vivo=false;if(mviv){mviv=false;$('mviv').textContent='Ao vivo'}msg(traduz(l.slice(3)));if(!mlig&&/perdeu a conexao|conecte primeiro/.test(l))religa()}}
 function religa(){return tarefa(async()=>{try{await acha()}catch(e){sup=[];estado('<b>Leitor conectado</b>, mas o carro não respondeu.');$('denovo').hidden=false;throw e}})}
-function ponto(p,t,v){const h=hist[p]??=[];if(h.length&&t<h.at(-1)[0]-1000)h.length=0;h.push([t,v]);while(h.length>2&&t-h[0][0]>60000)h.shift();const d=dados[p]??={min:v,max:v};d.v=v;d.q=performance.now();d.min=Math.min(d.min,v);d.max=Math.max(d.max,v);cont++;if(gravando&&regs.length<200000)regs.push([t,p,v]);sujo=true}
+function ponto(p,t,v){const h=hist[p]??=[];if(h.length&&t<h.at(-1)[0]-1000)h.length=0;h.push([t,v]);while(h.length>2&&t-h[0][0]>60000)h.shift();const d=dados[p]??={min:v,max:v};const qa=d.q;d.v=v;d.q=performance.now();if(p=='0D')viaja(v,d.q-qa);d.min=Math.min(d.min,v);d.max=Math.max(d.max,v);cont++;if(gravando&&regs.length<200000)regs.push([t,p,v]);sujo=true}
 
 const ble={async abre(){
    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[SV]},{name:'ScanLivre'}],optionalServices:[SV]});this.dev=dev;
@@ -400,8 +412,8 @@ const ble={async abre(){
 const demo={t0:performance.now(),apagou:false,mm:false,motor:true,abre(){this.motor=true},
  envia(t){clearInterval(this.tm);t=t.trim();const r=(ms,...l)=>setTimeout(()=>via==demo&&chega(l.join('\n')+'\n'),ms),seg=()=>(performance.now()-this.t0)/1000;
   const x=n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0').toUpperCase(),x2=n=>{n=Math.max(0,Math.min(65535,Math.round(n)));return x(n>>8)+x(n&255)};
-  const giro=()=>this.motor?(s=>{const c=s%24;return 860+22*Math.sin(s*3)+(c>8&&c<17?1650*Math.min(1,(c-8)/1.2)*Math.min(1,(17-c)/1.5):0)})(seg()):0;
-  const val={'04':()=>x(giro()/22+30),'05':()=>x(131+Math.sin(seg()/9)*2),'06':()=>x(128+4*Math.sin(seg()*1.7)),'07':()=>x(132),'0B':()=>x(this.motor?33+giro()/200:94),'0C':()=>x2(giro()*4),'0D':()=>x(0),'0E':()=>x2((12+giro()/160+64)*512).slice(0,2),'0F':()=>x(74),'11':()=>x(30+giro()/70),
+  const anda=()=>{const c=seg()%50;return!this.motor||tela!='painel'||c<4?0:c<24?118*(1-Math.exp(-(c-4)/8)):c<34?107+3*Math.sin(c):c<45?107*(45-c)/11:0},giro=()=>this.motor?tela=='painel'?(v=>{if(v<3)return 870+18*Math.sin(seg()*3);const m=[8,14.5,21,28.5,37],acel=seg()%50<24,g=m.find(k=>v/k<(acel?3.6:2.4))||37;return Math.max(900,v/g*1000)})(anda()):(s=>{const c=s%24;return 860+22*Math.sin(s*3)+(c>8&&c<17?1650*Math.min(1,(c-8)/1.2)*Math.min(1,(17-c)/1.5):0)})(seg()):0;
+  const val={'04':()=>x(giro()/22+30),'05':()=>x(131+Math.sin(seg()/9)*2),'06':()=>x(128+4*Math.sin(seg()*1.7)),'07':()=>x(132),'0B':()=>x(this.motor?33+giro()/200+(anda()&&seg()%50<24?55:0):94),'0C':()=>x2(giro()*4),'0D':()=>x(anda()),'0E':()=>x2((12+giro()/160+64)*512).slice(0,2),'0F':()=>x(74),'11':()=>x(30+giro()/70),
    '14':()=>x(this.motor?200*(.46+.38*Math.tanh(2.6*Math.sin(seg()*2*Math.PI*(giro()>1500?1.5:.8)))+.012*Math.sin(seg()*31)):90)+'80','15':()=>x(200*(.66+.03*Math.sin(seg()*.7)))+'FF','2F':()=>x(140),'42':()=>x2(this.motor?14150+60*Math.sin(seg()*2):12350),'44':()=>x2(32768),'46':()=>x(67),'49':()=>x(38+giro()/70),'52':()=>x(196),'33':()=>x(92),'1F':()=>x2(seg()+400)};
   if(t.startsWith('@C'))r(700,`@C ${t=='@C 8'?8:1} `+Object.keys(val).sort().join(','));
   else if(t=='@I')r(150,'@I DEMONSTRACAO');
@@ -415,7 +427,7 @@ const demo={t0:performance.now(),apagou:false,mm:false,motor:true,abre(){this.mo
   else if(t=='@Q')r(20,'@Q');else if(t=='@S')r(20,'@S')},
  fecha(){clearInterval(this.tm)}};
 
-function caiu(){if(!via)return;const era=via;via=null;fila=Promise.resolve();vivo=false;lida=false;$('denovo').hidden=true;for(const k in dados)delete dados[k];montaKpi();sujo=true;sup=[];xvai=false;xv={};mostraX();mitsu(false);espera?.('@E o leitor desconectou');era.fecha();$('ligar').textContent='Conectar';estado('Leitor desconectado.');botoes()}
+function caiu(){if(!via)return;const era=via;via=null;fila=Promise.resolve();vivo=false;lida=false;$('denovo').hidden=true;for(const k in dados)delete dados[k];montaDash();sujo=true;sup=[];xvai=false;xv={};mostraX();mitsu(false);espera?.('@E o leitor desconectou');era.fecha();$('ligar').textContent='Conectar';estado('Leitor desconectado.');botoes()}
 async function conecta(q){
  if(ocupado)return;ocupado=true;botoes();
  try{await q.abre();via=q;resto='';$('ligar').textContent='Desconectar';
@@ -426,22 +438,152 @@ async function acha(){$('denovo').hidden=true;estado('Procurando o protocolo do 
  const ok=l=>l.startsWith('@C ');let L;if(carro().id=='cherokee')try{L=await pede('@C 8',ok,15000)}catch(e){estado('Sem resposta pelo J1850. Tentando os outros protocolos.')}L??=await pede('@C',ok,90000);const[,p,s]=L.at(-1).split(' ');proto=+p;sup=(s||'').split(',').filter(x=>P[x]||x=='1D');mapa4=sup.includes('1D');sup=sup.filter(x=>P[x]);
  let ch='';try{ch=(await pede('@I',l=>l.startsWith('@I'),4000)).at(-1).slice(3).trim()}catch(e){}
  carro.chassi=ch;estado(`<b>${via==demo?'Demonstração':'Conectado'}</b> por ${esc(PROTO[proto])}, ${sup.length} sensores${ch&&via!=demo?', chassi '+esc(ch):''}`);
- for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];ult=null;lida=false;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaKpi()}
+ for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];ult=null;lida=false;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaDash()}
 
 // ---------- telas ----------
 const TELAS=[['painel','Painel'],['falhas','Falhas'],['lambda','Lambda'],['sensores','Sensores'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
 $('nav').innerHTML=TELAS.map(([i,n])=>`<button data-t="${i}">${n}</button>`).join('');
-function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';tela=t;if(t!='sensores')xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));sujo=true;polling()}
+function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';tela=t;if(t!='sensores')xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));sujo=true;if(t!='painel')sairCheio();else giraTela();polling()}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)};
 const carro=()=>CARROS.find(c=>c.id==$('carro').value)||CARROS[0];
 $('carro').innerHTML=CARROS.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('');$('carro').value=pega('carro','fox');if(!$('carro').value)$('carro').value='fox';
-$('carro').onchange=()=>{guarda('carro',carro().id);$('nota').textContent=carro().nota;xvai=false;xv={};mostraX();ult=null;lida=false;mostraFalhas();mostraHist();botoes()};$('nota').textContent=carro().nota;
+$('carro').onchange=()=>{guarda('carro',carro().id);montaDash();$('nota').textContent=carro().nota;xvai=false;xv={};mostraX();ult=null;lida=false;mostraFalhas();mostraHist();botoes()};$('nota').textContent=carro().nota;
 $('ligar').onclick=()=>{if(via&&via!=demo){manda('@Q').catch(()=>{}).finally(()=>caiu())}else{if(via==demo){caiu()}if(!navigator.bluetooth){msg('Este navegador não tem Bluetooth para páginas. Use o Chrome no Android ou no computador. A demonstração continua.');conecta(demo)}else conecta(ble)}};
 let mlig=false,mviv=false;$('denovo').onclick=()=>religa();
 function botoes(){const c=!!sup.length&&!!via&&!ocupado;$('lerf').disabled=!c;$('apagar').disabled=!c||!lida;$('copiar').disabled=!ult;$('mmodo').disabled=!via||ocupado;for(const i of['mproc','mfal','mviv'])$(i).disabled=!via||!mlig||ocupado;$('csv').disabled=!regs.length||gravando;$('ligar').disabled=ocupado;if(via==demo)$('ligar').textContent='Conectar'}
-const KP=['05','0D','42','0B','10','11','07','52'];
-function montaKpi(){$('kpi').innerHTML=KP.filter(p=>sup.includes(p)).slice(0,8).map(p=>`<div><p>${esc(nome(p))}</p><strong class="num" id="k${p}">–</strong> <small>${P[p][1]}</small></div>`).join('')}
-$('reg').innerHTML=Array.from({length:36},(_,i)=>`<i class="${i%5?'':'g'}" style="left:${i/35*100}%"></i>`).join('')+Array.from({length:8},(_,i)=>`<span style="left:${i/7*100}%">${i}</span>`).join('')+'<b id="pont" style="left:0"></b>';
+const MK=[['17','Rotação aproximada','rpm',v=>v*25.8,0],['1A','Bateria','V',v=>v*.0733,1],['2A','Correção da marcha lenta','',v=>v,0],['24','Resposta do controle','',v=>v,0],['18','Pedal','',v=>v,0]];
+// ---------- dash personalizavel ----------
+// Cada mostrador: {t:tipo, s:sensor, x,y,w,h em 24 avos da tela, c:cor, a:minimo, b:maximo, ac:avisar acima, ab:avisar abaixo, n:mostra nome}
+const TIPOS={arco:'Relógio redondo',num:'Número grande',barra:'Barra deitada',coluna:'Barra em pé',regua:'Régua',graf:'Gráfico'},FORMA={hatch:'Hatch',suv:'SUV',seda:'Sedã'},CAMERA={auto:'Automática: por trás quando anda',tras:'Sempre por trás',gira:'Girando',frente:'De frente'};
+const CORES={azul:'#2f9bff',laranja:'#ff6a1f',vermelho:'#ff4438',verde:'#2fc46d',amarelo:'#f0b400',violeta:'#a37bff',neutro:''},NCOR={azul:'Azul',laranja:'Laranja',vermelho:'Vermelho',verde:'Verde',amarelo:'Amarelo',violeta:'Violeta',neutro:'Branco ou preto'};
+const via3={km:0,s:0};function viaja(v,ms){if(!(ms>0&&ms<5000))return;via3.km+=v*ms/3.6e6;if(v>0)via3.s+=ms/1000}
+// Mitsubishi antigo: os mesmos mostradores leem os canais proprios dele
+const IGUAL={'0C':'m17','42':'m1A'},fonte=p=>mlig&&IGUAL[p]||p;
+const cru=p=>{p=fonte(p);const d=dados[p];if(!d)return null;const m=p[0]=='m'&&MK.find(k=>k[0]==p.slice(1));return m?m[3](d.v):d.v},velho=p=>{const d=dados[fonte(p)];return!d||performance.now()-d.q>5000};
+// gasolina brasileira com 30% de etanol quando o carro nao informa a mistura
+const litros=()=>{if(sup.includes('5E'))return cru('5E');const m=cru('10');if(m==null)return null;const e=(sup.includes('52')?cru('52')??30:30)/100;return m*3600/((14.7*(1-e)+9*e)*(745+44*e))};
+// calculados: nome, unidade, minimo, maximo, casas, sensores que usa, conta
+const VS={turbo:['Pressão do turbo','bar',-1,2,1,['0B','33'],()=>{const a=cru('0B');return a==null?null:(a-(cru('33')??101))/100}],
+ kml:['Consumo estimado','km/L',0,25,1,['0D','5E','10','52'],()=>{const l=litros(),v=cru('0D');return l==null||v==null||v<3||l<.05?null:Math.min(99,v/l)}],
+ dist:['Distância desta sessão','km',0,100,1,['0D'],()=>cru('0D')==null?null:via3.km],vmed:['Velocidade média andando','km/h',0,140,0,['0D'],()=>via3.s>3?via3.km/via3.s*3600:null],
+ hora:['Hora','',0,1,0,[],()=>0]};
+const sinfo=p=>VS[p]?{n:VS[p][0],u:VS[p][1],a:VS[p][2],b:VS[p][3],d:VS[p][4]}:p[0]=='m'?(m=>({n:m[1],u:m[2],a:0,b:p=='m17'?6000:p=='m1A'?16:255,d:m[4]}))(MK.find(m=>m[0]==p.slice(1))||['','?','',0,0]):P[p]?{n:nome(p),u:P[p][1],a:P[p][2],b:P[p][3],d:P[p][5]}:{n:'?',u:'',a:0,b:1,d:0};
+const deps=p=>VS[p]?VS[p][5]:[p],valor=p=>VS[p]?VS[p][6]():cru(p),parado=p=>p!='hora'&&(p=='kml'||p=='turbo'?['0D','0B'].filter(x=>deps(p).includes(x)):deps(p)).some(velho);
+const temSensor=p=>p=='hora'||(mlig?!!IGUAL[p]||p[0]=='m':p=='kml'?sup.includes('0D')&&(sup.includes('5E')||sup.includes('10')):p=='turbo'?sup.includes('0B'):deps(p).every(x=>sup.includes(x)));
+const mo=(t,s,x,y,w,h,o)=>({t,s,x,y,w,h,c:'azul',...o}),car=(x,y,w,h)=>({t:'carro',x,y,w,h,f:'',c3:'#c8ccd2',cam:'auto'}),Q={ac:110},B={ab:11.8};
+// d: tela deitada, p: tela em pe
+const PRONTOS={
+ cockpit:{n:'Cockpit 3D',noite:1,d:[car(0,0,24,24),mo('arco','0C',0,3,8,18),mo('arco','0D',16,3,8,18),mo('num','hora',8,0,4,4,{c:'neutro',n:0}),mo('num','46',12,0,4,4,{c:'neutro'}),mo('num','05',8,19,4,4,{c:'neutro',...Q}),mo('num','42',12,19,4,4,{c:'neutro',...B})],
+  p:[car(0,0,24,11),mo('num','hora',0,0,7,3,{c:'neutro',n:0}),mo('num','46',17,0,7,3,{c:'neutro'}),mo('arco','0C',0,10,12,8),mo('arco','0D',12,10,12,8),mo('num','05',0,18,8,5,{c:'neutro',...Q}),mo('num','42',8,18,8,5,{c:'neutro',...B}),mo('num','0B',16,18,8,5,{c:'neutro'})]},
+ classico:{n:'Clássico',noite:0,d:[mo('num','0C',0,0,12,10,{c:'neutro'}),mo('regua','0C',12,1,12,8,{c:'laranja',n:0}),...['05','0D','42','0B','0F','11','07','52'].map((s,i)=>mo('num',s,i%4*6,10+(i>>2)*7,6,6,{c:'neutro',...(s=='05'?Q:s=='42'?B:{})}))],
+  p:[mo('num','0C',0,0,24,6,{c:'neutro'}),mo('regua','0C',0,6,24,3,{c:'laranja',n:0}),...['05','0D','42','0B','0F','11','07','52'].map((s,i)=>mo('num',s,i%2*12,9+(i>>1)*3.5|0,12,3,{c:'neutro',...(s=='05'?Q:s=='42'?B:{})}))]},
+ pista:{n:'Pista',noite:1,d:[mo('arco','0C',7,0,10,20,{c:'vermelho'}),mo('num','0D',0,1,7,8,{c:'neutro'}),mo('barra','turbo',0,10,7,5,{c:'azul'}),mo('barra','11',0,16,7,5,{c:'verde'}),mo('num','05',17,1,7,6,{c:'neutro',...Q}),mo('num','0E',17,8,7,6,{c:'neutro'}),mo('graf','0D',17,15,7,8,{c:'amarelo'}),mo('num','42',8,20,8,3,{c:'neutro',...B})],
+  p:[mo('arco','0C',1,0,22,10,{c:'vermelho'}),mo('num','0D',0,10,12,4,{c:'neutro'}),mo('num','05',12,10,12,4,{c:'neutro',...Q}),mo('barra','turbo',0,14,12,3),mo('barra','11',12,14,12,3,{c:'verde'}),mo('graf','0D',0,17,24,6,{c:'amarelo'})]}};
+const copiaDe=o=>JSON.parse(JSON.stringify(o)),numero=(v,a,b,d)=>Number.isFinite(+v)&&v!==null&&v!==''?Math.max(a,Math.min(b,+v)):d;
+// nada do que veio guardado entra sem conferir
+function limpa(l){return(Array.isArray(l)?l:[]).slice(0,40).filter(w=>w&&(w.t=='carro'||TIPOS[w.t]&&(P[w.s]||VS[w.s]||MK.some(m=>'m'+m[0]==w.s)))).map(w=>{const r={t:w.t,w:Math.round(numero(w.w,2,24,6)),h:Math.round(numero(w.h,2,24,6))};r.x=Math.round(numero(w.x,0,24-r.w,0));r.y=Math.round(numero(w.y,0,24-r.h,0));
+ if(w.t=='carro')return{...r,f:FORMA[w.f]?w.f:'',c3:/^#[0-9a-f]{6}$/i.test(w.c3)?w.c3:'#c8ccd2',cam:CAMERA[w.cam]?w.cam:'auto'};
+ r.s=w.s;r.c=w.c in CORES?w.c:'azul';r.n=w.n===0?0:1;for(const k of['a','b','ac','ab'])if(w[k]!=null&&w[k]!==''&&Number.isFinite(+w[k]))r[k]=+w[k];return r})}
+const D={q:'cockpit',l:{}};{const g=pega('dash',null);if(g&&typeof g.l=='object')for(const[i,x]of Object.entries(g.l||{}))if(x&&(PRONTOS[i]||/^m\d+$/.test(i)))D.l[i]={n:String(x.n||'Meu dash').slice(0,24),noite:x.noite?1:0,d:limpa(x.d),p:limpa(x.p)};
+ for(const i in PRONTOS)D.l[i]??=limpo(i);if(g&&D.l[g.q])D.q=g.q}
+function limpo(i){const x=copiaDe(PRONTOS[i]);return{...x,d:limpa(x.d),p:limpa(x.p)}}
+const salvaDash=()=>{if(!guarda('dash',D))msg('Este navegador não deixou salvar o dash.')};
+const caixa=$('dash');let edita=false,selW=null,desfaz=[],lado='d',vis=[],c3=null,c3m=null,c3n=0;
+const pe=()=>caixa.clientHeight>caixa.clientWidth*1.05,atual=()=>D.l[D.q][lado];
+const formaCarro=()=>({nivus:'suv',cherokee:'suv',pajero:'suv',p2008:'suv',tcross:'suv',gcherokee:'suv',a3novo:'seda'})[carro().id]||'hatch';
+function listaDash(){const n=[...new Set(atual().flatMap(w=>w.t=='carro'?['0D']:deps(w.s)))].filter(p=>sup.includes(p)),r=['0C','0D'].filter(p=>n.includes(p)),o=n.filter(p=>!r.includes(p)).slice(0,18);
+ if(!o.length)return r;if(!r.length)return o;const passo=Math.max(1,Math.ceil(o.length*r.length/(24-o.length))),s=[];o.forEach((p,i)=>{if(i%passo==0)s.push(...r);s.push(p)});return s.slice(0,24)}
+function montaDash(){lado=pe()?'p':'d';const d=D.l[D.q];caixa.classList.toggle('noite',!!d.noite);caixa.classList.toggle('ed',edita);
+ $('dqual').innerHTML=Object.entries(D.l).map(([i,x])=>`<option value="${i}">${esc(x.n)}</option>`).join('')+'<option value="+">+ Novo dash</option>';$('dqual').value=D.q;$('dqual').disabled=edita;$('db').classList.toggle('ed',edita);
+ for(const v of vis)if(v.w.t!='carro')v.e.remove();
+ const l=atual();if(selW&&!l.includes(selW))selW=null;vis=l.map(w=>{let e;if(w.t=='carro'&&c3m)e=c3m;else{e=document.createElement('div');e.className='w'+(w.t=='carro'?' car':'');e.innerHTML='<canvas></canvas><i class="al"></i>'}if(w.t=='carro')c3m=e;caixa.insertBefore(e,$('dvz'));e.tabIndex=edita?0:-1;const v={w,e,c:e.firstChild,m:null,k:''};poeW(v);return v});
+ if(c3m&&!l.some(w=>w.t=='carro')){c3m.remove();c3m=null;c3?.solta?.();c3=null;c3n++}
+ const cw=l.find(w=>w.t=='carro');if(cw)poeCarro(cw);
+ $('dvz').style.display=l.length?'none':'grid';for(const i of['dmais','ddes','dres'])$(i).hidden=!edita;$('ddes').disabled=!desfaz.length;$('dres').textContent=PRONTOS[D.q]?'Restaurar':'Apagar';$('ded').textContent=edita?'Pronto':'Editar';$('ded').classList.toggle('pri',edita);$('dch').hidden=edita;
+ $('dst').textContent=via==demo?'Demonstração: números simulados':'';caixa.coresOk=false;medeDash()}
+let med=[];function medeDash(){med=[caixa.clientWidth,caixa.clientHeight];for(const v of vis){v.W=v.e.clientWidth;v.H=v.e.clientHeight;v.k=''}}
+function poeW(v){const w=v.w,p=x=>x/24*100+'%';v.e.style.left=p(w.x);v.e.style.top=p(w.y);v.e.style.width=p(w.w);v.e.style.height=p(w.h);v.e.classList.toggle('sel',edita&&w==selW);v.e.setAttribute('aria-label',w.t=='carro'?'Carro 3D':sinfo(w.s).n)}
+async function poeCarro(w){const o={forma:w.f||formaCarro(),cor:w.c3,modo:w.cam},k=JSON.stringify(o);if(c3){if(c3.k!=k&&c3.muda){c3.k=k;c3.muda(o)}return}
+ const n=++c3n;c3={k};try{const m=await import('./carro3d.js');if(n!=c3n||!c3m)return;c3=m.cria(c3m.firstChild,o);c3.k=k;const a=atual().find(x=>x.t=='carro');if(a)poeCarro(a)}catch(e){if(n==c3n)c3={k:'erro'};msg('O carro 3D não abriu neste aparelho. O resto do dash funciona.')}}
+$('dqual').onchange=()=>{const v=$('dqual').value;if(v=='+'){$('dqual').value=D.q;$('nvn').value='';$('nvb').innerHTML='<option value="">Vazio</option>'+Object.entries(D.l).map(([i,x])=>`<option value="${i}">Cópia de ${esc(x.n)}</option>`).join('');$('nvb').value=D.q;$('nvd').showModal();return}D.q=v;desfaz=[];selW=null;salvaDash();montaDash();polling()};
+$('nvc').onclick=()=>$('nvd').close();$('nvo').onclick=()=>{let i=1;while(D.l['m'+i])i++;const b=D.l[$('nvb').value];D.l['m'+i]={...(b?copiaDe(b):{noite:1,d:[],p:[]}),n:$('nvn').value.trim()||'Meu dash '+i};D.q='m'+i;$('nvd').close();desfaz=[];edita=true;salvaDash();montaDash();polling()};
+const guardaPasso=()=>{desfaz.push(JSON.stringify(atual()));if(desfaz.length>40)desfaz.shift();$('ddes').disabled=false};
+function mudou(){salvaDash();montaDash();polling()}
+$('ded').onclick=()=>{edita=!edita;selW=null;desfaz=[];montaDash();if(edita)msg('Arraste para mover. Puxe o canto laranja para mudar o tamanho. Toque de novo para escolher a informação.')};
+$('ddes').onclick=()=>{const u=desfaz.pop();if(u){D.l[D.q][lado]=limpa(JSON.parse(u));selW=null;mudou()}};
+$('dres').onclick=async()=>{const p=PRONTOS[D.q];if(!await pergunta(p?'Voltar este dash ao original?':'Apagar este dash?',p?'Suas mudanças nele, em pé e deitado, serão perdidas.':'Ele sai deste aparelho e não dá para desfazer.',p?'Restaurar':'Apagar'))return;if(p)D.l[D.q]=limpo(D.q);else{delete D.l[D.q];D.q='cockpit';edita=false}desfaz=[];selW=null;mudou()};
+$('dmais').onclick=()=>{if(atual().length>=40){msg('No máximo 40 mostradores por dash.');return}guardaPasso();const usados=atual().map(w=>w.s),s=['0C','0D','05','42','0B','11','0F','0E',...sup].find(p=>!usados.includes(p)&&temSensor(p))||'0C';
+ let w=mo('num',s,8,9,lado=='p'?10:6,lado=='p'?4:6,{c:'azul',n:1});fora:for(let y=0;y<=24-w.h;y++)for(let x=0;x<=24-w.w;x++)if(!atual().some(o=>o.t!='carro'&&x<o.x+o.w&&o.x<x+w.w&&y<o.y+o.h&&o.y<y+w.h)){w.x=x;w.y=y;break fora}
+ atual().push(w);selW=w;mudou();abreW()};
+// ajustes de um mostrador
+function abreW(){const w=selW;if(!w)return;const op=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(n)}</option>`).join('');$('edt').textContent=w.t=='carro'?'Carro 3D':'Mostrador';const i=w.t=='carro'?null:sinfo(w.s);
+ const temCar=atual().some(x=>x.t=='carro'&&x!=w),todos=[...Object.keys(VS),...Object.keys(P),...MK.map(m=>'m'+m[0])],grupo=(n,l)=>l.length?`<optgroup label="${n}">${l.map(p=>`<option value="${p}" ${p==w.s?'selected':''}>${esc(sinfo(p).n+(p[0]=='m'?' (Mitsubishi antigo)':''))}</option>`).join('')}</optgroup>`:'';
+ const tipo=`<label>Tipo<select id="et">${op({...TIPOS,...(temCar?{}:{carro:'Carro 3D'})},w.t)}</select></label>`;
+ $('edc').innerHTML=w.t=='carro'?tipo+`<label>Carroceria<select id="ef">${op({'':'Conforme o carro',...FORMA},w.f)}</select></label><label>Cor<input type="color" id="e3" value="${w.c3}"></label><label>Câmera<select id="em">${op(CAMERA,w.cam)}</select></label>`
+ :`<label>Informação<select id="es">${grupo('Este carro informa',todos.filter(temSensor))}${grupo('Este carro não informa',todos.filter(p=>!temSensor(p)))}</select></label>`+tipo+`<label>Cor<select id="ec">${op(NCOR,w.c)}</select></label><label>Nome<select id="en">${op({1:'Mostrar',0:'Esconder'},w.n)}</select></label>`+(w.s=='hora'?'':`<label>Escala${i.u?', '+esc(i.u):''}<span class="p2"><input id="ea" inputmode="text" aria-label="Mínimo" value="${nn(w.a??i.a)}"><input id="eb" inputmode="text" aria-label="Máximo" value="${nn(w.b??i.b)}"></span></label><label>Fica vermelho<span class="p2"><input id="eab" inputmode="text" aria-label="Avisar abaixo de" placeholder="abaixo" value="${nn(w.ab)}"><input id="eac" inputmode="text" aria-label="Avisar acima de" placeholder="acima" value="${nn(w.ac)}"></span></label>`);
+ if(!$('edw').open)$('edw').showModal()}
+const nn=v=>v==null?'':String(v).replace('.',','),ln=v=>{v=v.trim().replace(',','.');return v===''||!Number.isFinite(+v)?undefined:+v};
+$('edc').onchange=e=>{const w=selW,i=e.target.id,v=e.target.value;if(!w)return;guardaPasso();let re=false;
+ if(i=='et'){if(v=='carro'){const{x,y,w:l,h}=w;for(const k in w)delete w[k];Object.assign(w,car(x,y,l,h))}else if(w.t=='carro'){const{x,y,w:l,h}=w;for(const k in w)delete w[k];Object.assign(w,mo(v,'0C',x,y,l,h,{n:1}))}else w.t=v;re=true}
+ else if(i=='es'){w.s=v;for(const k of['a','b','ac','ab'])delete w[k];if(v=='05')w.ac=110;if(v=='42')w.ab=11.8;re=true}
+ else if(i=='ec')w.c=v;else if(i=='en')w.n=+v;else if(i=='ef')w.f=v;else if(i=='e3')w.c3=v;else if(i=='em')w.cam=v;
+ else{const f=sinfo(w.s),x=ln(v),k={ea:'a',eb:'b',eab:'ab',eac:'ac'}[i];if(x===undefined)delete w[k];else w[k]=x;if((w.a??f.a)>=(w.b??f.b)){delete w.a;delete w.b;msg('O mínimo precisa ser menor que o máximo.');re=true}}
+ mudou();if(re)abreW()};
+$('edo').onclick=()=>$('edw').close();$('edx').onclick=()=>{guardaPasso();const l=atual();l.splice(l.indexOf(selW),1);selW=null;$('edw').close();mudou()};
+$('edf').onclick=()=>{guardaPasso();const l=atual();l.push(l.splice(l.indexOf(selW),1)[0]);mudou()};
+// mover, mudar o tamanho e girar o carro
+let arr=null,seg0;caixa.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;mexeu=performance.now();const el=e.target.closest('.w'),v=vis.find(x=>x.e==el);clearTimeout(seg0);
+ if(!edita){const x0=e.clientX,y0=e.clientY;arr={gira:v?.w.t=='carro',x:x0,x0,y0};if(v&&!document.body.classList.contains('cheio'))seg0=setTimeout(()=>{arr=null;edita=true;selW=v.w;montaDash()},700);return}
+ if(!v){selW=null;vis.forEach(poeW);return}const ja=selW==v.w;selW=v.w;vis.forEach(poeW);v.e.focus({preventScroll:true});caixa.setPointerCapture(e.pointerId);
+ arr={v,ja,tam:e.target.className=='al',x0:e.clientX,y0:e.clientY,o:{...v.w},antes:JSON.stringify(atual()),foi:false}});
+caixa.addEventListener('pointermove',e=>{if(!arr)return;const dx=e.clientX-arr.x0,dy=e.clientY-arr.y0;if(Math.hypot(dx,dy)>8)clearTimeout(seg0);if(!edita){if(arr.gira&&e.buttons){c3?.gira?.(e.clientX-arr.x);arr.x=e.clientX}return}
+ if(!arr.foi&&Math.hypot(dx,dy)<8)return;arr.foi=true;const w=arr.v.w,o=arr.o,gx=Math.round(dx/caixa.clientWidth*24),gy=Math.round(dy/caixa.clientHeight*24);
+ if(arr.tam){w.w=Math.max(2,Math.min(24-w.x,o.w+gx));w.h=Math.max(2,Math.min(24-w.y,o.h+gy))}else{w.x=Math.max(0,Math.min(24-w.w,o.x+gx));w.y=Math.max(0,Math.min(24-w.h,o.y+gy))}poeW(arr.v);arr.v.W=arr.v.e.clientWidth;arr.v.H=arr.v.e.clientHeight;arr.v.k=''});
+const solta=e=>{clearTimeout(seg0);const a=arr;arr=null;if(!a||!edita||!a.v)return;if(a.foi){if(JSON.stringify(atual())!=a.antes){desfaz.push(a.antes);$('ddes').disabled=false}salvaDash()}else if(a.ja&&e.type=='pointerup')abreW()};
+caixa.addEventListener('pointerup',solta);caixa.addEventListener('pointercancel',solta);caixa.addEventListener('contextmenu',e=>e.preventDefault());
+caixa.addEventListener('keydown',e=>{if(!edita)return;const v=vis.find(x=>x.e==e.target);if(!v)return;const w=v.w,k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];selW=w;vis.forEach(poeW);
+ if(e.key=='Enter'){e.preventDefault();abreW()}else if(k){e.preventDefault();guardaPasso();if(e.shiftKey){w.w=Math.max(2,Math.min(24-w.x,w.w+k[0]));w.h=Math.max(2,Math.min(24-w.y,w.h+k[1]))}else{w.x=Math.max(0,Math.min(24-w.w,w.x+k[0]));w.y=Math.max(0,Math.min(24-w.h,w.y+k[1]))}poeW(v);medeDash();salvaDash()}});
+// tela cheia; no celular deitado entra sozinha, porque sobra pouca altura
+let saiu=false,mexeu=0,eraD=null;function cheio(q){document.body.classList.toggle('cheio',q);mexeu=performance.now();giraTela()}
+function sairCheio(){document.body.classList.remove('cheio');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+$('dch').onclick=()=>{cheio(true);document.documentElement.requestFullscreen?.().catch(()=>{})};$('dsai').onclick=()=>{saiu=true;sairCheio();giraTela()};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){saiu=true;document.body.classList.remove('cheio');giraTela()}});
+function giraTela(){if(tela!='painel')return;const baixo=innerWidth>innerHeight&&innerHeight<500;if(baixo!=eraD){eraD=baixo;saiu=false}if(baixo&&!saiu&&!edita&&!document.body.classList.contains('cheio')){document.body.classList.add('cheio');mexeu=performance.now()}
+ if((pe()?'p':'d')!=lado){selW=null;desfaz=[];if($('edw').open)$('edw').close();montaDash();polling()}else medeDash()}
+// desenho dos mostradores
+let K={};function coresDash(){const f=n=>{const e=document.createElement('i');e.style.color=`var(${n})`;caixa.append(e);const c=getComputedStyle(e).color;e.remove();return c};K={ink:f('--ink'),dim:f('--dim'),line:f('--line'),card:f('--card'),noite:caixa.classList.contains('noite')};caixa.coresOk=true}
+new MutationObserver(()=>caixa.coresOk=false).observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>caixa.coresOk=false);
+const fonteT=(g,t,larg,alt,p=500)=>{alt=Math.max(9,alt);g.font=`${p} ${alt}px Geist,system-ui,sans-serif`;const m=g.measureText(t).width;if(m>larg){alt=Math.max(8,alt*larg/m);g.font=`${p} ${alt}px Geist,system-ui,sans-serif`}return alt};
+function passoBom(f,n){const b=f/n,e=10**Math.floor(Math.log10(b));return[1,2,5,10].map(k=>k*e).find(k=>k>=b)}
+const letra=(g,t,x,y,c,al='center')=>{g.fillStyle=c;g.textAlign=al;g.fillText(t,x,y)};
+function pinta(v,val,som){const w=v.w,i=sinfo(w.s),[g,W,H]=tela2(v.c),a=w.a??i.a,b=w.b??i.b,falta=val==null,al=!falta&&(w.ac!=null&&val>w.ac||w.ab!=null&&val<w.ab),cor=al?'#ff3b30':CORES[w.c]||K.ink,tx=w.s=='hora'?new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):falta?'–':nf(w.s=='0C'?Math.round(val/10)*10:val,i.d),f=falta?0:Math.max(0,Math.min(1,(val-a)/(b-a))),nm=w.n!==0?i.n:'';
+ g.globalAlpha=som?.4:1;g.textBaseline='alphabetic';const num=al?'#ff3b30':w.t=='num'&&CORES[w.c]?cor:K.ink;
+ if(w.t=='arco'){const R=Math.min(W,H)/2-3,x=W/2,y=H/2,A0=Math.PI*.75,AT=Math.PI*1.5,e=Math.max(3,R*.055);
+  if(K.noite){const d=g.createRadialGradient(x,y,0,x,y,R);d.addColorStop(0,'#070a0ff2');d.addColorStop(.72,'#080c12e6');d.addColorStop(.93,'#0b1119b0');d.addColorStop(1,'#0b111900');g.fillStyle=d;g.beginPath();g.arc(x,y,R,0,7);g.fill()}
+  g.lineWidth=e;g.strokeStyle=K.line;g.beginPath();g.arc(x,y,R-e/2,A0,A0+AT);g.stroke();
+  const p=passoBom(b-a,R>95?8:R>60?6:4),mil=b>=3000,sub=R>95?5:R>60?2:1;g.lineCap='butt';
+  for(let k=0;a+k*p/sub<=b+1e-6;k++){const q=(k*p/sub)/(b-a),an=A0+AT*q,m=k%sub==0,c=Math.cos(an),s=Math.sin(an),r1=R-e*1.7,r2=r1-(m?R*.075:R*.035),lim=w.ac!=null&&a+k*p/sub>=w.ac;g.strokeStyle=lim?'#ff3b30':m?K.ink:K.dim;g.lineWidth=m?2:1;g.beginPath();g.moveTo(x+c*r1,y+s*r1);g.lineTo(x+c*r2,y+s*r2);g.stroke();
+   if(m&&R>52){const n=a+k*p/sub;g.font=`500 ${Math.max(10,R*.105)}px Geist,system-ui,sans-serif`;letra(g,nf(mil?n/1000:n,(mil?p/1000:p)<1?1:0),x+c*(r2-R*.105),y+s*(r2-R*.105)+R*.038,K.dim)}}
+  if(!falta){const an=A0+AT*f;if(f>.002){const gr=g.createConicGradient?.(A0-.05,x,y);if(gr){gr.addColorStop(0,cor+'30');gr.addColorStop(Math.max(.02,Math.min(1,(an-A0+.05)/6.2832)),cor);gr.addColorStop(1,cor)}g.strokeStyle=CORES[w.c]||al?gr||cor:K.ink;g.lineWidth=e;g.beginPath();g.arc(x,y,R-e/2,A0,an);g.stroke()}
+   const c=Math.cos(an),s=Math.sin(an);g.strokeStyle=al||CORES[w.c]?cor:K.ink;g.lineCap='round';g.lineWidth=Math.max(2.5,R*.028);g.beginPath();g.moveTo(x+c*R*.8,y+s*R*.8);g.lineTo(x+c*(R-1),y+s*(R-1));g.stroke()}
+  const t=fonteT(g,tx,R*1.02,R*.46);letra(g,tx,x,y+t*.34,num);fonteT(g,i.u||' ',R*.8,Math.max(10,R*.13),400);letra(g,i.u,x,y+R*.42,K.dim);if(nm&&R>45){fonteT(g,nm,R*1.0,Math.max(10,R*.12));letra(g,nm,x,y+R*.86,K.dim)}}
+ else{const tn=nm?Math.max(11,Math.min(16,H*.17)):0,pad=Math.min(10,W*.05);
+  if(w.t=='num'){if(nm){fonteT(g,nm,W-pad*2,tn);letra(g,nm,W/2,pad*.6+tn,K.dim)}const top=nm?pad*.6+tn*1.25:pad*.4,h=H-top-pad*.4;const us=i.u?Math.max(11,Math.min(20,h*.3)):0;g.font=`400 ${us||10}px Geist,system-ui,sans-serif`;const uw=i.u?g.measureText(' '+i.u).width:0;const t=fonteT(g,tx,W-pad*2-uw,Math.min(h*.82,W*.27));const tw=g.measureText(tx).width,x0=(W-tw-uw)/2,yb=top+h/2+t*.35;letra(g,tx,x0,yb,num,'left');if(i.u){g.font=`400 ${us}px Geist,system-ui,sans-serif`;letra(g,' '+i.u,x0+tw,yb,K.dim,'left')}}
+  else if(w.t=='coluna'){const t=fonteT(g,tx,W-pad*2,Math.min(H*.16,34));letra(g,tx,W/2,t+3,num);if(nm){fonteT(g,nm,W-4,Math.min(tn,13));letra(g,nm,W/2,H-4,K.dim)}const y0=t+12,y1=H-(nm?22:6),l=Math.min(W*.5,44),x=(W-l)/2;g.fillStyle=K.line;g.beginPath();g.roundRect(x,y0,l,y1-y0,6);g.fill();if(f>0){g.save();g.clip();g.fillStyle=cor;g.fillRect(x,y1-(y1-y0)*f,l,y1);g.restore()}}
+  else if(w.t=='barra'){const s=tx+(i.u?' '+i.u:''),t=fonteT(g,s,W*(nm?.45:.95)-pad,Math.min(H*.42,40));letra(g,s,W-pad,H*.5,num,'right');const L=g.measureText(s).width;if(nm){fonteT(g,nm,W-pad*3-L,tn);letra(g,nm,pad,H*.5,K.dim,'left')}const y=H*.62,h=Math.max(6,H*.22);g.fillStyle=K.line;g.beginPath();g.roundRect(pad,y,W-pad*2,h,h/2);g.fill();const z=a<0&&b>0?-a/(b-a):0;g.save();g.clip();g.fillStyle=cor;if(!falta)g.fillRect(pad+(W-pad*2)*Math.min(z,f),y,(W-pad*2)*Math.abs(f-z),h);g.restore();if(z){g.fillStyle=K.ink;g.fillRect(pad+(W-pad*2)*z-1,y-3,2,h+6)}}
+  else if(w.t=='regua'){const x0=pad+8,x1=W-pad-8,y=nm?tn+14:H*.22,p=passoBom(b-a,W>420?8:5),mil=b>=3000;if(nm){fonteT(g,nm,W*.6,tn);letra(g,nm,x0,tn,K.dim,'left')}g.strokeStyle=K.ink;g.lineWidth=2;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke();
+   for(let k=0;a+k*p/5<=b+1e-6;k++){const X=x0+(x1-x0)*k*p/5/(b-a),m=k%5==0;g.strokeStyle=m?K.ink:K.dim;g.lineWidth=m?2:1;g.beginPath();g.moveTo(X,y);g.lineTo(X,y+(m?20:10));g.stroke();if(m){g.font='14px Geist,system-ui,sans-serif';letra(g,nf(mil?(a+k*p/5)/1000:a+k*p/5,(mil?p/1000:p)<1?1:0),X,y+37,K.dim)}}
+   if(!falta){g.fillStyle=cor;g.fillRect(x0+(x1-x0)*f-2,y-12,4,44)}}
+  else if(w.t=='graf'){const s=tx+(i.u?' '+i.u:''),t=fonteT(g,s,W*.45,Math.min(24,H*.2));letra(g,s,W-pad,t+4,num,'right');if(nm){fonteT(g,nm,W*.5-pad,tn);letra(g,nm,pad,t+2,K.dim,'left')}const y0=t+14,y1=H-8;g.strokeStyle=K.line;g.lineWidth=1;for(const q of[0,.5,1]){const y=y0+(y1-y0)*q;g.beginPath();g.moveTo(pad,y);g.lineTo(W-pad,y);g.stroke()}
+   const h=v.h||[];if(h.length>1){g.save();g.beginPath();g.rect(pad,y0-2,W-pad*2,y1-y0+4);g.clip();curva(g,h,h.at(-1)[0],30000,pad,W-pad,q=>y1-(y1-y0)*Math.max(0,Math.min(1,(q-a)/(b-a))),cor,2.5);g.restore()}}}
+ g.globalAlpha=1}
+let antD=0,vivoC=0;function quadroDash(n){const dt=Math.min(.2,(n-antD)/1000);if(n-antD<15)return;antD=n;if(!caixa.coresOk){coresDash();for(const v of vis)v.k=''}if(caixa.clientWidth!=med[0]||caixa.clientHeight!=med[1])giraTela();
+ $('dsai').classList.toggle('some',n-mexeu>4000);
+ for(const v of vis){const w=v.w;if(w.t=='carro'){if(c3?.quadro&&v.W&&n-vivoC>=30){c3.tam(v.W,v.H);c3.quadro(Math.min(.1,(n-vivoC)/1000),velho('0D')?0:cru('0D')??0,edita||matchMedia('(prefers-reduced-motion:reduce)').matches);vivoC=n}continue}
+  const x=temSensor(w.s)?valor(w.s):null,som=x!=null&&parado(w.s);if(x==null)v.m=null;else if(v.m==null)v.m=x;else{v.m+=(x-v.m)*Math.min(1,dt*9);const f=sinfo(w.s);if(Math.abs(x-v.m)<(f.b-f.a)/3000)v.m=x}
+  if(w.t=='graf'&&x!=null&&n-(v.hq||0)>120){v.hq=n;(v.h??=[]).push([n,x]);while(v.h[0][0]<n-31000)v.h.shift()}
+  const k=(w.s=='hora'?Math.floor(Date.now()/60000):v.m)+'|'+som+'|'+(w.t=='graf'?v.hq:'');if(k!=v.k&&v.W){v.k=k;pinta(v,w.s=='hora'?0:v.m,som)}}}
+document.fonts?.ready.then(()=>medeDash());
 
 let fav=pega('fav',['0C','05','06','07','0B','11','14','42']),foco='0C';
 function montaSens(){$('ls').innerHTML=sup.map(p=>`<div class="s" data-p="${p}"><label><input type="checkbox" id="c${p}" ${fav.includes(p)?'checked':''} aria-label="Acompanhar ${esc(nome(p))}"></label><p><button style="border:0;background:none;padding:0;min-height:44px;text-align:left;font-weight:500">${esc(nome(p))}</button><br><small class="num" id="m${p}"></small></p><canvas id="g${p}"></canvas><strong class="num" id="v${p}">–</strong></div>`).join('')}
@@ -451,14 +593,14 @@ function sondas(){return sup.filter(p=>P[p][6])}
 function montaSondas(){const s=sondas(),v=$('sonda').value;$('sonda').innerHTML=s.map(p=>`<option value="${p}">${esc(nome(p))}</option>`).join('')||'<option value="">Nenhuma sonda informada</option>';if(s.includes(v))$('sonda').value=v}
 $('sonda').onchange=()=>polling();
 
-function lista(){if(tela=='painel')return['0C',...KP.filter(p=>sup.includes(p)).flatMap((p,i)=>i%2?[p,'0C']:[p])].filter(p=>sup.includes(p));
+function lista(){if(tela=='painel')return listaDash();
  if(tela=='sensores')return sup.filter(p=>fav.includes(p)).slice(0,12);
  if(tela=='lambda'){const s=$('sonda').value;if(!s)return[];const e=['0C','05','06','07'].filter(p=>sup.includes(p));return e.length?e.flatMap(p=>[s,s,s,s,p]):[s]}
  if(tela=='analise')return NUC().slice(0,14);return[]}
 let tranca=null;async function acesa(){try{const q=!!via&&via!=demo&&!document.hidden;if(q&&!tranca){tranca=await navigator.wakeLock?.request('screen')??null;tranca?.addEventListener('release',()=>tranca=null)}else if(!q&&tranca)await tranca.release()}catch(e){}}
 document.addEventListener('visibilitychange',()=>acesa());
 async function polling(){acesa();if(!via||ocupado||espera)return;try{
- if(tela=='mitsu'||tela=='analise'&&carro().id=='pajero'&&mlig){if(tela=='analise')mviv=true;if(vivo){vivo=false;await manda('@S')}if(mviv&&mlig)await manda('@M 17,1A,2A,24,18');return}
+ if(tela=='mitsu'||(tela=='analise'&&carro().id=='pajero'||tela=='painel')&&mlig){if(tela!='mitsu'){mviv=true;$('mviv').textContent='Parar'}if(vivo){vivo=false;await manda('@S')}if(mviv&&mlig)await manda('@M 17,1A,2A,24,18');return}
  if(mviv){mviv=false;$('mviv').textContent='Ao vivo';await manda('@S')}if(!sup.length)return;const l=lista();if(l.length){vivo=true;await manda('@L '+l.join(','))}else if(vivo){vivo=false;await manda('@S')}}catch(e){msg(e.message)}}
 // ---------- sensores da montadora (OBDb): so leitura, um pedido por vez ----------
 let XT=null,xv={},xvai=false,xq=0;fetch('extras.json').then(r=>r.json()).then(j=>{XT=j;mostraX()}).catch(()=>{});
@@ -557,7 +699,6 @@ $('aks').onclick=()=>{const k=$('ak').value.trim();guarda('modelo',$('am').value
 $('akx').onclick=()=>{guarda('chave','');$('ak').value='';msg('Chave apagada deste aparelho.');iaEstado()};$('am').value=pega('modelo','claude-sonnet-5-6');iaEstado();
 
 // ---------- mitsubishi ----------
-const MK=[['17','Rotação aproximada','rpm',v=>v*25.8,0],['1A','Bateria','V',v=>v*.0733,1],['2A','Correção da marcha lenta','',v=>v,0],['24','Resposta do controle','',v=>v,0],['18','Pedal','',v=>v,0]];
 $('mk').innerHTML=MK.map(m=>`<div><p>${m[1]}</p><strong class="num" id="mm${m[0]}">–</strong> <small class="dim">${m[2]}</small></div>`).join('');
 function log(l){const o=$('log');o.textContent=(o.textContent+l+'\n').slice(-6000);o.scrollTop=o.scrollHeight}
 function mitsu(l){mlig=l;if(!l)mviv=false;$('mmodo').textContent=l?'Desligar o modo':'Ligar o modo';$('mmodo').classList.toggle('pri',!l);$('mviv').textContent=mviv?'Parar':'Ao vivo';botoes()}
@@ -596,16 +737,15 @@ function veredito(a){if(!a)return'Esperando leituras da sonda.';if(a.pouco)retur
  if(a.ma-a.mi<.05)return'Parada no meio da escala. Pode estar fria, desligada ou com defeito.';if(R===undefined||R<1800)return a.tr<2?'Mudou pouco em 10 segundos. Repita a 2.500 rpm para avaliar.':'Está oscilando. Para avaliar a velocidade, repita a 2.500 rpm.';
   if(a.tr<6)return'Oscila devagar para esta rotação. A sonda pode estar cansada.';return a.ma>.6&&a.mi<.3?'Oscila bem entre pobre e rica. Sonda respondendo.':'Oscila com pouca amplitude. Repita com o motor bem quente a 2.500 rpm.'}
 let tq=performance.now(),ls=0;
-function quadro(n){requestAnimationFrame(quadro);if(n-tq>1000){$('taxa').textContent=cont?nf(cont/(n-tq)*1000,0)+' leituras por segundo':'';cont=0;tq=n}if(!sujo||n-ls<60)return;ls=n;sujo=false;
- if(tela=='painel'){const r=dados['0C']?.v??0;$('rpm').textContent=dados['0C']?nf(Math.round(r/10)*10,0):'–';$('pont').style.left=Math.min(100,r/70)+'%';for(const p of KP){const e=$('k'+p);if(e&&dados[p])e.textContent=nf(dados[p].v,P[p][5])}}
+function quadro(n){requestAnimationFrame(quadro);if(tela=='painel')quadroDash(n);if(n-tq>1000){$('taxa').textContent=cont?nf(cont/(n-tq)*1000,0)+' leituras por segundo':'';cont=0;tq=n}if(!sujo||n-ls<60)return;ls=n;sujo=false;
  if(tela=='sensores'){if(!sup.includes(foco))foco=sup[0]||'0C';if(P[foco]){grafico($('grande'),foco,30000);$('gnome').textContent=nome(foco)}
   for(const p of sup){const d=dados[p],on=fav.includes(p);const e=$('v'+p);if(!e)continue;e.closest('.s').classList.toggle('off',!on);if(!d)continue;e.textContent=nf(d.v,P[p][5])+' '+P[p][1];$('m'+p).textContent=`mín. ${nf(d.min,P[p][5])}, máx. ${nf(d.max,P[p][5])}`;const c=$('g'+p);if(on&&c.clientWidth){const[g,W,H]=tela2(c),h=hist[p],u=h.at(-1)[0],q=h.filter(x=>x[0]>u-20000).map(x=>x[1]),mi=Math.min(...q),ma=Math.max(...q),k=Math.max(ma-mi,(P[p][3]-P[p][2])*.03);curva(g,h,u,20000,1,W-1,v=>H-4-(v-mi)/k*(H-8),C.ink,1.5)}}}
  if(tela=='lambda'){const p=$('sonda').value;if(p&&P[p]){grafico($('scope'),p,10000,P[p][6]=='e'?[[0,.45,'Pobre'],[.45,1.1,'Rica']]:[[.7,1,'Rica'],[1,1.4,'Pobre']]);const a=analisa(p),u=P[p][1],k=a&&!a.pouco;
    $('lst').innerHTML=[['Agora',dados[p]?nf(dados[p].v,2)+' '+u:'–'],['Mínimo e máximo',k?nf(a.mi,2)+' a '+nf(a.ma,2):'–'],['Trocas em 10 s',k?nf(a.tr,0):'–'],['Leituras por segundo',k?nf(a.tx,0):'–'],['Ajuste curto',dados['06']?nf(dados['06'].v,1)+' %':'–'],['Ajuste longo',dados['07']?nf(dados['07'].v,1)+' %':'–']].map(x=>`<div><p>${x[0]}</p><strong class="num">${x[1]}</strong></div>`).join('');const t=veredito(a);if($('ver').textContent!=t)$('ver').textContent=t}else{tela2($('scope'));$('lst').innerHTML='';$('ver').textContent=sup.length?'Este carro não informa a sonda pelo OBD2 padrão.':'Conecte para ver a sonda.'}}
  if(tela=='mitsu')for(const m of MK){const d=dados['m'+m[0]];if(d)$('mm'+m[0]).textContent=nf(m[3](d.v),m[4])}}
-addEventListener('resize',()=>sujo=true);
-if(location.hash=='#teste')window.teste={hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
-mostraHist();mostraFalhas();vai('painel');requestAnimationFrame(quadro);conecta(demo);
+addEventListener('resize',()=>{sujo=true;giraTela()});
+if(location.hash=='#teste')window.teste={D,listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
+mostraHist();mostraFalhas();montaDash();vai('painel');requestAnimationFrame(quadro);conecta(demo);
 }
 if(location.hostname.endsWith('github.io'))navigator.serviceWorker?.register('sw.js').catch(()=>{});
 </script>
