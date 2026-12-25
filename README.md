@@ -39,7 +39,7 @@ O Painel é um dash personalizável. Vem com quatro prontos: Cockpit 3D, Clássi
 
 A tela Logs grava vários sensores ao mesmo tempo e fica só no aparelho. Tem gráficos com o mesmo tempo, zoom, resumo, marcas e arquivo CSV para baixar e abrir. O leitor pergunta um sensor por vez, e cada leitura leva o tempo do relógio dele. Testada só com o carro simulado.
 
-O mapa é opcional e só mostra onde o carro está, sem rota. Usa o GPS e a internet do aparelho. As imagens são do [OpenStreetMap](https://www.openstreetmap.org/copyright), cujo servidor recebe a região vista na tela. O servidor gratuito não dá garantia e não serve para muita gente: para uso maior, troque o endereço no começo de `mapa.js`.
+O mapa é opcional e só mostra onde o carro está, sem rota. Usa o GPS e a internet do aparelho. Ele gira com o carro, com as mesmas ruas do mapinha redondo e os nomes sempre em pé. Também dá para deixar o norte em cima: aí as imagens são do [OpenStreetMap](https://www.openstreetmap.org/copyright), cujo servidor recebe a região vista na tela. O servidor gratuito não dá garantia e não serve para muita gente: para uso maior, troque o endereço no começo de `mapa.js`.
 
 O mapinha redondo (`minimapa.js`) desenha só as ruas e gira com o carro. As ruas vêm do [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), dados do [OpenStreetMap](https://www.openstreetmap.org/copyright), sem chave e sem garantia.
 
