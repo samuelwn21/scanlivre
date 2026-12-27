@@ -69,5 +69,8 @@
    "icon": "www/icone512.png",
    "category": "Utility"
   }
+ },
+ "overrides": {
+  "tar": "8.2.2"
  }
 }
