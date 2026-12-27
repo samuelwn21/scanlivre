@@ -98,7 +98,7 @@ O que mais falta é teste em carro. Abra uma issue com modelo, ano, motor, proto
 | Carro no aplicativo | De onde vêm os dados |
 |---|---|
 | Nivus, Polo, T-Cross, Golf, Audi A3 novo, Grand Cherokee nova | Do próprio modelo |
-| Mitsubishi ASX e Outlander Sport 2.0 | Do próprio modelo (leituras de 2011, 2012, 2020 e 2021). A conta da temperatura do CVT vem do projeto [shlyahten/CVT](https://github.com/shlyahten/CVT) e bateu com um carro frio. Códigos próprios traduzidos dos manuais de oficina. |
+| Mitsubishi ASX e Outlander Sport 2.0 | Do próprio modelo (leituras de 2011, 2012, 2020 e 2021). A conta da temperatura do CVT vem do projeto [shlyahten/CVT](https://github.com/shlyahten/CVT) e bateu com um carro frio. Códigos próprios traduzidos dos manuais de oficina. Painel, ar-condicionado e pneus só com leitor ELM327, porque o programa 11 da placa não escuta esses endereços. |
 | Fox 2015 | Tentativa, com dados de Polo, T-Cross e Nivus |
 | Clio 2014 | Tentativa, com dados do Clio europeu |
 | Peugeot 2008 THP | Tentativa, com dados do 2008 de 2021 |

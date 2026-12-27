@@ -570,26 +570,28 @@ async function polling(){acesa();if(!via||ocupado||espera)return;try{
  if(mlig&&(tela=='mitsu'||mviv||tela=='painel'||tela=='logs'||tela=='analise'&&carro().id=='pajero')){if(tela!='mitsu'){mviv=true;$('mviv').textContent='Parar'}if(vivo){vivo=false;await manda('@S')}if(mviv&&mlig)await manda('@M 17,1A,2A,24,18');return}
  if(mviv){mviv=false;$('mviv').textContent='Ao vivo';await manda('@S')}if(!sup.length)return;const l=lista();if(l.length){vivo=true;await manda('@L '+l.join(','))}else if(vivo){vivo=false;await manda('@S')}}catch(e){msg(e.message)}}
 // ---------- sensores da montadora (OBDb): so leitura, um pedido por vez ----------
-let XT=null,xv={},xvai=false,xq=0;fetch('extras.json').then(r=>r.json()).then(j=>{XT=j;mostraX()}).catch(()=>{});
+let xcru=[];let XT=null,xv={},xvai=false,xq=0;fetch('extras.json').then(r=>r.json()).then(j=>{XT=j;mostraX()}).catch(()=>{});
 const xcar=()=>XT?.carros[carro().id];
 // mesma conta da OBDb: bits do mais para o menos significativo, a nao ser com byte baixo primeiro
 function xconta(b,[,,,bit,n,fl,k,s,mi,ma]){if(bit+n>b.length*8)return null;let v=0n;if(fl&2){for(const x of b.slice(bit>>3,(bit>>3)+(n+7>>3)).reverse())v=v<<8n|BigInt(x)}else{for(const x of b)v=v<<8n|BigInt(x);v>>=BigInt(b.length*8-bit-n)}
  v&=(1n<<BigInt(n))-1n;if(fl&1&&v>>BigInt(n-1))v-=1n<<BigInt(n);v=Number(v);let x=Array.isArray(k)?k.reduceRight((t,c)=>t*v+c,0)+s:v*k+s;if(fl&4&&(x<mi||x>ma))return null;if(mi!=null)x=Math.max(mi,x);if(ma!=null)x=Math.min(ma,x);return x}
 const xtxt=(x,v)=>x[11]=='liga'?(v?'ligado':'desligado'):x[11]=='sim'?(v?'sim':'não'):null;
 const xcasas=v=>Number.isInteger(+v.toFixed(3))?0:Math.abs(v)<10?2:1;
-function mostraX(t){const c=xcar();for(const i of['xb','xl','xc'])$(i).hidden=!c;$('xb').textContent=xvai?'Parar':'Procurar no carro';
+function mostraX(t){const c=xcar();$('xd').hidden=!xcru.length;for(const i of['xb','xl','xc'])$(i).hidden=!c;$('xb').textContent=xvai?'Parar':'Procurar no carro';
  $('xs').textContent=t||(!c?'Ainda não há sensores próprios para este carro na base. Os do OBD2 padrão continuam acima.':(c.tipo=='mesmo'?`A base tem ${c.itens.length} sensores próprios, conferidos com leituras reais (${c.origem}). Nem todo carro responde a todos.`:`A base tem ${c.itens.length} sensores de carro parecido: ${c.origem}. É uma tentativa: o seu pode não responder, ou o valor pode estar errado.`)+(via&&via!=demo?'':' Precisa do leitor ligado no carro.'));
  if(!c)return;const g={};c.itens.forEach((x,i)=>{if(i in xv)(g[x[0]]??=[]).push([x,xv[i]])});
  $('xl').innerHTML=Object.entries(g).map(([h,l])=>`<h3>${esc(XT.centrais[h]||'Central '+h)}</h3><ul class="xx">${l.map(([x,v])=>`<li><span>${esc(x[10])}</span><strong class="num">${xtxt(x,v)??`${nf(v,xcasas(v))} <small>${esc(x[11])}</small>`}</strong></li>`).join('')}</ul>`).join('')}
-async function leX(){const c=xcar(),ped=new Map();c.itens.forEach((x,i)=>{const k=x[0]+' '+x[1]+' '+x[2];ped.set(k,[...ped.get(k)||[],i])});let vivos=[...ped.keys()],n=0;xv={};xvai=true;mostraX('Procurando.');if(vivo){vivo=false;await manda('@S')}
+async function leX(){const c=xcar(),ped=new Map();c.itens.forEach((x,i)=>{const k=x[0]+' '+x[1]+' '+x[2];if(parseInt(x[1],16)<0x600&&via!=elm&&via!=spp)return;/* a placa, ate a versao 11, nao escuta esses enderecos */ped.set(k,[...ped.get(k)||[],i])});let vivos=[...ped.keys()],n=0;xv={};xcru=[];const cruIni=Date.now(),ja={};xvai=true;mostraX('Procurando.');if(vivo){vivo=false;await manda('@S')}
  const mudas={},ok={},fora=new Set();
  for(let volta=0;xvai&&vivos.length;volta++){const bons=[];
   for(const k of vivos){if(!xvai)break;const h=k.slice(0,3);if(fora.has(h))continue;
-   const l=(await pede('@X '+k,l=>l.startsWith('@X '),6000)).at(-1);n++;
+   const l=(await pede('@X '+k,l=>l.startsWith('@X '),6000)).at(-1);n++;if(ja[k]!=l&&xcru.length<20000){ja[k]=l;xcru.push(((Date.now()-cruIni)/1000).toFixed(1)+';'+k+';'+l.slice(3))}
    if(l.startsWith('@X ok ')){const b=(l.slice(6).match(/../g)||[]).map(x=>parseInt(x,16));let u=0;for(const i of ped.get(k)){const v=xconta(b,c.itens[i]);if(v!=null){xv[i]=v;u=1}}ok[h]=1;if(u)bons.push(k)}
    else if(l=='@X mudo'){if(volta)bons.push(k);else if(!ok[h]&&(mudas[h]=(mudas[h]||0)+1)>=3)fora.add(h)}else ok[h]=1;
    if(!volta&&n%5==0)mostraX(`Procurando: ${n} de ${ped.size}. Achei ${Object.keys(xv).length}.`)}
   if(xvai){vivos=bons;xq=Date.now();mostraX(`${Object.keys(xv).length} de ${c.itens.length} sensores responderam. Atualizando sem parar.`)}}}
+// respostas como vieram do carro, para conferir as contas depois. Sem chassi e sem lugar
+$('xd').onclick=()=>baixaTexto('ScanLivre respostas '+carro().n+' '+new Date().toLocaleString('pt-BR').replace(/[/:,]+/g,'-'),['ScanLivre, respostas da montadora',carro().n,'Leitor: '+(via==elm?'ELM BLE':via==spp?'ELM Bluetooth comum':'placa ou desligado'),'Protocolo: '+(PROTO[proto]||''),'','Últimos valores:',...Object.entries(xv).map(([i,v])=>{const x=xcar()?.itens[i];return x?`${x[10]}: ${xtxt(x,v)??+v.toFixed(3)+' '+x[11]}`:''}),'','segundos;central resposta pedido;resposta',...xcru].join('\r\n'));
 $('xb').onclick=()=>{if(xvai){xvai=false;return}if(!via||via==demo||!sup.length){msg('Ligue o leitor no carro primeiro. A demonstração não tem estes sensores.');return}
  tarefa(async()=>{try{await leX()}finally{xvai=false;const n=Object.keys(xv).length;mostraX(!via?null:n?`${n} de ${xcar().itens.length} sensores responderam. Leitura parada.`:'Nenhum sensor da montadora respondeu neste carro.')}})};
 async function tarefa(f){if(ocupado)return;ocupado=true;botoes();try{await f()}catch(e){msg(e.message)}ocupado=false;botoes();polling()}
