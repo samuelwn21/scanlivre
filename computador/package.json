@@ -1,0 +1,73 @@
+{
+ "name": "scanlivre",
+ "productName": "ScanLivre",
+ "version": "0.1.0",
+ "description": "ScanLivre para computador",
+ "author": "Samuel e Júlio",
+ "license": "GPL-3.0-only",
+ "private": true,
+ "main": "principal.cjs",
+ "scripts": {
+  "monta": "node monta.mjs",
+  "abre": "npm run monta && electron .",
+  "windows": "npm run monta && electron-builder --win --x64 --publish never"
+ },
+ "devDependencies": {
+  "electron": "45.8.2",
+  "electron-builder": "26.18.0"
+ },
+ "build": {
+  "appId": "io.github.samuelwn21.scanlivre",
+  "productName": "ScanLivre",
+  "copyright": "GPL v3",
+  "directories": {
+   "output": "saida"
+  },
+  "files": [
+   "principal.cjs",
+   "ponte.cjs",
+   "ponte-janela.cjs",
+   "claude.cjs",
+   "www/**",
+   "package.json"
+  ],
+  "asar": true,
+  "asarUnpack": [
+   "claude.cjs",
+   "ponte.cjs"
+  ],
+  "npmRebuild": false,
+  "publish": null,
+  "electronLanguages": [
+   "pt-BR",
+   "en-US"
+  ],
+  "electronFuses": {
+   "runAsNode": true,
+   "enableNodeOptionsEnvironmentVariable": false,
+   "enableNodeCliInspectArguments": false,
+   "enableEmbeddedAsarIntegrityValidation": true,
+   "onlyLoadAppFromAsar": true
+  },
+  "win": {
+   "target": [
+    "nsis"
+   ],
+   "icon": "www/icone512.png",
+   "artifactName": "ScanLivre-Windows.${ext}"
+  },
+  "nsis": {
+   "oneClick": true,
+   "perMachine": false,
+   "createDesktopShortcut": true,
+   "shortcutName": "ScanLivre"
+  },
+  "linux": {
+   "target": [
+    "dir"
+   ],
+   "icon": "www/icone512.png",
+   "category": "Utility"
+  }
+ }
+}

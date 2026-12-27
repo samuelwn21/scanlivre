@@ -40,14 +40,14 @@ public class GravaService extends Service implements SensorEventListener, Locati
     interface Ouvinte {
         void temDados();
         void pediuParar();
-        void falhou(String m);
+        void falhou(String m, boolean grave);
     }
 
     static volatile Ouvinte ouvinte;
 
     private static final String CANAL = "gravacao";
     private static final String PARAR = "io.github.samuelwn21.scanlivre.PARAR";
-    private static final int LIMITE = 24 * 1024 * 1024; // sem a pagina buscar: uns 20 minutos com som, horas sem som
+    private static final int LIMITE = 24 * 1024 * 1024; // sem a pagina buscar: uns 10 minutos com o audio inteiro, 40 so com a nota do motor, horas sem som
 
     // fila de texto pronta, em lotes numerados
     private static final Object TRAVA = new Object();
@@ -133,7 +133,8 @@ public class GravaService extends Service implements SensorEventListener, Locati
             if (Build.VERSION.SDK_INT >= 29 && tipo != 0) startForeground(1, aviso(), tipo);
             else startForeground(1, aviso());
         } catch (RuntimeException e) {
-            avisaFalha("O Android não deixou gravar com a tela apagada.");
+            Ouvinte o = ouvinte;
+            if (o != null) o.falhou("O Android não deixou.", true);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -173,7 +174,7 @@ public class GravaService extends Service implements SensorEventListener, Locati
 
     private static void avisaFalha(String m) {
         Ouvinte o = ouvinte;
-        if (o != null) o.falhou(m);
+        if (o != null) o.falhou(m, false);
     }
 
     private Notification aviso() {

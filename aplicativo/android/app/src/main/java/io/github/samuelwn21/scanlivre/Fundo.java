@@ -28,9 +28,11 @@ import java.util.List;
 )
 public class Fundo extends Plugin {
 
+    private GravaService.Ouvinte meu;
+
     @Override
     public void load() {
-        GravaService.ouvinte = new GravaService.Ouvinte() {
+        meu = new GravaService.Ouvinte() {
             @Override
             public void temDados() {
                 notifyListeners("lote", new JSObject());
@@ -42,16 +44,19 @@ public class Fundo extends Plugin {
             }
 
             @Override
-            public void falhou(String m) {
+            public void falhou(String m, boolean grave) {
                 JSObject o = new JSObject();
                 o.put("m", m);
+                o.put("grave", grave);
                 notifyListeners("falha", o);
             }
         };
+        GravaService.ouvinte = meu;
     }
 
     @Override
     protected void handleOnDestroy() {
+        if (GravaService.ouvinte != meu) return; // ja abriu outra tela
         GravaService.ouvinte = null;
         getContext().stopService(new Intent(getContext(), GravaService.class));
     }

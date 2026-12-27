@@ -89,7 +89,6 @@ O que mais falta é teste em carro. Abra uma issue com modelo, ano, motor, proto
 ## Próximas etapas
 
 - Testar o conector do Claude com o ESP32 e em carro
-- Conexão pelo cabo USB também no aplicativo do Chrome
 - Volkswagen e Audi antigos pelo KWP1281
 - Volkswagen pela rede CAN (TP 2.0 e UDS)
 - Mais proteção no circuito: CAN (NUP2105L) e transistor mais forte no pino 1
@@ -129,3 +128,28 @@ Além da placa ScanLivre, o aplicativo conversa com leitores ELM327 (`elm.js`). 
 - A página só executa código do próprio ScanLivre e só se conecta à Anthropic, ao Open-Meteo, aos mapas e às fontes do Google.
 - O aplicativo só lê o carro. A única escrita é apagar falhas, com confirmação e o motor parado.
 - Achou uma falha de segurança? Avise os autores antes de publicar.
+- No Android, a gravação com a tela apagada usa um serviço com aviso fixo na barra. O microfone só liga se você marcar "Som do motor", e o áudio só é guardado se você pedir.
+- O ranking não tem servidor. Os códigos trocados levam apelido, pista e tempos, sem o trajeto. Quem manda o código pode mentir o tempo.
+
+## Aplicativo de computador (teste)
+
+A pasta `computador/` monta o ScanLivre para Windows (Electron). Ele tem as mesmas telas, liga a placa pelo **cabo USB** e conversa direto com o aplicativo do Claude:
+
+1. Na tela Claude, aperte **Ligar ao Claude**. Isso acrescenta o ScanLivre na configuração do Claude e guarda uma cópia da anterior.
+2. Feche o Claude por completo e abra de novo. Deixe o ScanLivre aberto.
+3. Peça: "olhe o meu carro no ScanLivre".
+
+O Claude só lê: estado, sensores, falhas e gravações. Não existe pedido de apagar falha nem de mudar nada. O cabo USB também funciona no Chrome do computador. O instalador não tem assinatura digital, então o Windows avisa que não conhece o programa.
+
+## O que já foi testado
+
+| Parte | Em carro ou kart | Simulado |
+|---|---|---|
+| Voltas, setores e fases da bateria | não | sim |
+| Contagem sem GPS | não | sim |
+| Som do motor | não | sim, com som gerado |
+| Gravação com a tela apagada | não | sim, com o serviço do Android imitado |
+| Leitores ELM327 | não | sim |
+| Cabo USB | não | sim |
+| Ranking | não se aplica | sim |
+| Aplicativo de Windows e ligação com o Claude | não | sim, em demonstração |

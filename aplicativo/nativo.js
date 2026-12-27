@@ -41,8 +41,9 @@ const fundo={async comeca(op,cb){const eu=++vez;await fundo.larga();let recebi=0
      if(l.som){const b=deB64(l.som),i=new Int16Array(b.buffer,0,b.length>>1);cb.som(l.somT+dif,Float32Array.from(i,v=>v/32768))}
      if(l.audio){const b=deB64(l.audio);cb.audio(new Blob(wa?[b]:[wav(0xffffffff-36),b],{type:'audio/wav'}));wa=true}
      recebi=l.n;cb.lote()}}catch(e){}indo=false};
-  fo=[await Fu.addListener('lote',busca),await Fu.addListener('parar',async()=>{await busca();cb.parar()}),await Fu.addListener('falha',e=>{const m=document.querySelector('#msg');if(m){m.textContent=e.m;m.style.display='block';setTimeout(()=>m.style.display='none',7000)}})];
-  const r=await Fu.comeca(op);for(let i=0;i<4;i++)await acerta();const tm=setInterval(()=>{if(eu!=vez)clearInterval(tm);else{acerta();busca()}},15000);fundo.busca=busca;return r},
+  let vivo,grave;const comecou=new Promise((ok,no)=>{vivo=ok;grave=no});comecou.catch(()=>{});
+  fo=[await Fu.addListener('lote',()=>{vivo();busca()}),await Fu.addListener('parar',async()=>{await busca();cb.parar()}),await Fu.addListener('falha',e=>{if(e.grave){grave(Error(e.m));return}const m=document.querySelector('#msg');if(m){m.textContent=e.m;m.style.display='block';setTimeout(()=>m.style.display='none',7000)}})];
+  let r;try{r=await Fu.comeca(op);const to=setTimeout(()=>grave(Error('O serviço não respondeu.')),5000);try{await comecou}finally{clearTimeout(to)}}catch(e){fundo.para();throw e}for(let i=0;i<4;i++)await acerta();const tm=setInterval(()=>{if(eu!=vez)clearInterval(tm);else{acerta();busca()}},15000);fundo.busca=busca;return r},
  async larga(){for(const o of fo)await o.remove();fo=[]},para(){if(!fo.length)return;vez++;Fu.para().catch(()=>{});fundo.larga()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)fundo.busca?.()});
 

@@ -1,0 +1,49 @@
+# Monta o aplicativo de teste para Windows, abre ele em demonstracao e confere a ligacao com o Claude.
+# As acoes ficam presas a um codigo exato, para ninguem trocar o conteudo por baixo.
+name: Aplicativo de computador
+on:
+  push:
+    branches: [android]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  monta:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: computador
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - run: npm run windows
+      - run: node confere.cjs saida/win-unpacked/ScanLivre.exe
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ScanLivre-Windows
+          path: computador/saida/ScanLivre-Windows.exe
+          retention-days: 30
+  # so esta parte pode escrever no repositorio, e ela nao roda codigo de ninguem
+  guarda:
+    needs: monta
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - run: |
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n ScanLivre-Windows -D saida
+          cd saida && ls -l && sha256sum *.exe > SHA256.txt && git init -q -b windows-teste && git add .
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Aplicativo de Windows de teste ${GITHUB_RUN_NUMBER}"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q -f "https://github.com/${GITHUB_REPOSITORY}.git" windows-teste
+        env:
+          GH_TOKEN: ${{ github.token }}
