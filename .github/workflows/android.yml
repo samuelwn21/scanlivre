@@ -5,7 +5,7 @@ on:
     branches: [android]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # so para guardar o arquivo no ramo apk-teste
 jobs:
   monta:
     runs-on: ubuntu-latest
@@ -32,3 +32,10 @@ jobs:
           name: ScanLivre-teste
           path: saida/*.apk
           retention-days: 30
+      # ramo com um unico arquivo, sempre o mais novo, sem historico
+      - run: |
+          cd ../saida && git init -q -b apk-teste && git add *.apk
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Aplicativo de teste 0.1.${GITHUB_RUN_NUMBER}"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -q -f "https://github.com/${GITHUB_REPOSITORY}.git" apk-teste
+        env:
+          TOKEN: ${{ github.token }}

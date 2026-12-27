@@ -6,7 +6,7 @@ O mesmo ScanLivre do site, dentro de um aplicativo, com o [Capacitor](https://ca
 - `monta.mjs`: copia o site para `www` e junta a ponte.
 - `android/`: o projeto Android.
 
-O GitHub monta o arquivo de instalação a cada envio no ramo `android` (aba Actions, "Aplicativo Android", em Artifacts). Para montar no computador: Node 24, Java 21 e o Android SDK, depois `npm ci`, `npm run monta` e, na pasta `android`, `./gradlew assembleDebug`.
+O GitHub monta o arquivo de instalação a cada envio no ramo `android` (aba Actions, "Aplicativo Android", em Artifacts), e deixa o mais novo no ramo `apk-teste`. Para montar no computador: Node 24, Java 21 e o Android SDK, depois `npm ci`, `npm run monta` e, na pasta `android`, `./gradlew assembleDebug`.
 
 A versão de teste é assinada com `teste.keystore`, uma chave pública de propósito, e se instala separada, com final `.teste`. A chave da loja nunca deve entrar no repositório.
 

@@ -43,6 +43,8 @@ A tela Pista cronometra voltas e grava trajetos com o GPS e o acelerômetro do c
 
 Na lista de carros também tem **Kart**. O aplicativo muda todo: painel com um kart 3D (desenho próprio), velocidade, força G e tempo de volta, sem as telas de OBD2. Esses números vêm do celular; sem GPS nem gravação, aparece um kart simulado, com aviso. O painel mostra a diferença para a melhor volta (verde ganhando, vermelho perdendo), os três setores (roxo: melhor da sessão, verde: melhorou, amarelo: piorou) e a volta ideal, que soma os melhores setores.
 
+**Bateria:** os minutos da classificação e da corrida são só uma referência. A classificação termina quando o kart para no grid, e a corrida começa quando ele sai. Parada curta no meio não conta como fim.
+
 **Sem GPS (kart indoor):** as voltas são reconhecidas pelo giroscópio e pelo acelerômetro. O aplicativo aprende a sequência de curvas em umas duas voltas e estima o traçado e a velocidade. A escolha pode ser automática, só com GPS ou sem GPS. Na simulação com vibração, a maioria das voltas errou até 0,4 s, e a pior perto de 0,8 s. Nunca foi testado num kart de verdade.
 
 O mapa é opcional e só mostra onde o carro está, sem rota. Usa o GPS e a internet do aparelho. Ele gira com o carro, com as mesmas ruas do mapinha redondo e os nomes sempre em pé. Também dá para deixar o norte em cima: aí as imagens são do [OpenStreetMap](https://www.openstreetmap.org/copyright), cujo servidor recebe a região vista na tela. O servidor gratuito não dá garantia e não serve para muita gente: para uso maior, troque o endereço no começo de `mapa.js`.

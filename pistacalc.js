@@ -72,8 +72,15 @@ function analisaVoltas(g,L,o,fonte,V0){const V=V0||voltas(g,L),l=V.l,b=melhor(l)
 // tres setores automaticos: a divisa cai no ponto mais rapido entre duas curvas, perto de cada terco da volta. Com menos de 3 curvas, cada curva e um setor
 function setores(A){const{C,R,l}=A,n=Math.min(3,C.length);if(n<2)return[];const dv=C.slice(0,-1).map(c=>c.fim),fins=[];for(let k=1;k<n;k++){const alvo=R.at(-1).d*k/n,liv=dv.filter((i,j)=>i>(fins.at(-1)??0)&&dv.length-j>=n-k);fins.push(liv.reduce((a,b)=>Math.abs(R[b].d-alvo)<Math.abs(R[a].d-alvo)?b:a))}fins.push(R.length-1);
  const S=fins.map((f,k)=>({n:k+1,ini:k?fins[k-1]:0,fim:f}));for(const x of l)if(x.al)x.st=S.map(q=>x.al[q.fim].t-x.al[q.ini].t);for(const[k,q]of S.entries())q.b=Math.min(...l.filter(x=>x.st).map(x=>x.st[k]));return S}
-// bateria de kart: a corrida comeca quando o kart sai da parada do grid, depois da classificacao. Sem parada, vale o tempo combinado
-function largada(g,t0,ms){if(t0==null)return null;let p=null;for(let i=Math.max(0,antes(g,t0+ms*.6));i<g.length;i++){const q=g[i];if(q.v<.8)p??=q.t;else if(q.v>2){if(p!=null&&q.t-p>=8000)return q.t;p=null}}const u=g.at(-1).t;return p==null&&u>t0+ms*1.6?t0+ms:null}
+// bateria de kart: quem manda e a parada no grid. O tempo combinado e so uma referencia, porque a classificacao pode durar 4 ou 7 minutos.
+// g: [{t,v}]. mi: quanto tempo parado conta como parada. Devolve a fase de agora e os horarios
+function fases(g,t0,q,c,mi=8000){const r={fase:'quali',ini:t0,fimQ:null,lar:null,fimC:null,certo:true};if(t0==null||!g.length)return r;const P=[],u=g.at(-1).t;let p=null;for(let i=Math.max(0,antes(g,t0));i<g.length;i++){const x=g[i];if(x.v<.8)p??=x.t;else if(x.v>2&&p!=null){if(x.t-p>=mi)P.push({a:p,b:x.t});p=null}}if(p!=null&&u-p>=mi)P.push({a:p,b:null});
+ // rodada ou batida tambem para o kart: parada curta so vale perto do fim, e a do grid costuma ser longa
+ let k=P.findIndex(x=>{const d=(x.b??u)-x.a,e=x.a-t0;return e>=q*.75&&d>=mi||e>=q*.4&&d>=25000});
+ if(k<0){if(u>t0+q*2.2){r.fase='corrida';r.fimQ=r.lar=t0+q;r.certo=false}else return r}else{r.fimQ=P[k].a;
+  // andar um pouco e parar de novo e arrumar o grid: a largada e a ultima saida
+  while(P[k].b!=null&&P[k+1]&&P[k+1].a-P[k].b<60000)k++;if(P[k].b==null){r.fase='grid';return r}r.lar=P[k].b;r.fase='corrida'}
+ const f=P.find(x=>x.a>=r.lar+c*.6&&(x.b??u)-x.a>=20000);if(f){r.fase='fim';r.fimC=f.a}return r}
 // frases de cada curva. Com volta melhor: contra ela. Na propria melhor: contra o melhor trecho das outras
 function frases(A,x){if(!x.tr)return[];return A.C.map((c,k)=>{let y=A.b;if(x==y)y=A.l.filter(z=>z.tr&&z!=x).reduce((a,b)=>!a||b.tr[k].ms<a.tr[k].ms?b:a,null);if(!y)return null;const p=x.tr[k],q=y.tr[k],dv=(p.v-q.v)*3.6,min=A.fonte=='celular'?5:20,df=p.fr!=null&&q.fr!=null?p.fr-q.fr:0;
   return{c,ms:p.ms-q.ms,contra:y.n,dv:Math.abs(dv)>=1.5?dv:0,df:Math.abs(df)>=min&&Math.abs(df)<80?df:0}}).filter(Boolean)}
@@ -143,5 +150,5 @@ function nivel(){let sw=0,up=null,uso=null,e=0,n=0,sx=0,sy=0,q0=0,qu=0;const nor
   le(t,a,parado,rot){const dt=qu?Math.min(.2,(t-qu)/1000):.02;qu=t;if(!up){up=[...a];q0=t}const k=Math.min(1,dt/(parado?1.2:t-q0<2500?1.2:90));up=up.map((x,i)=>x+(a[i]-x)*k);
    if(!uso){if(t-q0<1500)return null;base()}else if(parado){const c=pt(uso,nor(up));if(c<Math.cos(12*RAD)){e++;base()}else if(c<Math.cos(.6*RAD)){const f=e1;uso=nor(up);e1=nor(f.map((x,i)=>x-uso[i]*pt(f,uso)));e2=cr(uso,e1)}}
    sx+=pt(a,e1);sy+=pt(a,e2);if(rot)sw-=pt(rot,uso);n++;if(this.u&&t-this.u<48)return null;const p={t,e,r:sx/n,f:sy/n,w:sw/n*RAD};this.u=t;n=sx=sy=sw=0;return p},u:0}}
-return{RAD,G,local,dif,antes,denso,voltas,melhor,perto,alinha,curvas,aprende,vira,serieG,gGps,gEm,maximos,analisaVoltas,frases,largada,corSetor,giro,periodo,voltasGiro,faseEm,ladoGiro,velGiro,analisaGiro,PS,resumo,eventos,nivel,relogio,FURO}})();
+return{RAD,G,local,dif,antes,denso,voltas,melhor,perto,alinha,curvas,aprende,vira,serieG,gGps,gEm,maximos,analisaVoltas,frases,fases,corSetor,giro,periodo,voltasGiro,faseEm,ladoGiro,velGiro,analisaGiro,PS,resumo,eventos,nivel,relogio,FURO}})();
 if(typeof module!='undefined')module.exports=PistaCalc;
