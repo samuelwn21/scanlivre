@@ -1,0 +1,24 @@
+{
+ "name": "scanlivre-android",
+ "version": "0.1.0",
+ "private": true,
+ "license": "GPL-3.0-only",
+ "type": "module",
+ "scripts": {
+  "monta": "node monta.mjs && cap sync android"
+ },
+ "dependencies": {
+  "@capacitor-community/bluetooth-le": "^9.0.0",
+  "@capacitor-community/keep-awake": "^9.0.0",
+  "@capacitor-community/text-to-speech": "^9.0.1",
+  "@capacitor/android": "^9.2.1",
+  "@capacitor/app": "^9.0.3",
+  "@capacitor/core": "^9.2.1",
+  "@capacitor/filesystem": "^9.0.0",
+  "@capacitor/share": "^9.0.3"
+ },
+ "devDependencies": {
+  "@capacitor/cli": "^9.2.1",
+  "esbuild": "^0.28.2"
+ }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ScanLivre</string>
+    <string name="title_activity_main">ScanLivre</string>
+    <string name="package_name">io.github.samuelwn21.scanlivre</string>
+    <string name="custom_url_scheme">io.github.samuelwn21.scanlivre</string>
+</resources>
