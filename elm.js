@@ -14,15 +14,16 @@ function criaElm(manda,sai,anota=()=>{}){
  const can=()=>'6789'.includes(pr);
  // o numero do protocolo no ELM e o que o aplicativo usa
  const PRO={1:9,2:8,3:6,4:7,5:5,6:1,7:2,8:3,9:4};
- async function padrao(){if(cab){cab=false;for(const c of['ATFCSM0','ATST32','ATCRA','ATAR','ATSH7DF'])await cmd(c).catch(()=>{})}}
+ async function padrao(){if(cab){cab=false;for(const c of['ATFCSM0','ATST32','ATAT1','ATCRA','ATAR','ATSH7DF'])await cmd(c).catch(()=>{})}}
  // aponta para uma central. Leitor barato nao entende todos os ajustes, entao ha tres jeitos; o que funcionar fica valendo para aquela central
- const jeito={},falhou={};
+ const jeito={},falhou={};let modelo='';
  async function central(tx,rx,j){if(cab==tx+rx+j)return;cab='indo';const c=async q=>{let r='';try{r=(await cmd(q)).replace(/[\r\n]+/g,' ').trim()}catch(e){r='sem resposta'}anota(q+' -> '+r);return r};
   if(j==2)await c('ATSP'+pr);await c('ATSH'+tx);
   // 0: filtro e fluxo ajustados; 1: so o filtro; 2: tudo no automatico e com mais espera
   if(j<2)await c('ATCRA'+rx);else{await c('ATCRA');await c('ATAR')}
   if(j==0){if(/OK/i.test(await c('ATFCSH'+tx))&&/OK/i.test(await c('ATFCSD300000')))await c('ATFCSM1')}else await c('ATFCSM0');
-  await c(j==2?'ATSTFF':'ATST64');cab=tx+rx+j}
+  // sem o tempo automatico: ele aprende com as respostas rapidas do motor e desiste cedo demais das outras centrais
+  await c('ATAT0');await c(j==2?'ATSTFF':'ATST64');cab=tx+rx+j}
  async function conecta(arg){sup=new Set();um=true;cab=false;let v='';try{v=await cmd('ATZ',4000)}catch(e){try{v=await cmd('ATI',2500)}catch(e){sai('@E o leitor nao respondeu');return}}
   for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT1'])try{await cmd(c)}catch(e){}
   try{await cmd(arg=='8'?'ATSP2':'ATSP0');const r=await obd('0100',arg=='8'?8000:25000);if(!r.m.some(a=>a[0]==0x41&&a[1]==0)){sai('@E nenhum protocolo OBD2 respondeu');return}
@@ -40,12 +41,15 @@ function criaElm(manda,sai,anota=()=>{}){
  async function chassi(){let s='';try{await padrao();for(const a of(await obd('0902',6000)).m){if(a[0]!=0x49||a[1]!=2)continue;for(const b of a.slice(3)){const c=String.fromCharCode(b);if(/[0-9A-Z]/i.test(c)&&s.length<17)s+=c}if(can())break}}catch(e){}sai('@I '+s)}
  // leitura propria da montadora: so os servicos 21 e 22, uma central por vez
  async function extra(arg){const m=arg.match(/^([0-9A-F]{3}) ([0-9A-F]{3}) ((?:21[0-9A-F]{2})|(?:22[0-9A-F]{4}))$/i);if(!'68'.includes(pr)||!pr){sai('@E extras so em CAN de 11 bits');return}if(!m||m.slice(1,3).some(x=>parseInt(x,16)<(x==m[1]?0x600:0x500))||/7DF/i.test(m[1])||m[1]==m[2]){sai('@E so leitura 21 ou 22');return}
+  if(!modelo){try{modelo=(await cmd('ATI')).replace(/[\r\n]+/g,' ').trim()||'?'}catch(e){modelo='?'}anota('leitor: '+modelo+', protocolo '+pr)}
   const[tx,rx,q]=m.slice(1).map(x=>x.toUpperCase()),n=q.length/2,h=tx+rx;let nao=null;
   // enquanto a central nao tiver respondido nenhuma vez, tenta os outros jeitos nos dois primeiros pedidos
   for(const j of h in jeito?[jeito[h]]:(falhou[h]||0)<2?[0,1,2]:[0]){let r;try{await central(tx,rx,j);r=await obd(q,3000)}catch(e){anota(q+' -> sem resposta');cab='indo';continue}
    anota(tx+' '+q+' -> '+r.t.replace(/[\r\n]+/g,' ').trim());const a=r.m.find(a=>a[0]==parseInt(q.slice(0,2),16)+0x40&&a.slice(1,n).map(hex).join('')==q.slice(2));
    if(a){jeito[h]=j;sai('@X ok '+a.slice(n).map(hex).join(''));return}if(r.nao){jeito[h]=j;nao=r.nao;break}}
-  if(!(h in jeito))falhou[h]=(falhou[h]||0)+1;sai(nao?'@X nao '+hex(nao[2]||0):'@X mudo')}
+  if(!(h in jeito)){falhou[h]=(falhou[h]||0)+1;
+   // pergunta padrao na mesma central: mostra se o problema e o endereco ou o pedido da montadora
+   if(falhou[h]==1)try{const r=await cmd('0100',3000);anota(tx+' 0100 (controle) -> '+r.replace(/[\r\n]+/g,' ').trim())}catch(e){cab='indo';anota(tx+' 0100 (controle) -> sem resposta')}}sai(nao?'@X nao '+hex(nao[2]||0):'@X mudo')}
  async function faz(t){const c=t[1],a=t.slice(2).trim();if(t[0]!='@'){sai('Este leitor comum não faz o modo Mitsubishi. Use a placa ScanLivre.');sai('@E este leitor nao faz o modo Mitsubishi');return}
   if(!'CQS'.includes(c)&&!sup.size){sai('@E conecte primeiro');return}
   if(c=='C')await conecta(a);else if(c=='L')vivo(a.split(',').map(x=>x.trim().toUpperCase()));else if(c=='F')await falhas();else if(c=='A')await apaga(a);else if(c=='I')await chassi();else if(c=='X')await extra(a);else if(c=='S')sai('@S');else if(c=='Q'){try{await cmd('ATPC',1500)}catch(e){}sai('@Q')}else sai('@E este leitor nao faz o modo Mitsubishi')}
