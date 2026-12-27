@@ -255,12 +255,19 @@ function linha(l){
  if(l.startsWith('@M ')){const[,t,p,v]=l.split(' ');ponto('m'+p,+t,+v);return}
  if(l[0]!='@')log(l);
  if(/^Modo Mitsubishi.*(LIGADO|DESLIGADO)|^Modo Mitsubishi: /.test(l))mitsu(/: LIGADO|LIGADO:/.test(l)&&!/DESLIGADO/.test(l));
- if(espera)espera(l);else if(l.startsWith('@E ')){vivo=false;if(mviv){mviv=false;$('mviv').textContent='Ao vivo'}msg(traduz(l.slice(3)));if(!mlig&&/perdeu a conexao|conecte primeiro/.test(l))religa()}}
-function religa(){return tarefa(async()=>{try{await acha()}catch(e){sup=[];estado('<b>Leitor conectado</b>, mas o carro não respondeu.');$('denovo').hidden=false;throw e}})}
+ if(espera)espera(l);else if(l.startsWith('@E ')){vivo=false;if(mviv){mviv=false;$('mviv').textContent='Ao vivo'}msg(traduz(l.slice(3)));PST?.nota(l.slice(3));if(!mlig&&/perdeu a conexao|conecte primeiro/.test(l))religa(true);else if(/sensores sem resposta/.test(l))setTimeout(polling,10000)}}
+// Enquanto a pessoa quiser o leitor ligado, uma falha nao encerra nada: tenta de novo sozinho, cada vez com mais intervalo.
+// "quer" e o leitor que ela escolheu; some quando ela desconecta ou escolhe outro.
+let quer=null,tent=0,tTent=null;
+function depois(f){clearTimeout(tTent);if(!quer||!PST?.gravando()&&tent>=15)return false;tTent=setTimeout(f,[3,5,10,20][Math.min(tent++,3)]*1000);return true}
+function esquece(){quer=null;tent=0;clearTimeout(tTent)}
+function religa(auto){const eu=via;return tarefa(async()=>{try{await acha();tent=0;PST?.nota('carro respondeu de novo')}catch(e){if(via!=eu)return;sup=[];const vai=depois(()=>{if(via==eu)ocupado?depois(()=>religa(true)):religa(true)});estado('<b>Leitor conectado</b>, mas o carro não respondeu.'+(vai?' Tentando de novo.':''));$('denovo').hidden=false;PST?.nota('carro nao respondeu');if(auto!==true)throw e}})}
+async function reabre(){const q=quer;if(!q||via&&via!=demo)return;if(ocupado){depois(reabre);return}ocupado=true;botoes();try{estado('A conexão caiu. Ligando de novo no leitor.');await q.volta();if(quer!=q){q.fecha();throw Error('desistiu')}via=q;resto='';$('ligar').textContent='Desconectar';PST?.nota('bluetooth voltou')}catch(e){ocupado=false;botoes();if(quer==q&&!via)estado('A conexão com o leitor caiu.'+(depois(reabre)?' Tentando de novo.':' Toque em Conectar.'));return}
+ ocupado=false;botoes();await religa(true)}
 function ponto(p,t,v){const h=hist[p]??=[];if(h.length&&t<h.at(-1)[0]-1000)h.length=0;h.push([t,v]);while(h.length>2&&t-h[0][0]>60000)h.shift();const d=dados[p]??={min:v,max:v};const qa=d.q;d.v=v;d.q=performance.now();if(p=='0D')viaja(v,d.q-qa);d.min=Math.min(d.min,v);d.max=Math.max(d.max,v);cont++;LG?.ponto(t,p,v);if(via&&via!=demo)PST?.carro(p,v);sujo=true}
 
-const ble={async abre(){
-   const dev=await navigator.bluetooth.requestDevice({filters:[{services:[SV]},{name:'ScanLivre'}],optionalServices:[SV]});this.dev=dev;
+const ble={async abre(){this.dev=await navigator.bluetooth.requestDevice({filters:[{services:[SV]},{name:'ScanLivre'}],optionalServices:[SV]});await this.volta()},
+ async volta(){const dev=this.dev;
    if(!this.ouvidos.has(dev)){this.ouvidos.add(dev);dev.addEventListener('gattserverdisconnected',()=>{if(via==ble&&this.dev==dev)caiu()})}
    let to;const liga=async()=>{const s=await(await dev.gatt.connect()).getPrimaryService(SV);this.rx=await s.getCharacteristic(RX);const tx=await s.getCharacteristic(TX);
    const dec=new TextDecoder();tx.addEventListener('characteristicvaluechanged',e=>chega(dec.decode(e.target.value,{stream:true})));await tx.startNotifications()};
@@ -272,11 +279,12 @@ const ble={async abre(){
 const prazo=(p,ms,t)=>{let to;return Promise.race([p,new Promise((_,no)=>to=setTimeout(()=>no(Error(t)),ms))]).finally(()=>clearTimeout(to))},MUDO='O leitor não respondeu ao Bluetooth. Chegue perto e tente de novo.';
 // conversa com o leitor na busca dos sensores da montadora, para achar o motivo quando nada responde
 let xelm=[];const anotaElm=t=>{if(xelm.length<3000)xelm.push(t.slice(0,400))};
-const elm={async abre(){const dev=await navigator.bluetooth.requestDevice({filters:[...ELM_SERVICOS.map(s=>({services:[s]})),...['OBD','Obd','obd','V-LINK','Vgate','vLink','IOS-Vlink','VEEPEAK','Veepeak','iCar','Carista','KONNWEI','ELM'].map(n=>({namePrefix:n}))],optionalServices:ELM_SERVICOS,todos:true});this.dev=dev;
-  dev.addEventListener('gattserverdisconnected',()=>{if(via==elm&&this.dev==dev)caiu()});
+const elm={async abre(){const dev=await navigator.bluetooth.requestDevice({filters:[...ELM_SERVICOS.map(s=>({services:[s]})),...['OBD','Obd','obd','V-LINK','Vgate','vLink','IOS-Vlink','VEEPEAK','Veepeak','iCar','Carista','KONNWEI','ELM'].map(n=>({namePrefix:n}))],optionalServices:ELM_SERVICOS,todos:true});this.dev=dev;await this.volta()},ouvidos:new WeakSet(),
+ async volta(){const dev=this.dev;this.e?.fecha();
+  if(!this.ouvidos.has(dev)){this.ouvidos.add(dev);dev.addEventListener('gattserverdisconnected',()=>{if(via==elm&&this.dev==dev)caiu()})}
   try{await prazo((async()=>{const c=await canaisElm(await dev.gatt.connect()),dec=new TextDecoder(),w=c.w.properties.write?'writeValueWithResponse':'writeValueWithoutResponse';this.e=criaElm(t=>c.w[w](new TextEncoder().encode(t)),l=>chega(l+'\n'),anotaElm);const e=this.e;c.n.addEventListener('characteristicvaluechanged',v=>e.chegou(dec.decode(v.target.value,{stream:true})));await c.n.startNotifications()})(),20000,MUDO)}catch(e){dev.gatt.disconnect();throw e}},
  async envia(t){this.e.envia(t)},fecha(){this.e?.fecha();this.dev?.gatt.disconnect()}};
-const spp={fim:null,async abre(){this.fecha();const S=window.ScanSerial;await prazo(S.abre(this.alvo,t=>this.e?.chegou(t),()=>{if(via==spp)caiu()}),25000,MUDO);this.e=criaElm(t=>S.envia(t),l=>chega(l+'\n'),anotaElm)},async envia(t){this.e.envia(t)},fecha(){this.e?.fecha();this.e=null;window.ScanSerial?.fecha()}};
+const spp={fim:null,volta(){return this.abre()},async abre(){this.fecha();const S=window.ScanSerial;await prazo(S.abre(this.alvo,t=>this.e?.chegou(t),()=>{if(via==spp)caiu()}),25000,MUDO);this.e=criaElm(t=>S.envia(t),l=>chega(l+'\n'),anotaElm)},async envia(t){this.e.envia(t)},fecha(){this.e?.fecha();this.e=null;window.ScanSerial?.fecha()}};
 // placa ScanLivre pelo cabo USB (Web Serial): Chrome no computador e o aplicativo de computador
 const usb={async abre(){const p=await navigator.serial.requestPort();this.fecha();await p.open({baudRate:115200,bufferSize:8192});this.p=p;try{await p.setSignals({dataTerminalReady:false,requestToSend:false})}catch(e){}
   this.w=p.writable.getWriter();const r=this.r=p.readable.getReader(),dec=new TextDecoder();(async()=>{try{for(;;){const{value,done}=await r.read();if(done)break;chega(dec.decode(value,{stream:true}))}}catch(e){}try{r.releaseLock()}catch(e){}if(this.p==p){if(via==usb)caiu();else this.fecha()}})();
@@ -310,18 +318,19 @@ const demo={t0:performance.now(),apagou:false,mm:false,motor:true,abre(){this.mo
   else if(t=='@Q')r(20,'@Q');else if(t=='@S')r(20,'@S')},
  fecha(){clearInterval(this.tm)}};
 
-function caiu(){if(!via)return;LG?.para('A conexão acabou. ');const era=via;via=null;fila=Promise.resolve();vivo=false;lida=false;$('denovo').hidden=true;for(const k in dados)delete dados[k];montaDash();sujo=true;sup=[];xvai=false;xv={};mostraX();mitsu(false);espera?.('@E o leitor desconectou');era.fecha();$('ligar').textContent='Conectar';estado('Leitor desconectado.');botoes()}
+function caiu(){if(!via)return;LG?.para('A conexão acabou. ');const era=via;PST?.nota('conexao com o leitor caiu');via=null;fila=Promise.resolve();vivo=false;lida=false;$('denovo').hidden=true;for(const k in dados)delete dados[k];montaDash();sujo=true;sup=[];xvai=false;xv={};mostraX();mitsu(false);espera?.('@E o leitor desconectou');era.fecha();$('ligar').textContent='Conectar';estado('Leitor desconectado.');botoes();if(quer==era&&depois(reabre))estado('A conexão com o leitor caiu. Tentando de novo.')}
 async function conecta(q){
- if(ocupado)return;ocupado=true;botoes();
- try{await q.abre();via=q;resto='';$('ligar').textContent='Desconectar';
+ if(ocupado)return;esquece();ocupado=true;botoes();
+ try{await q.abre();via=q;if(q.volta)quer=q;resto='';$('ligar').textContent='Desconectar';
   if(carro().id=='pajero'){estado('<b>Leitor conectado.</b> Este carro usa a tela Mitsu.');vai('mitsu')}else await acha()}
  catch(e){if(!via){const cabo=q==usb,bloq=!cabo&&(e.name=='SecurityError'||!navigator.bluetooth);estado('Sem leitor. '+(e.name=='NotFoundError'?'Nenhum aparelho escolhido.':''));if(bloq)msg('O Bluetooth não abre nesta página de demonstração. Ele funciona no Chrome do Android ou do computador, com o aplicativo no seu próprio endereço.');else msg(e.name=='NotFoundError'?(cabo?'Nenhuma porta escolhida. Veja se o cabo USB está ligado e se ele passa dados.':'Nenhum leitor escolhido. Veja se o Bluetooth está ligado.')+' Os números na tela são da demonstração.':cabo&&['NetworkError','InvalidStateError'].includes(e.name)?'Não consegui abrir a porta USB. Feche o Arduino ou outro programa que esteja usando a placa.':e.message);if(e.name=='NotFoundError'||bloq)setTimeout(()=>{if(!via)conecta(demo)},0)}else{estado('<b>Leitor conectado</b>, mas o carro não respondeu.');$('denovo').hidden=false;msg(e.message)}}
  ocupado=false;botoes();polling()}
+let chAnt='';
 async function acha(){$('denovo').hidden=true;estado('Procurando o protocolo do carro. Pode levar até um minuto.');
  const ok=l=>l.startsWith('@C ');let L;if(carro().id=='cherokee')try{L=await pede('@C 8',ok,15000)}catch(e){estado('Sem resposta pelo J1850. Tentando os outros protocolos.')}L??=await pede('@C',ok,90000);const[,p,s]=L.at(-1).split(' ');proto=+p;sup=(s||'').split(',').filter(x=>P[x]||x=='1D');mapa4=sup.includes('1D');sup=sup.filter(x=>P[x]);
  let ch='';try{ch=(await pede('@I',l=>l.startsWith('@I'),4000)).at(-1).slice(3).trim()}catch(e){}
  carro.chassi=ch;estado(`<b>${via==demo?'Demonstração':'Conectado'}</b> por ${esc(PROTO[proto])}, ${sup.length} sensores${ch&&via!=demo?', chassi '+esc(ch):''}`);
- for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];ult=null;lida=false;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaDash();PST?.conectou()}
+ for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];if(!(ch&&ch==chAnt)){ult=null;lida=false}chAnt=ch;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaDash();PST?.conectou()}
 
 // ---------- telas ----------
 const TELAS=[['inicio','Início'],['painel','Painel'],['pista','Pista'],['ranking','Ranking'],['falhas','Falhas'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
@@ -334,9 +343,9 @@ $('ini').onclick=e=>{const t=e.target.closest('button')?.dataset.ir;if(!t)return
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)};
 const carro=()=>CARROS.find(c=>c.id==$('carro').value)||CARROS[0];
 $('carro').innerHTML=CARROS.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('');$('carro').value=pega('carro','fox');if(!$('carro').value)$('carro').value='fox';
-$('carro').onchange=()=>{LG?.para('Você trocou de carro. ');guarda('carro',carro().id);if(ehKart()&&via&&via!=demo)manda('@Q').catch(()=>{}).finally(()=>{caiu();conecta(demo)});dashDoVeiculo();salvaDash();montaDash();PST?.conectou();if(tela=='pista')PST?.abriu();$('nota').textContent=carro().nota;soMitsu();xvai=false;xv={};mostraX();ult=null;lida=false;mostraFalhas();mostraHist();botoes()};$('nota').textContent=carro().nota;
-$('ligar').onclick=()=>{if(ehKart()){vai('pista');PST?.abre('kart');return}if(via&&via!=demo){manda('@Q').catch(()=>{}).finally(()=>caiu())}else{if(!navigator.bluetooth&&!window.ScanSerial&&!navigator.serial){if(via==demo)caiu();msg('Este navegador não tem Bluetooth para páginas. Use o Chrome no Android ou no computador. A demonstração continua.');conecta(demo)}else escolheLeitor()}};
-let mlig=false,mviv=false;$('denovo').onclick=()=>religa();
+$('carro').onchange=()=>{LG?.para('Você trocou de carro. ');guarda('carro',carro().id);if(ehKart()){esquece()}if(ehKart()&&via&&via!=demo)manda('@Q').catch(()=>{}).finally(()=>{caiu();conecta(demo)});dashDoVeiculo();salvaDash();montaDash();PST?.conectou();if(tela=='pista')PST?.abriu();$('nota').textContent=carro().nota;soMitsu();xvai=false;xv={};mostraX();ult=null;lida=false;mostraFalhas();mostraHist();botoes()};$('nota').textContent=carro().nota;
+$('ligar').onclick=()=>{if(ehKart()){vai('pista');PST?.abre('kart');return}if(via&&via!=demo){esquece();manda('@Q').catch(()=>{}).finally(()=>caiu())}else{if(!navigator.bluetooth&&!window.ScanSerial&&!navigator.serial){if(via==demo)caiu();msg('Este navegador não tem Bluetooth para páginas. Use o Chrome no Android ou no computador. A demonstração continua.');conecta(demo)}else escolheLeitor()}};
+let mlig=false,mviv=false;$('denovo').onclick=()=>{tent=0;religa()};
 function botoes(){const c=!!sup.length&&!!via&&!ocupado;$('lerf').disabled=!c;$('apagar').disabled=!c||!lida;$('copiar').disabled=!ult;$('mmodo').disabled=!via||ocupado;for(const i of['mproc','mfal','mviv'])$(i).disabled=!via||!mlig||ocupado;$('ligar').disabled=ocupado;if(via==demo)$('ligar').textContent='Conectar';if(ehKart()){$('ligar').textContent='Correr';$('ligar').disabled=false}}
 const MK=[['17','Rotação aproximada','rpm',v=>v*25.8,0],['1A','Bateria','V',v=>v*.0733,1],['2A','Correção da marcha lenta','',v=>v,0],['24','Resposta do controle','',v=>v,0],['18','Pedal','',v=>v,0]];
 // ---------- dash personalizavel ----------
@@ -567,7 +576,7 @@ function lista(){const tem=l=>[...new Set(l)].filter(p=>sup.includes(p)),dash=li
  for(let g=1;g<=G;g++){l.push(...rap);while(k<Math.round(g*o.length/G))l.push(o[k++])}return l}
 setInterval(()=>{if(sobra&&vivo)polling()},3000);
 let tranca=null;async function acesa(){try{const q=(!!via&&via!=demo||PST?.gravando())&&!document.hidden;if(q&&!tranca){tranca=await navigator.wakeLock?.request('screen')??null;tranca?.addEventListener('release',()=>tranca=null)}else if(!q&&tranca)await tranca.release()}catch(e){}}
-document.addEventListener('visibilitychange',()=>acesa());
+document.addEventListener('visibilitychange',()=>{acesa();PST?.nota(document.hidden?'tela apagada ou aplicativo atras':'tela acesa')});
 async function polling(){acesa();if(!via||ocupado||espera)return;try{
  if(mlig&&(tela=='mitsu'||mviv||tela=='painel'||tela=='logs'||tela=='analise'&&carro().id=='pajero')){if(tela!='mitsu'){mviv=true;$('mviv').textContent='Parar'}if(vivo){vivo=false;await manda('@S')}if(mviv&&mlig)await manda('@M 17,1A,2A,24,18');return}
  if(mviv){mviv=false;$('mviv').textContent='Ao vivo';await manda('@S')}if(!sup.length)return;const l=lista();if(l.length){vivo=true;await manda('@L '+l.join(','))}else if(vivo){vivo=false;await manda('@S')}}catch(e){msg(e.message)}}
