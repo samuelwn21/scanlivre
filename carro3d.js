@@ -109,6 +109,32 @@ function roda(r){const g=new T.Group(),pneu=new T.MeshStandardMaterial({color:0x
  for(let i=0;i<5;i++){const m=new T.Mesh(raio,aro);m.rotation.set(-Math.PI/2,0,i*Math.PI*2/5);m.position.y=L*.62;g.add(m)}
  const c=new T.Mesh(new T.CylinderGeometry(.055,.062,.05,24),aro);c.position.y=L*.7;g.add(c);return g}
 
+// kart de aluguel com piloto. Desenho proprio, em metros, e depois aumentado para ocupar o lugar do carro
+const KART={frente:1.78,tras:-1.78,r:.27,plastico:0,rodas:[1,-1],largo:1.3};
+function kart(cor,g,rodas){const M=(c,o)=>new T.MeshPhysicalMaterial({color:c,roughness:.4,metalness:.1,...o}),pint=M(cor,{metalness:.35,roughness:.3,clearcoat:1,clearcoatRoughness:.08}),preto=M(0x0c0e11,{roughness:.8}),metal=M(0xb9c0c8,{metalness:.95,roughness:.25}),branco=M(0xf3f5f7,{clearcoat:1}),roupa=M(0x1d4fd0,{roughness:.75}),luva=M(0x15181c,{roughness:.8}),capa=M(0xffffff,{clearcoat:1,roughness:.18}),vis=M(0x05080c,{roughness:.05,metalness:.6,clearcoat:1}),motor=M(0x5a616a,{metalness:.8,roughness:.45});
+ const poe=(ge,m,x=0,y=0,z=0,rx=0,ry=0,rz=0,pai=g)=>{const o=new T.Mesh(ge,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);pai.add(o);return o},cx=(w,h,d,b=.02)=>{const s=new T.Shape(),a=w/2-b,c=h/2-b;s.moveTo(-a,-c);s.lineTo(a,-c);s.lineTo(a,c);s.lineTo(-a,c);const e=new T.ExtrudeGeometry(s,{depth:Math.max(.001,d-2*b),bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:4});e.translate(0,0,-Math.max(.001,d-2*b)/2);return e},tubo=(p,r,m,pai=g)=>poe(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(q=>new T.Vector3(...q))),32,r,10),m,0,0,0,0,0,0,pai),osso=(a,b,r,m,pai=g)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),o=poe(new T.CapsuleGeometry(r,d.length(),6,14),m,0,0,0,0,0,0,pai);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return o};
+ // chassi, assoalho e para-choques
+ poe(cx(1.02,.02,.56,.008),preto,.12,.065,0);for(const l of[1,-1]){tubo([[.62,.09,l*.2],[.3,.08,l*.3],[-.2,.08,l*.3],[-.66,.1,l*.3]],.016,metal);poe(cx(.62,.15,.17,.05),pint,-.02,.14,l*.52);poe(cx(.36,.07,.012,.005),branco,-.02,.155,l*.609)}
+ tubo([[.66,.12,-.5],[.86,.12,-.36],[.92,.12,0],[.86,.12,.36],[.66,.12,.5]],.032,preto);tubo([[-.68,.17,-.66],[-.8,.17,-.6],[-.82,.17,0],[-.8,.17,.6],[-.68,.17,.66]],.04,preto);
+ // bico e painel do numero
+ {const b=poe(new T.SphereGeometry(1,36,20),pint,.68,.135,0);b.scale.set(.25,.075,.4)}
+ const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,128,128);c.fillStyle='#111';c.font='bold 104px sans-serif';c.textAlign='center';c.fillText('7',64,101);const num=new T.MeshStandardMaterial({map:new T.CanvasTexture(cv),roughness:.5});num.map.colorSpace=T.SRGBColorSpace;
+ poe(cx(.035,.3,.27,.015),pint,.5,.34,0,0,0,.42);poe(new T.PlaneGeometry(.19,.19),num,.527,.345,0,0,Math.PI/2,0).rotation.set(0,Math.PI/2,0);poe(cx(.012,.17,.24,.005),preto,-.845,.235,0);poe(new T.PlaneGeometry(.15,.15),num,-.854,.235,0,0,-Math.PI/2,0);
+ // motor do lado direito e escapamento
+ poe(cx(.24,.17,.2,.02),motor,-.36,.2,.4);for(let i=0;i<5;i++)poe(cx(.2,.012,.18,.004),metal,-.36,.3+i*.024,.4);poe(new T.CylinderGeometry(.055,.055,.03,20),M(0xd42a1e),-.36,.43,.4);tubo([[-.47,.22,.42],[-.6,.24,.42],[-.68,.27,.3],[-.7,.27,.08]],.035,metal);
+ poe(new T.CylinderGeometry(.021,.021,1.12,16),metal,-.52,.14,0,Math.PI/2);poe(new T.CylinderGeometry(.09,.09,.012,30),metal,-.52,.14,.2,Math.PI/2);
+ // banco e tanque
+ {const b=poe(new T.CapsuleGeometry(.2,.24,8,20),preto,-.31,.34,0,0,0,.32);b.scale.set(.55,1,1.02)}poe(cx(.18,.12,.17,.04),branco,.22,.14,0);
+ // piloto: um grupo separado, para inclinar na curva
+ const p=new T.Group();p.position.set(-.2,.17,0);g.add(p);const q=(...a)=>poe(...a,p);{const t=poe(new T.CapsuleGeometry(.155,.25,8,22),roupa,-.04,.25,0,0,0,.24,p);t.scale.set(.78,1,1.06);const f=poe(new T.CapsuleGeometry(.157,.25,8,22),branco,-.04,.25,0,0,0,.24,p);f.scale.set(.79,1,.3)}
+ for(const l of[1,-1]){osso([.02,.07,l*.09],[.36,.2,l*.17],.062,roupa,p);osso([.36,.2,l*.17],[.68,.02,l*.13],.05,roupa,p);osso([.68,.0,l*.13],[.73,.06,l*.13],.04,luva,p);osso([-.07,.4,l*.18],[.14,.25,l*.24],.048,roupa,p);osso([.14,.25,l*.24],[.35,.31,l*.13],.04,roupa,p);poe(new T.SphereGeometry(.046,16,12),luva,.37,.32,l*.125,0,0,0,p)}
+ const cab=new T.Group();cab.position.set(-.09,.6,0);p.add(cab);const h=poe(new T.SphereGeometry(.142,36,26),capa,0,0,0,0,0,0,cab);h.scale.set(1.08,1,.94);const v=poe(new T.SphereGeometry(.146,36,16,-.95+Math.PI,1.9,1.12,.62),vis,0,0,0,0,0,0,cab);v.scale.set(1.08,1,.95);v.rotation.y=0;const fx=poe(new T.SphereGeometry(.1445,36,12,0,6.2832,.0,.62),pint,0,0,0,0,0,0,cab);fx.scale.set(1.08,1,.94);poe(cx(.09,.06,.15,.025),pint,.115,-.085,0,0,0,0,cab);
+ // volante
+ const vo=new T.Group();vo.position.set(.2,.48,0);vo.rotation.z=.75;g.add(vo);poe(new T.TorusGeometry(.125,.014,10,34),preto,0,0,0,Math.PI/2,0,0,vo);poe(new T.CylinderGeometry(.03,.03,.02,16),metal,0,0,0,0,0,0,vo);poe(cx(.22,.012,.03,.005),metal,0,0,0,0,Math.PI/2,0,vo);osso([.2,.47,0],[.46,.16,0],.013,metal);
+ // rodas pequenas e largas
+ const pn=M(0x0a0b0d,{roughness:.9}),aro=M(0xffc93a,{metalness:.7,roughness:.3}),dir=[];for(const[x,r,L,z]of[[.55,.128,.065,.53],[-.52,.14,.1,.6]])for(const l of[1,-1]){const e=new T.Group(),s=new T.Group();e.position.set(x,r,l*z);g.add(e);e.add(s);const w=new T.Group();w.rotation.x=l*Math.PI/2;s.add(w);w.add(new T.Mesh(new T.LatheGeometry([[.56,-L],[.88,-L],[.98,-L*.72],[1,-L*.3],[1,L*.3],[.98,L*.72],[.88,L],[.56,L*.9]].map(([a,b])=>new T.Vector2(a*r,b)),36),pn));w.add(new T.Mesh(new T.LatheGeometry([[.0,L*.3],[.2,L*.42],[.42,L*.3],[.58,L*.92],[.6,-L]].map(([a,b])=>new T.Vector2(a*r,b)),28),aro));for(let i=0;i<3;i++){const b=new T.Mesh(new T.CylinderGeometry(.011,.011,.02,8),metal);b.position.set(Math.cos(i*2.094)*r*.3,L*.42,Math.sin(i*2.094)*r*.3);w.add(b)}rodas.push(s);if(x>0)dir.push(e)}
+ g.scale.setScalar(1.93);return{p,cab,vo,dir}}
+
 function ambiente(rend){const s=new T.Scene();s.background=new T.Color(0x07090c);const luz=(w,h,x,y,z,i,c=0xffffff)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
  luz(9,2.2,0,7,0,9);luz(12,.7,0,4.2,6.5,7);luz(12,.7,0,4.2,-6.5,7);luz(3,3,-9,3,0,3.2,0xbcd4ff);luz(3,3,9,3,1,3,0xdfe8ff);luz(14,1.2,0,.4,9,.8,0x8fb4ff);luz(14,1.2,0,.4,-9,.8,0x8fb4ff);
  const ch=new T.Mesh(new T.PlaneGeometry(40,40),new T.MeshBasicMaterial({color:0x0b0d11}));ch.rotation.x=-Math.PI/2;ch.position.y=-1.5;s.add(ch);
@@ -129,8 +155,9 @@ void main(){float r=length(p*vec2(.055,.16)),fade=pow(max(0.,1.-r),1.6);
  vec3 cor=mix(c*halo,vec3(.86,.92,1.),faixa*.85);float a=max(faixa*.75*fade,halo*fade);
  a=max(a,som*.88);cor=mix(cor,vec3(0.),som);
  gl_FragColor=vec4(cor,a);}`}));piso.rotation.x=-Math.PI/2;cena.add(piso);
- let grupo=null,rodas=[],F,ang=0,mat;
- const forma=(t,cor)=>{if(grupo){cena.remove(grupo);grupo.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}
+ let grupo=null,rodas=[],F,ang=0,mat,kt=null,curvaG=0;
+ const forma=(t,cor)=>{if(grupo){cena.remove(grupo);grupo.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})}
+  kt=null;if(t=='kart'){F=KART;grupo=new T.Group();rodas=[];kt=kart(cor,grupo,rodas);piso.material.uniforms.t.value.set(F.frente,F.largo);cena.add(grupo);return}
   F=FORMAS[t]||FORMAS.hatch;grupo=new T.Group();rodas=[];mat=pintura(F,cor);grupo.add(new T.Mesh(carroceria(F),mat));
   const pre=new T.MeshStandardMaterial({color:0x050607,roughness:.95}),wm=.89+(F.plastico?.03:0);
   const fundo=new T.Mesh(new T.BoxGeometry(F.frente-F.tras-.8,.2,1.0),pre);fundo.position.set((F.frente+F.tras)/2,F.base+.2,0);grupo.add(fundo);
@@ -148,10 +175,11 @@ void main(){float r=length(p*vec2(.055,.16)),fade=pow(max(0.,1.-r),1.6);
   gira(dx){azA-=dx*.01;az=azA;solto=4},
   tam(w,h){if(!w||!h||w==W&&h==H)return;W=w;H=h;rend.setPixelRatio(Math.min(2,globalThis.devicePixelRatio||1));rend.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()},
   // az: 0 = de frente, pi = por tras
-  quadro(dt,kmh,parado){dt=Math.min(.1,dt);vel+=(kmh/3.6-vel)*Math.min(1,dt*3);ang+=vel*dt/F.r;for(const r of rodas)r.rotation.z=-ang;const u=piso.material.uniforms;u.d.value=(u.d.value+vel*dt)%6;
+  quadro(dt,kmh,parado,lat=0){curvaG+=((parado?0:Math.max(-1.6,Math.min(1.6,lat)))-curvaG)*Math.min(1,dt*5);dt=Math.min(.1,dt);vel+=(kmh/3.6-vel)*Math.min(1,dt*3);ang+=vel*dt/F.r;for(const r of rodas)r.rotation.z=-ang;const u=piso.material.uniforms;u.d.value=(u.d.value+vel*dt)%6;
    const anda=modo=='tras'||modo=='auto'&&vel>1.2;solto-=dt;if(solto<0&&!parado){if(modo=='frente')azA=Math.PI*.2;else if(anda){const alvo=Math.PI*.93;azA+=(Math.round((azA-alvo)/6.2832)*6.2832+alvo-azA)*Math.min(1,dt*1.6)}else azA+=dt*.28}
    az+=(azA-az)*Math.min(1,dt*5);const asp=cam.aspect,D=Math.max(7.6,7.6*1.42/Math.max(.5,asp))*(F.plastico?1.06:1)*(op.perto||1),hh=anda?.33:.24;
    cam.position.set(Math.cos(az)*D*Math.cos(hh),D*Math.sin(hh)+.5,Math.sin(az)*D*Math.cos(hh));cam.lookAt(anda?.35:0,.62,0);
+   if(kt){const c=curvaG;grupo.rotation.y=-c*.16;grupo.rotation.x=-c*.035;kt.p.rotation.x=-c*.1;kt.cab.rotation.x=c*.16;kt.cab.rotation.y=-c*.28;for(const d of kt.dir)d.rotation.y=-c*.24;kt.vo.children[2].rotation.y=Math.PI/2-c*.7}
    if(grupo)grupo.position.y=vel>1?Math.sin(performance.now()/90)*.0016*Math.min(1,vel/20):0;rend.render(cena,cam)},
   poe(a){az=azA=a;solto=99},
   solta(){cena.environment?.dispose();rend.dispose();rend.forceContextLoss()}};
