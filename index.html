@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ScanLivre</title>
-<meta name="claude:search" content="ScanLivre, aplicativo de diagnóstico automotivo para celular que conversa por Bluetooth com um leitor OBD2 feito com ESP32. Mostra rotação e sensores ao vivo, lê e apaga códigos de falha em português, grava logs de vários sensores com tela de análise, tem gráfico da sonda lambda e modo Mitsubishi antigo. O painel é um dash personalizável, com um cockpit de carro 3D e um mapa opcional que mostra a posição do carro. Visual de instrumento de medição, cinza alumínio, preto e laranja, com modo demonstração. Parecido com um scanner automotivo.">
+<meta name="claude:search" content="ScanLivre, aplicativo de diagnóstico automotivo para celular que conversa por Bluetooth com um leitor OBD2 feito com ESP32. Mostra rotação e sensores ao vivo, lê e apaga códigos de falha em português, grava logs de vários sensores com tela de análise, testa a sonda lambda e tem modo Mitsubishi antigo. Abre num menu com kart, track day, trajeto, painel e falhas; cronometra voltas com GPS e força G. O painel é um dash personalizável, com um cockpit de carro 3D e um mapa opcional que mostra a posição do carro. Visual colorido, com cartões ilustrados e relógios em relevo que mudam de cor, e modo demonstração. Parecido com um scanner automotivo.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23111214'/%3E%3Cpath d='M10 30h44M10 30v14M24.700 30v9M39.300 30v9M54 30v14' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M32 16v30' stroke='%23ff4f00' stroke-width='6'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23111214'/%3E%3Cpath d='M10 30h44M10 30v14M24.7 30v9M39.3 30v9M54 30v14' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M32 16v30' stroke='%23ff4f00' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f7f7f8,#1e2023);--ink:light-dark(#111214,#f1f1f2);--dim:light-dark(#5b5e64,#a2a5ab);--line:light-dark(#cbcdd1,#35383d);--ac:#ff4f00;--act:light-dark(#b83800,#ff7a3d);--ok:light-dark(#17693a,#5fcf8d);--top:#111214}
+:root{color-scheme:light dark;--bg:light-dark(#e6ebf1,#10141a);--card:light-dark(#ffffff,#1b212a);--ink:light-dark(#111214,#f1f1f2);--dim:light-dark(#5b5e64,#a2a5ab);--line:light-dark(#c5ccd5,#343d49);--ac:#ff4f00;--act:light-dark(#b83800,#ff7a3d);--ok:light-dark(#17693a,#5fcf8d);--top:#0c1016;--tom:#ff5a12}
+#inicio,.t-inicio{--tom:#ff6a1f}#painel,.t-painel{--tom:#2f9bff}#pista,.t-pista{--tom:#ff6a1f}#falhas,.t-falhas{--tom:#ff4d42}#sensores,.t-sensores{--tom:#22c98a}#logs,.t-logs{--tom:#a37bff}#analise,.t-analise{--tom:#f4b400}#mitsu,.t-mitsu{--tom:#e5484d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -18,7 +19,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-u
 h1,h2,h3,p{margin:0}h2{font-size:26px;line-height:1.1;font-weight:500}h3{font-size:17px;font-weight:600}
 button,select,input,textarea{font:inherit;color:inherit}
 button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-weight:500;cursor:pointer}
-button.pri{background:var(--ac);border-color:var(--ac);color:#111214;font-weight:600}
+button{box-shadow:0 2px 0 var(--line)}button:active{transform:translateY(2px);box-shadow:none}button.pri{background:linear-gradient(#ff8340,#ff5208);border-color:#e04400;color:#111214;font-weight:600;box-shadow:inset 0 1px #ffffff70,0 3px 0 #b83800}button.pri:active{box-shadow:inset 0 1px #ffffff70}
+main>section>style+h2,#lgp>h2,#pth>h2{padding-left:14px;position:relative}main>section>style+h2::before,#lgp>h2::before,#pth>h2::before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:5px;border-radius:3px;background:var(--tom)}
+body[data-tela=pista] #carro,body[data-tela=pista] #est,body[data-tela=pista] #denovo{display:none}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 select{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:0 10px;font-size:16px;max-width:100%}
@@ -33,7 +36,7 @@ header{background:var(--top);color:#fff;padding:10px 16px}
 header>div{max-width:1048px;margin:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 header h1{font-size:18px;font-weight:600;margin-right:auto}
 header select{background:#24262a;border-color:#3b3e44;color:#fff;order:3;flex:1 1 100%}#ligar{order:2}#est{order:4}@media(min-width:620px){header select{order:1;flex:0 1 auto}}
-header button{background:#24262a;border-color:#3b3e44;color:#fff}
+header button:not(.pri){background:#24262a;border-color:#3b3e44;color:#fff;box-shadow:none}
 #est{flex-basis:100%;font-size:14px;color:#c9cbd0}#est b{color:#fff;font-weight:600}
 </style>
 <header><div>
@@ -43,13 +46,35 @@ header button{background:#24262a;border-color:#3b3e44;color:#fff}
  <p id="est" role="status"></p><button id="denovo" hidden style="order:5">Procurar o carro de novo</button>
 </div></header>
 <main>
-<section id="painel" class="on">
+<section id="inicio" class="on">
+<style>
+main>#inicio.on{padding-top:18px}#inicio h2{font-weight:600;margin-bottom:14px}
+#ini{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+#ini button{position:relative;overflow:hidden;border:0;border-radius:16px;padding:14px;text-align:left;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(155deg,var(--a),var(--b));box-shadow:inset 0 1.5px #ffffff70,inset 0 -30px 40px -20px #0006,0 5px 0 var(--c),0 16px 22px -12px #0007}
+#ini button:active{transform:translateY(4px);box-shadow:inset 0 1.5px #ffffff70,0 1px 0 var(--c)}
+#ini svg{position:absolute;inset:0;width:100%;height:100%}#ini .g::after,#ini .l::after{content:'';position:absolute;inset:0;background:linear-gradient(#0000 52%,var(--c) 82%)}#ini .l::after{background:linear-gradient(76deg,var(--c) 14%,#0000 58%)}#ini [data-ir=kart] svg{height:118%;top:-14px}#ini b,#ini small{position:relative;z-index:1;text-shadow:0 1px 3px #0008}#ini b{font-size:21px;line-height:1.15;font-weight:600}#ini small{font-size:14px;line-height:1.25;font-weight:500;margin-top:3px}
+#ini .g{height:196px}#ini .l{grid-column:1/-1;height:138px}#ini .p{height:92px}#ini .p b{font-size:18px}#ini .p svg{left:auto;right:8px;top:8px;width:54px;height:54px;filter:drop-shadow(0 3px 2px #0005)}
+@media(min-width:760px){#ini{grid-template-columns:repeat(4,1fr)}#ini .g,#ini .l{grid-column:span 1;height:210px}#ini .l{grid-column:span 2}}
+</style>
+ <h2>O que vamos fazer?</h2>
+ <div id="ini">
+ <button class="g" data-ir="kart" style="--a:#ff9b3d;--b:#e8390a;--c:#9c2703"><svg viewBox="0 0 170 196" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M-20 128C40 150 62 96 96 66S150 6 200 14" fill="none" stroke="#7a1d02" stroke-width="66" opacity=".45" transform="translate(0 8)"/><path d="M-20 128C40 150 62 96 96 66S150 6 200 14" fill="none" stroke="#fff" stroke-width="66"/><path d="M-20 128C40 150 62 96 96 66S150 6 200 14" fill="none" stroke="#e02418" stroke-width="66" stroke-dasharray="11 11"/><path d="M-20 128C40 150 62 96 96 66S150 6 200 14" fill="none" stroke="#39424d" stroke-width="54"/><g transform="translate(88 72) rotate(47) scale(1.050)"><ellipse cx="4" cy="6" rx="27" ry="34" fill="#0006"/><g fill="#12161b"><rect x="-26" y="-27" width="11" height="18" rx="4"/><rect x="15" y="-27" width="11" height="18" rx="4"/><rect x="-28" y="11" width="13" height="20" rx="4"/><rect x="15" y="11" width="13" height="20" rx="4"/></g><path d="M-15-34h30l4 9H-19Z" fill="#ffd02e"/><path d="M-9-28H9l5 34-4 24H-10L-14 6Z" fill="#ffb300"/><path d="M-9-28H0V30H-10L-14 6Z" fill="#ffd95a"/><path d="M-19-8h7v24h-7ZM12-8h7v24h-7Z" fill="#fff"/><rect x="-11" y="24" width="22" height="9" rx="3" fill="#2a323b"/><circle cy="9" r="10.5" fill="#0c1016"/><circle cy="8" r="9.5" fill="#2f9bff"/><path d="M-7 3a9 9 0 0 1 14 0L5 7H-5Z" fill="#0c1016"/><path d="M-6 13a8 8 0 0 0 5 3" stroke="#fff" stroke-width="2" fill="none"/></g></svg><b>Correr de kart</b><small>Classificação e corrida</small></button>
+ <button class="g" data-ir="track" style="--a:#a866ff;--b:#4b1fc4;--c:#2c0f80"><svg viewBox="0 0 170 196" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><circle cx="126" cy="38" r="24" fill="#ffd9a0"/><path d="M0 76C30 52 52 60 80 68S140 46 170 62V110H0Z" fill="#3a1a9c"/><path d="M0 84h170v112H0Z" fill="#2a7a56"/><path d="M78 84h14L170 196H0Z" fill="#fff"/><path d="M78 84h14l12 17H66ZM54 118h62l16 23H38ZM20 166h130l21 30H-1Z" fill="#e02418"/><path d="M80 84h10l64 112H16Z" fill="#363f4a"/><path d="M84 88h2l1 14h-4ZM83 110h4l2 20h-8ZM80 140h10l3 34H77Z" fill="#fff"/><g transform="translate(85 102) scale(.86)"><ellipse cy="19" rx="33" ry="6" fill="#0007"/><path d="M-22-4-14-20q2-4 6-4H8q4 0 6 4l8 16Z" fill="#cfe6f5"/><path d="M-22-4-14-20q2-4 6-4H8q4 0 6 4l1 3H-13l-6 13Z" fill="#12212e"/><rect x="-29" y="-6" width="58" height="20" rx="7" fill="#ff4438"/><path d="M-29 1q0-7 7-7h44q7 0 7 7Z" fill="#ff8074"/><rect x="-26" y="1" width="13" height="5" rx="2" fill="#fff3b0"/><rect x="13" y="1" width="13" height="5" rx="2" fill="#fff3b0"/><rect x="-26" y="12" width="11" height="8" rx="2" fill="#0c1016"/><rect x="15" y="12" width="11" height="8" rx="2" fill="#0c1016"/><rect x="-10" y="4" width="20" height="5" rx="2" fill="#7d120a"/></g></svg><b>Track day</b><small>Seu carro na pista</small></button>
+ <button class="l" data-ir="trajeto" style="--a:#5fc4ff;--b:#176fe0;--c:#0b428f"><svg viewBox="0 0 360 138" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="292" cy="34" r="19" fill="#fff2b8"/><path d="M130 90V52h26V34h30v26h20V22h34v38h22V44h30v22h24V52h44v60H130Z" fill="#3f9df2"/><path d="M160 100V72h24V56h28v24h26V66h36v18h22V70h30v14h34v40H160Z" fill="#1d62c0"/><g fill="#ffe48a"><path d="M190 63h5v6h-5ZM201 63h5v6h-5ZM246 73h6v6h-6ZM258 73h6v6h-6ZM304 77h6v6h-6Z"/></g><path d="M-10 150C90 138 120 104 210 108S330 92 380 100V150Z" fill="#0b3f86" opacity=".6"/><path d="M-10 148C90 132 130 112 210 114S330 100 380 106" fill="none" stroke="#2b3542" stroke-width="22"/><path d="M-10 148C90 132 130 112 210 114S330 100 380 106" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="13 11"/><g transform="translate(238 108)"><ellipse rx="10" ry="3.5" fill="#0006"/><path d="M0 0C-16-19-17-25-17-31a17 17 0 0 1 34 0C17-25 16-19 0 0Z" fill="#ff4438"/><path d="M0 0C-16-19-17-25-17-31A17 17 0 0 1 0-48Z" fill="#ff7d73"/><circle cy="-31" r="7" fill="#fff"/></g></svg><b>Trajeto</b><small>Ida ao trabalho, viagem</small></button>
+ <button class="p" data-ir="painel" style="--a:#2d4358;--b:#131f2c;--c:#070d14"><svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="25" fill="#0a1017"/><g fill="none" stroke-width="6"><path d="M12.9 41.1A20 20 0 0 1 12.9 12.9" stroke="#2f9bff"/><path d="M12.9 12.9A20 20 0 0 1 34 8.3" stroke="#2fe07a"/><path d="M34 8.3A20 20 0 0 1 47 27" stroke="#ffd02e"/><path d="M47 27A20 20 0 0 1 41.1 41.1" stroke="#ff3b30"/></g><path d="M25 29 39 14 29 31Z" fill="#fff"/><circle cx="27" cy="29" r="4" fill="#fff"/></svg><b>Ver o painel</b></button>
+ <button class="p" data-ir="falhas" style="--a:#ff7a6b;--b:#d2261c;--c:#84100a"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M27 6 50 47H4Z" fill="#ffd02e" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M27 6V47H4Z" fill="#ffe27a"/><path d="M27 20v13M27 39v1" stroke="#3a0a05" stroke-width="5" stroke-linecap="round"/></svg><b>Ver as falhas</b></button>
+ <button class="p" data-ir="sensores" style="--a:#3fd9a0;--b:#078257;--c:#034a31"><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="3" y="8" width="48" height="38" rx="7" fill="#06281c"/><path d="M7 29h8l5-13 8 23 6-15 3 5h10" fill="none" stroke="#7dffcb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Sensores</b></button>
+ <button class="p" data-ir="analise" style="--a:#ffcb47;--b:#e08600;--c:#8a4f00"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M6 8h42q3 0 3 3v26q0 3-3 3H26L14 50V40H6q-3 0-3-3V11q0-3 3-3Z" fill="#fff"/><path d="M12 19h30M12 28h19" stroke="#c06f00" stroke-width="4" stroke-linecap="round"/></svg><b>Diagnóstico</b></button>
+ </div>
+</section>
+
+<section id="painel">
 <style>
 main>#painel.on{max-width:none;height:100%;padding:0;--hb:56px}
-#db{height:var(--hb);display:flex;gap:8px;align-items:center;padding:6px 12px}#db select{flex:0 1 210px;font-weight:500}#db button{padding:0 14px;white-space:nowrap}#db .esp{flex:1}#db #dgr{width:44px;padding:0;flex:none}#dgr i{display:block;width:16px;height:16px;border-radius:50%;background:#e02d22;margin:auto}#db.ed #dgr{display:none}#dgr[hidden]{display:none}#dfl{display:none;gap:8px;align-items:center}#db.ed #dfl{display:flex}
+#db{height:var(--hb);display:flex;gap:8px;align-items:center;padding:6px 12px}#db select{flex:0 1 210px;font-weight:500}#db button{flex:none;padding:0 14px;white-space:nowrap}#db .esp{flex:1}#db #dgr{width:44px;padding:0;flex:none}#dgr i{display:block;width:16px;height:16px;border-radius:50%;background:#e02d22;margin:auto}#db.ed #dgr{display:none}#dgr[hidden]{display:none}#dfl{display:none;gap:8px;align-items:center}#db.ed #dfl{display:flex}
 #dash{position:relative;height:calc(100% - var(--hb));min-height:300px;overflow:hidden;background:var(--bg);color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:pan-y}
 #dash.noite{color-scheme:dark;background:radial-gradient(120% 75% at 50% 30%,#1a2430 0,#0c1118 55%,#05070a 100%)}
-.w{position:absolute;touch-action:inherit}.w canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#amb{position:absolute;inset:0;pointer-events:none;display:none;background:var(--amb,#2f9bff);opacity:var(--ambo,.12);-webkit-mask:radial-gradient(75% 34% at 50% 62%,#000,#0000);mask:radial-gradient(75% 34% at 50% 62%,#000,#0000)}#dash.noite #amb{display:block}.w{position:absolute;touch-action:inherit}.w canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .w.car canvas{-webkit-mask:linear-gradient(#000 82%,#0000);mask:linear-gradient(#000 82%,#0000)}
 #dash.ed{touch-action:none;background-image:linear-gradient(#8883 1px,#0000 1px),linear-gradient(90deg,#8883 1px,#0000 1px);background-size:calc(100%/24) calc(100%/24)}
 #dash.ed .w{outline:1px dashed #8a8f98;outline-offset:-2px;border-radius:8px;cursor:move}#dash.ed .w.sel{outline:2px solid var(--ac)}#dash.ed .w.sel:not(.car){z-index:5}
@@ -74,7 +99,7 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
 </style>
  <div id="db"><select id="dqual" aria-label="Dash"></select><span class="esp"></span><label id="dfl">Fundo<select id="dfu"></select></label>
   <button id="dmais" hidden>Adicionar</button><button id="ddes" hidden>Desfazer</button><button id="dres" hidden>Restaurar</button><button id="dgr" aria-label="Gravar log" title="Gravar log"><i></i></button><button id="ded">Editar</button><button id="dch">Tela cheia</button></div>
- <div id="dash"><div id="dvz"><p>Dash vazio.<br>Toque em Editar e depois em Adicionar.</p></div><div id="dst"></div><p id="dcr" hidden><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p><button id="dsai">Sair</button></div>
+ <div id="dash"><i id="amb"></i><div id="dvz"><p>Dash vazio.<br>Toque em Editar e depois em Adicionar.</p></div><div id="dst"></div><p id="dcr" hidden><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p><button id="dsai">Sair</button></div>
  <p id="nota" class="dim"></p>
  <dialog id="edw" aria-labelledby="edt"><h3 id="edt">Mostrador</h3><button id="edk" style="width:100%;margin-top:12px">Colocar o carro 3D</button><button id="edm" style="width:100%;margin-top:8px">Colocar o mapa</button><button id="edr" style="width:100%;margin-top:8px">Colocar o mapinha redondo</button><div id="edc"></div><div class="row" style="margin-top:18px"><button id="edx">Remover</button><button id="edf">Para a frente</button><button id="edb">Para trás</button><button id="edo" class="pri">Pronto</button></div></dialog>
  <dialog id="nvd"><h3>Novo dash</h3><label>Nome<input id="nvn" maxlength="24" placeholder="Ex.: Viagem"></label><label>Começar de<select id="nvb"></select></label><div class="row" style="margin-top:18px"><button id="nvc">Cancelar</button><button id="nvo" class="pri">Criar</button></div></dialog>
@@ -96,22 +121,11 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
  <h3>Relatórios salvos deste carro</h3><div id="hist"></div>
 </section>
 
-<section id="lambda">
-<style>
-#scope{width:100%;height:min(46vh,340px);display:block;margin-top:14px;background:var(--card);border-top:2px solid var(--ink)}
-#lst{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));border-bottom:1px solid var(--line)}
-#lst div{padding:12px 8px 12px 0}#lst p{font-size:14px;color:var(--dim)}#lst strong{font-size:28px;font-weight:500}
-#ver{padding:16px 0;font-size:18px;max-width:62ch}
-</style>
- <div class="row" style="justify-content:space-between"><h2>Sonda lambda</h2><select id="sonda" aria-label="Sonda"></select></div>
- <canvas id="scope" role="img" aria-label="Gráfico da sonda lambda nos últimos segundos"></canvas>
- <div id="lst"></div>
- <p id="ver" role="status"></p>
- <p class="dim" style="font-size:14px;max-width:68ch">Teste com o motor quente e a uns 2.500 rpm. A sonda antes do catalisador deve oscilar. A de depois deve ficar quase parada.</p>
-</section>
-
 <section id="sensores">
 <style>
+#lst{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:10px}
+#lst div{padding:9px 11px;background:var(--card);border-radius:8px;border-bottom:3px solid var(--tom)}#lst p{font-size:13px;line-height:1.25;color:var(--dim)}#lst strong{font-size:18px;font-weight:600;white-space:nowrap}
+#ver{padding:12px 0 4px;font-size:18px;line-height:1.35;font-weight:500;max-width:62ch}
 #ls{margin-top:14px;border-top:2px solid var(--ink)}
 .s{display:grid;grid-template-columns:44px minmax(0,1fr) 90px 112px;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
 .s label{display:grid;place-items:center;height:44px}.s input{width:22px;height:22px;accent-color:var(--ac)}
@@ -124,8 +138,9 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
 </style>
  <h2>Sensores um a um</h2>
  <p class="dim" style="margin:6px 0 14px">Marque os que quer acompanhar, até 12. Quanto menos sensores, mais rápida a leitura. Toque no nome para ver o gráfico.</p>
- <div class="row"><button id="grav">Gravar</button><button id="csv">Ver logs</button><span id="taxa" class="dim num"></span></div>
+ <div class="row"><button id="grav">Gravar</button><button id="csv">Ver logs</button><button id="irs" hidden>Testar a sonda lambda</button><span id="taxa" class="dim num"></span></div>
  <canvas id="grande" role="img" aria-label="Gráfico do sensor escolhido"></canvas><p id="gnome" class="dim" style="font-size:14px"></p>
+ <div id="lbd" hidden><p id="ver" role="status"></p><div id="lst"></div><p class="dim" style="font-size:14px;max-width:68ch;margin-top:8px">Teste com o motor quente e a uns 2.5 rpm. A sonda antes do catalisador deve oscilar. A de depois deve ficar quase parada.</p></div>
  <div id="ls"></div>
  <h2 style="margin-top:30px">Sensores da montadora</h2>
  <p class="dim" id="xs" style="max-width:66ch;margin-top:6px"></p>
@@ -175,10 +190,10 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
 </section>
 </main>
 <style>
-nav{background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{flex:1 0 auto;border:0;border-top:3px solid transparent;border-radius:0;background:none;padding:0 2px;min-height:54px;font-size:13px;font-weight:500;color:var(--dim)}
-@media(max-width:480px){nav button{font-size:12px;padding:0}}
-nav button[aria-current=page]{color:var(--ink);border-top-color:var(--ac)}
+nav{background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 18px -12px #0008;position:relative;display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1 0 auto;border:0;border-radius:0;background:none;box-shadow:none;padding:6px 2px 5px;min-height:60px;font-size:13px;line-height:1.2;font-weight:500;color:var(--dim)}
+nav button i{display:grid;place-items:center;width:48px;height:30px;margin:0 auto 3px;border-radius:15px}nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{color:var(--ink);font-weight:600}nav button[aria-current=page] i{background:linear-gradient(color-mix(in oklab,var(--tom),#fff 18%),var(--tom));color:#0b0d10;box-shadow:inset 0 1px #ffffff80,0 3px 8px -2px var(--tom)}nav button[hidden]{display:none}
 dialog{border:0;border-radius:10px;background:var(--card);color:var(--ink);max-width:min(440px,92vw);padding:22px}dialog::backdrop{background:#000a}
 dialog p{margin:10px 0 18px}
 #msg{position:fixed;z-index:30;left:16px;right:16px;bottom:76px;max-width:560px;margin:auto;background:var(--top);color:#fff;padding:14px 16px;border-radius:8px;display:none;pointer-events:none}
@@ -413,7 +428,7 @@ function linha(l){
  if(/^Modo Mitsubishi.*(LIGADO|DESLIGADO)|^Modo Mitsubishi: /.test(l))mitsu(/: LIGADO|LIGADO:/.test(l)&&!/DESLIGADO/.test(l));
  if(espera)espera(l);else if(l.startsWith('@E ')){vivo=false;if(mviv){mviv=false;$('mviv').textContent='Ao vivo'}msg(traduz(l.slice(3)));if(!mlig&&/perdeu a conexao|conecte primeiro/.test(l))religa()}}
 function religa(){return tarefa(async()=>{try{await acha()}catch(e){sup=[];estado('<b>Leitor conectado</b>, mas o carro não respondeu.');$('denovo').hidden=false;throw e}})}
-function ponto(p,t,v){const h=hist[p]??=[];if(h.length&&t<h.at(-1)[0]-1000)h.length=0;h.push([t,v]);while(h.length>2&&t-h[0][0]>60000)h.shift();const d=dados[p]??={min:v,max:v};const qa=d.q;d.v=v;d.q=performance.now();if(p=='0D')viaja(v,d.q-qa);d.min=Math.min(d.min,v);d.max=Math.max(d.max,v);cont++;LG?.ponto(t,p,v);sujo=true}
+function ponto(p,t,v){const h=hist[p]??=[];if(h.length&&t<h.at(-1)[0]-1000)h.length=0;h.push([t,v]);while(h.length>2&&t-h[0][0]>60000)h.shift();const d=dados[p]??={min:v,max:v};const qa=d.q;d.v=v;d.q=performance.now();if(p=='0D')viaja(v,d.q-qa);d.min=Math.min(d.min,v);d.max=Math.max(d.max,v);cont++;LG?.ponto(t,p,v);if(via&&via!=demo)PST?.carro(p,v);sujo=true}
 
 const ble={async abre(){
    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[SV]},{name:'ScanLivre'}],optionalServices:[SV]});this.dev=dev;
@@ -454,16 +469,19 @@ async function acha(){$('denovo').hidden=true;estado('Procurando o protocolo do 
  const ok=l=>l.startsWith('@C ');let L;if(carro().id=='cherokee')try{L=await pede('@C 8',ok,15000)}catch(e){estado('Sem resposta pelo J1850. Tentando os outros protocolos.')}L??=await pede('@C',ok,90000);const[,p,s]=L.at(-1).split(' ');proto=+p;sup=(s||'').split(',').filter(x=>P[x]||x=='1D');mapa4=sup.includes('1D');sup=sup.filter(x=>P[x]);
  let ch='';try{ch=(await pede('@I',l=>l.startsWith('@I'),4000)).at(-1).slice(3).trim()}catch(e){}
  carro.chassi=ch;estado(`<b>${via==demo?'Demonstração':'Conectado'}</b> por ${esc(PROTO[proto])}, ${sup.length} sensores${ch&&via!=demo?', chassi '+esc(ch):''}`);
- for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];ult=null;lida=false;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaDash()}
+ for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];ult=null;lida=false;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaDash();PST?.conectou()}
 
 // ---------- telas ----------
-const TELAS=[['painel','Painel'],['pista','Pista'],['falhas','Falhas'],['lambda','Lambda'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
-$('nav').innerHTML=TELAS.map(([i,n])=>`<button data-t="${i}">${n}</button>`).join('');
-function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';tela=t;if(t!='sensores')xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));sujo=true;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();if(t=='pista')PST?.abriu();polling()}
+const TELAS=[['inicio','Início'],['painel','Painel'],['pista','Pista'],['falhas','Falhas'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
+const ICO={inicio:'M3 11.5 12 4l9 7.5M6 10v10h12V10M10 20v-6h4v6',painel:'M4 17a8.5 8.5 0 1 1 16 0M12 14l4-5',pista:'M6 21V4M6 4c4-2 7 2 12 0v9c-5 2-8-2-12 0',falhas:'M12 4 2.5 20h19ZM12 10v4M12 17v.1',sensores:'M2 12h4l3-7 5 14 3-7h5',logs:'M4 20V10M10 20V4M16 20v-7M21 20H3',analise:'M4 5h16v11H11l-5 4v-4H4ZM8 9h8M8 12h5',mitsu:'M12 3l4 7H8ZM8 10l4 7H4ZM16 10l4 7h-8Z'};
+$('nav').innerHTML=TELAS.map(([i,n])=>`<button data-t="${i}" class="t-${i}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[i]}"/></svg></i>${n}</button>`).join('');
+function soMitsu(){const q=['pajero','outro'].includes(carro().id);document.querySelector('#nav .t-mitsu').hidden=!q;if(!q&&tela=='mitsu')vai('painel')}
+function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';tela=t;if(t!='sensores')xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.body.dataset.tela=t;sujo=true;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();if(t=='pista')PST?.abriu();polling()}
+$('ini').onclick=e=>{const t=e.target.closest('button')?.dataset.ir;if(!t)return;if(['kart','track','trajeto'].includes(t)){vai('pista');PST?.abre(t)}else vai(t)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)};
 const carro=()=>CARROS.find(c=>c.id==$('carro').value)||CARROS[0];
 $('carro').innerHTML=CARROS.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('');$('carro').value=pega('carro','fox');if(!$('carro').value)$('carro').value='fox';
-$('carro').onchange=()=>{LG?.para('Você trocou de carro. ');guarda('carro',carro().id);montaDash();$('nota').textContent=carro().nota;xvai=false;xv={};mostraX();ult=null;lida=false;mostraFalhas();mostraHist();botoes()};$('nota').textContent=carro().nota;
+$('carro').onchange=()=>{LG?.para('Você trocou de carro. ');guarda('carro',carro().id);montaDash();$('nota').textContent=carro().nota;soMitsu();xvai=false;xv={};mostraX();ult=null;lida=false;mostraFalhas();mostraHist();botoes()};$('nota').textContent=carro().nota;
 $('ligar').onclick=()=>{if(via&&via!=demo){manda('@Q').catch(()=>{}).finally(()=>caiu())}else{if(via==demo){caiu()}if(!navigator.bluetooth){msg('Este navegador não tem Bluetooth para páginas. Use o Chrome no Android ou no computador. A demonstração continua.');conecta(demo)}else conecta(ble)}};
 let mlig=false,mviv=false;$('denovo').onclick=()=>religa();
 function botoes(){const c=!!sup.length&&!!via&&!ocupado;$('lerf').disabled=!c;$('apagar').disabled=!c||!lida;$('copiar').disabled=!ult;$('mmodo').disabled=!via||ocupado;for(const i of['mproc','mfal','mviv'])$(i).disabled=!via||!mlig||ocupado;$('ligar').disabled=ocupado;if(via==demo)$('ligar').textContent='Conectar'}
@@ -472,7 +490,10 @@ const MK=[['17','Rotação aproximada','rpm',v=>v*25.8,0],['1A','Bateria','V',v=
 // Cada mostrador: {t:tipo, s:sensor, x,y,w,h em 24 avos da tela, c:cor, a:minimo, b:maximo, ac:avisar acima, ab:avisar abaixo, n:mostra nome}
 const TIPOS={arco:'Relógio redondo',num:'Número grande',barra:'Barra deitada',coluna:'Barra em pé',regua:'Régua',graf:'Gráfico',radar:'Mapinha redondo'},FORMA={hatch:'Hatch',suv:'SUV',seda:'Sedã'},CAMERA={auto:'Automática: por trás quando anda',tras:'Sempre por trás',gira:'Girando',frente:'De frente'};
 const ZOOM={auto:'Automático, pela velocidade',perto:'Perto',medio:'Médio',longe:'Longe'},ORI={carro:'Direção do carro em cima',norte:'Norte em cima'},APA={escuro:'Escuro',claro:'Claro'},fig=w=>w.t=='carro'||w.t=='mapa';
-const CORES={azul:'#2f9bff',laranja:'#ff6a1f',vermelho:'#ff4438',verde:'#2fc46d',amarelo:'#f0b400',violeta:'#a37bff',neutro:''},NCOR={azul:'Azul',laranja:'Laranja',vermelho:'Vermelho',verde:'Verde',amarelo:'Amarelo',violeta:'Violeta',neutro:'Branco ou preto'};
+const CORES={azul:'#2f9bff',laranja:'#ff6a1f',vermelho:'#ff4438',verde:'#2fc46d',amarelo:'#f0b400',violeta:'#a37bff',viva:'#2f9bff',neutro:''},NCOR={viva:'Muda conforme o valor',azul:'Azul',laranja:'Laranja',vermelho:'Vermelho',verde:'Verde',amarelo:'Amarelo',violeta:'Violeta',neutro:'Branco ou preto'};
+// cor viva: azul em baixo, verde no meio, vermelho no fim. Agua e bateria seguem a faixa certa de trabalho, e nao a escala
+const RAMPA=[[0,47,155,255],[.26,25,211,230],[.46,47,224,122],[.64,255,208,46],[.8,255,138,31],[1,255,59,48]],FAIXA={'05':[[60,0],[78,.46],[104,.46],[114,1]],'42':[[11.5,1],[12.2,.64],[13,.46],[14.9,.46],[15.6,1]]};FAIXA.m1A=FAIXA['42'];
+function corViva(s,v,f){const z=FAIXA[s];if(z){let i=0;while(i<z.length-2&&v>z[i+1][0])i++;const[a,b]=[z[i],z[i+1]];f=a[1]+(b[1]-a[1])*Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0])))}f=Math.max(0,Math.min(1,f));let i=0;while(i<RAMPA.length-2&&f>RAMPA[i+1][0])i++;const a=RAMPA[i],b=RAMPA[i+1],u=(f-a[0])/(b[0]-a[0]);return'#'+[1,2,3].map(k=>Math.round(a[k]+(b[k]-a[k])*u).toString(16).padStart(2,'0')).join('')}
 const via3={km:0,s:0};function viaja(v,ms){if(!(ms>0&&ms<5000))return;via3.km+=v*ms/3.6e6;if(v>0)via3.s+=ms/1000}
 // Mitsubishi antigo: os mesmos mostradores leem os canais proprios dele
 const IGUAL={'0C':'m17','42':'m1A'},fonte=p=>mlig&&IGUAL[p]||p;
@@ -492,14 +513,14 @@ const temSensor=p=>p=='hora'||p=='ruas'||p=='gps'&&!!navigator.geolocation||p!='
 const mo=(t,s,x,y,w,h,o)=>({t,s,x,y,w,h,c:'azul',...o}),car=(x,y,w,h)=>({t:'carro',x,y,w,h,f:'',c3:'#c8ccd2',cam:'auto'}),map=(x,y,w,h)=>({t:'mapa',x,y,w,h,z:'auto',o:'carro',e:'escuro'}),Q={ac:110},B={ab:11.8};
 // d: tela deitada, p: tela em pe
 const PRONTOS={
- cockpit:{n:'Cockpit 3D',noite:1,d:[car(0,0,24,24),mo('arco','0C',0,3,8,18),mo('arco','0D',16,3,8,18),mo('num','hora',8,0,4,4,{c:'neutro',n:0}),mo('num','46',12,0,4,4,{c:'neutro'}),mo('num','05',8,19,4,4,{c:'neutro',...Q}),mo('num','42',12,19,4,4,{c:'neutro',...B})],
-  p:[car(0,0,24,11),mo('num','hora',0,0,7,3,{c:'neutro',n:0}),mo('num','46',17,0,7,3,{c:'neutro'}),mo('arco','0C',0,10,12,8),mo('arco','0D',12,10,12,8),mo('num','05',0,18,8,5,{c:'neutro',...Q}),mo('num','42',8,18,8,5,{c:'neutro',...B}),mo('num','0B',16,18,8,5,{c:'neutro'})]},
+ cockpit:{n:'Cockpit 3D',noite:1,d:[car(0,0,24,24),mo('arco','0C',0,3,8,18,{c:'viva'}),mo('arco','0D',16,3,8,18,{c:'viva'}),mo('num','hora',8,0,4,4,{c:'neutro',n:0}),mo('num','46',12,0,4,4,{c:'neutro'}),mo('num','05',8,19,4,4,{c:'viva',...Q}),mo('num','42',12,19,4,4,{c:'viva',...B})],
+  p:[car(0,0,24,11),mo('num','hora',0,0,7,3,{c:'neutro',n:0}),mo('num','46',17,0,7,3,{c:'neutro'}),mo('arco','0C',0,10,12,8,{c:'viva'}),mo('arco','0D',12,10,12,8,{c:'viva'}),mo('num','05',0,18,8,5,{c:'viva',...Q}),mo('num','42',8,18,8,5,{c:'viva',...B}),mo('num','0B',16,18,8,5,{c:'neutro'})]},
  classico:{n:'Clássico',noite:0,d:[mo('num','0C',0,0,12,10,{c:'neutro'}),mo('regua','0C',12,1,12,8,{c:'laranja',n:0}),...['05','0D','42','0B','0F','11','07','52'].map((s,i)=>mo('num',s,i%4*6,10+(i>>2)*7,6,6,{c:'neutro',...(s=='05'?Q:s=='42'?B:{})}))],
   p:[mo('num','0C',0,0,24,6,{c:'neutro'}),mo('regua','0C',0,6,24,3,{c:'laranja',n:0}),...['05','0D','42','0B','0F','11','07','52'].map((s,i)=>mo('num',s,i%2*12,9+(i>>1)*3.5|0,12,3,{c:'neutro',...(s=='05'?Q:s=='42'?B:{})}))]},
- pista:{n:'Pista',noite:1,d:[mo('arco','0C',7,0,10,20,{c:'vermelho'}),mo('num','0D',0,1,7,8,{c:'neutro'}),mo('barra','turbo',0,10,7,5,{c:'azul'}),mo('barra','11',0,16,7,5,{c:'verde'}),mo('num','05',17,1,7,6,{c:'neutro',...Q}),mo('num','0E',17,8,7,6,{c:'neutro'}),mo('graf','0D',17,15,7,8,{c:'amarelo'}),mo('num','42',8,20,8,3,{c:'neutro',...B})],
-  p:[mo('arco','0C',1,0,22,10,{c:'vermelho'}),mo('num','0D',0,10,12,4,{c:'neutro'}),mo('num','05',12,10,12,4,{c:'neutro',...Q}),mo('barra','turbo',0,14,12,3),mo('barra','11',12,14,12,3,{c:'verde'}),mo('graf','0D',0,17,24,6,{c:'amarelo'})]},
- mapa:{n:'Mapa',noite:1,d:[map(0,0,24,24),mo('arco','0D',0,8,7,16),mo('arco','0C',17,8,7,14),mo('num','05',0,0,4,5,{c:'neutro',...Q}),mo('num','42',20,0,4,5,{c:'neutro',...B})],
-  p:[map(0,0,24,24),mo('num','05',0,0,8,3,{c:'neutro',...Q}),mo('num','hora',8,0,8,3,{c:'neutro',n:0}),mo('num','42',16,0,8,3,{c:'neutro',...B}),mo('arco','0C',0,15,12,8),mo('arco','0D',12,15,12,8)]}};
+ pista:{n:'Pista',noite:1,d:[mo('arco','0C',7,0,10,20,{c:'viva'}),mo('num','0D',0,1,7,8,{c:'neutro'}),mo('barra','turbo',0,10,7,5,{c:'azul'}),mo('barra','11',0,16,7,5,{c:'verde'}),mo('num','05',17,1,7,6,{c:'viva',...Q}),mo('num','0E',17,8,7,6,{c:'neutro'}),mo('graf','0D',17,15,7,8,{c:'amarelo'}),mo('num','42',8,20,8,3,{c:'viva',...B})],
+  p:[mo('arco','0C',1,0,22,10,{c:'viva'}),mo('num','0D',0,10,12,4,{c:'neutro'}),mo('num','05',12,10,12,4,{c:'viva',...Q}),mo('barra','turbo',0,14,12,3),mo('barra','11',12,14,12,3,{c:'verde'}),mo('graf','0D',0,17,24,6,{c:'amarelo'})]},
+ mapa:{n:'Mapa',noite:1,d:[map(0,0,24,24),mo('arco','0D',0,8,7,16,{c:'viva'}),mo('arco','0C',17,8,7,14,{c:'viva'}),mo('num','05',0,0,4,5,{c:'viva',...Q}),mo('num','42',20,0,4,5,{c:'viva',...B})],
+  p:[map(0,0,24,24),mo('num','05',0,0,8,3,{c:'viva',...Q}),mo('num','hora',8,0,8,3,{c:'neutro',n:0}),mo('num','42',16,0,8,3,{c:'viva',...B}),mo('arco','0C',0,15,12,8,{c:'viva'}),mo('arco','0D',12,15,12,8,{c:'viva'})]}};
 const copiaDe=o=>JSON.parse(JSON.stringify(o)),numero=(v,a,b,d)=>Number.isFinite(+v)&&v!==null&&v!==''?Math.max(a,Math.min(b,+v)):d;
 // nada do que veio guardado entra sem conferir
 function limpa(l){return(Array.isArray(l)?l:[]).slice(0,40).filter((w,i,l)=>w&&(fig(w)&&l.findIndex(q=>q?.t==w.t)==i||TIPOS[w.t]&&(P[w.s]||VS[w.s]||MK.some(m=>'m'+m[0]==w.s)))).map(w=>{const r={t:w.t,w:Math.round(numero(w.w,2,24,6)),h:Math.round(numero(w.h,2,24,6))};r.x=Math.round(numero(w.x,0,24-r.w,0));r.y=Math.round(numero(w.y,0,24-r.h,0));
@@ -509,7 +530,9 @@ function limpa(l){return(Array.isArray(l)?l:[]).slice(0,40).filter((w,i,l)=>w&&(
 const D={q:'cockpit',l:{}};{const g=pega('dash',null);if(g&&typeof g.l=='object')for(const[i,x]of Object.entries(g.l||{}))if(x&&(PRONTOS[i]||/^m\d+$/.test(i)))D.l[i]={n:String(x.n||'Meu dash').slice(0,24),noite:x.noite?1:0,d:limpa(x.d),p:limpa(x.p)};
  for(const i in PRONTOS)D.l[i]??=limpo(i);if(g&&D.l[g.q])D.q=g.q;
  // uma vez so: quem ja tinha o mapa passa para a direcao do carro em cima, igual ao mapinha
- if(g&&g.v!==2)for(const x of Object.values(D.l))for(const w of[...x.d,...x.p])if(w.t=='mapa')w.o='carro';D.v=2}
+ if(g&&!(g.v>=2))for(const x of Object.values(D.l))for(const w of[...x.d,...x.p])if(w.t=='mapa')w.o='carro';
+ // uma vez so: rotacao, velocidade, agua e bateria dos dashes prontos passam a mudar de cor
+ if(g&&!(g.v>=3))for(const i in PRONTOS)for(const w of[...D.l[i].d,...D.l[i].p])if(w.t=='arco'&&(w.s=='0C'||w.s=='0D')||w.t=='num'&&(w.s=='05'||w.s=='42')&&w.c=='neutro')w.c='viva';D.v=3}
 function limpo(i){const x=copiaDe(PRONTOS[i]);return{...x,d:limpa(x.d),p:limpa(x.p)}}
 const salvaDash=()=>{if(!guarda('dash',D))msg('Este navegador não deixou salvar o dash.')};
 const caixa=$('dash');let edita=false,selW=null,desfaz=[],lado='d',vis=[],c3=null,c3m=null,c3n=0,mp=null,mpE=null,mpN=0;
@@ -594,18 +617,36 @@ new MutationObserver(()=>caixa.coresOk=false).observe(document.documentElement,{
 const fonteT=(g,t,larg,alt,p=500)=>{alt=Math.max(9,alt);g.font=`${p} ${alt}px Geist,system-ui,sans-serif`;const m=g.measureText(t).width;if(m>larg){alt=Math.max(8,alt*larg/m);g.font=`${p} ${alt}px Geist,system-ui,sans-serif`}return alt};
 function passoBom(f,n){const b=f/n,e=10**Math.floor(Math.log10(b));return[1,2,5,10].map(k=>k*e).find(k=>k>=b)}
 const letra=(g,t,x,y,c,al='center')=>{g.fillStyle=c;g.textAlign=al;g.fillText(t,x,y)};
-function pinta(v,val,som){const w=v.w,i=sinfo(w.s),[g,W,H]=tela2(v.c),a=w.a??i.a,b=w.b??i.b,falta=val==null,al=!falta&&(w.ac!=null&&val>w.ac||w.ab!=null&&val<w.ab),cor=al?'#ff3b30':CORES[w.c]||K.ink,tx=w.s=='hora'?new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):falta?'–':nf(w.s=='0C'?Math.round(val/10)*10:val,i.d),f=falta?0:Math.max(0,Math.min(1,(val-a)/(b-a))),nm=w.n!==0?i.n:'';
+// placa de vidro atras dos numeros: luz em cima, sombra embaixo
+function placa(g,W,H,cor){const x=3,y=3,l=W-6,h=H-7;g.fillStyle='#0006';g.beginPath();g.roundRect(x,y+3,l,h,11);g.fill();const d=g.createLinearGradient(0,y,0,y+h);d.addColorStop(0,'#2a3645e0');d.addColorStop(.5,'#182230e0');d.addColorStop(1,'#101823e0');g.fillStyle=d;g.beginPath();g.roundRect(x,y,l,h,11);g.fill();const c=g.createLinearGradient(0,y,0,y+h);c.addColorStop(0,cor||'#8fa6c066');c.addColorStop(.6,cor||'#8fa6c012');c.addColorStop(1,cor||'#0000');g.strokeStyle=c;g.lineWidth=1.2;g.beginPath();g.roundRect(x+.6,y+.6,l-1.2,h-1.2,10.5);g.stroke()}
+// relogio com profundidade. O fundo (aro, miolo, tracos e numeros) e desenhado uma vez e guardado; so o arco, o ponteiro e o valor mudam
+const A0=Math.PI*.75,AT=Math.PI*1.5;
+function fundoArco(v,W,H,{w,a,b}){const D=devicePixelRatio||1,k=[W,H,D,a,b,w.ac,K.ink,K.noite,K.mapa].join();if(v.fk==k)return v.fc;v.fk=k;const cv=v.fc=document.createElement('canvas');cv.width=Math.round(W*D);cv.height=Math.round(H*D);const g=cv.getContext('2d');g.scale(D,D);const R=Math.min(W,H)/2-3,x=W/2,y=H/2,e=Math.max(4,R*.085),n=K.noite,disco=(r,f)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,7);g.fill()},lin=(r,...c)=>{const q=g.createLinearGradient(x-r*.5,y-r,x+r*.5,y+r);c.forEach((z,i)=>q.addColorStop(i/(c.length-1),z));return q};
+ // aro de metal, borda interna e miolo afundado
+ g.save();g.shadowColor=n?'#000c':'#0005';g.shadowBlur=R*.1;g.shadowOffsetY=R*.045;disco(R*.965,n?'#0a0e13':'#aab3bd');g.restore();
+ disco(R*.975,n?lin(R,'#8996a5','#39434f','#141a21','#2a333e','#5d6976'):lin(R,'#ffffff','#c3cbd4','#8f9aa6','#c9d0d8','#f6f8fa'));disco(R*.945,n?lin(R,'#07090c','#10161d','#2b3541'):lin(R,'#8d98a4','#d5dbe1','#ffffff'));
+ {const q=g.createRadialGradient(x,y+R*.12,R*.1,x,y,R*.93);if(n){q.addColorStop(0,'#1b2531');q.addColorStop(.62,'#0e141c');q.addColorStop(1,'#05080c')}else{q.addColorStop(0,'#ffffff');q.addColorStop(.7,'#f1f4f7');q.addColorStop(1,'#d3dae1')}disco(R*.925,q)}
+ g.lineWidth=e;g.lineCap='butt';g.strokeStyle=n?'#232d39':'#c8d0d9';g.beginPath();g.arc(x,y,R*.905-e/2,A0,A0+AT);g.stroke();
+ const p=passoBom(b-a,R>95?8:R>60?6:4),mil=b>=3000,sub=R>95?5:R>60?2:1,ri=R*.905-e;
+ for(let k=0;a+k*p/sub<=b+1e-6;k++){const z=a+k*p/sub,an=A0+AT*(k*p/sub)/(b-a),m=k%sub==0,c=Math.cos(an),s=Math.sin(an),r1=ri-R*.025,r2=r1-(m?R*.07:R*.032),lim=w.ac!=null&&z>=w.ac;g.strokeStyle=lim?'#ff3b30':m?K.ink:K.dim;g.lineWidth=m?2:1;g.beginPath();g.moveTo(x+c*r1,y+s*r1);g.lineTo(x+c*r2,y+s*r2);g.stroke();
+  if(m&&R>52){g.font=`500 ${Math.max(10,R*.105)}px Geist,system-ui,sans-serif`;letra(g,nf(mil?z/1000:z,(mil?p/1000:p)<1?1:0),x+c*(r2-R*.085),y+s*(r2-R*.085)+R*.038,K.dim)}}
+ // miolo levantado, onde fica o valor
+ g.save();g.shadowColor=n?'#000':'#0004';g.shadowBlur=R*.09;g.shadowOffsetY=R*.04;disco(R*.5,n?'#131b25':'#f7f9fb');g.restore();disco(R*.5,n?lin(R*.5,'#33414f','#161f2a','#0c1219'):lin(R*.5,'#ffffff','#eef2f5','#d9dfe5'));disco(R*.485,n?lin(R*.5,'#1c2734','#121a24','#0d141c'):lin(R*.5,'#ffffff','#f6f8fa','#e9edf1'));return cv}
+function arco(v,g,W,H,o){const{w,i,a,b,falta,al,cor,tx,f,nm}=o,R=Math.min(W,H)/2-3,x=W/2,y=H/2,e=Math.max(4,R*.085),ra=R*.905-e/2;g.drawImage(fundoArco(v,W,H,o),0,0,W,H);
+ if(!falta){const an=A0+AT*f,c=Math.cos(an),s=Math.sin(an);
+  if(f>.002){let q=cor;if(g.createConicGradient){q=g.createConicGradient(A0-.02,x,y);if(w.c=='viva'&&!al){for(let k=0;k<=14;k++)q.addColorStop(k/14*.75+.003,corViva(w.s,a+(b-a)*k/14,k/14));q.addColorStop(.99,corViva(w.s,a,0))}else{q.addColorStop(0,cor+(cor[0]=='#'?'50':''));q.addColorStop(Math.max(.02,f*.75),cor);q.addColorStop(1,cor)}}
+   // brilho: o mesmo arco, mais largo e transparente
+   g.strokeStyle=q;g.lineCap='butt';const al0=g.globalAlpha;for(const[l,t]of[[2.9,.1],[1.9,.16]]){g.globalAlpha=al0*t;g.lineWidth=e*l;g.beginPath();g.arc(x,y,ra-e*(l-1)*.3,A0,an);g.stroke()}g.globalAlpha=al0;g.lineWidth=e;g.beginPath();g.arc(x,y,ra,A0,an);g.stroke();g.globalAlpha=al0*.45;g.strokeStyle='#fff';g.lineWidth=Math.max(1,e*.14);g.beginPath();g.arc(x,y,ra+e*.3,A0,an);g.stroke();g.globalAlpha=al0}
+  const pon=(dx,dy,z)=>{const l=R*.03;g.fillStyle=z;g.beginPath();g.moveTo(x+dx+c*R*.52-s*l,y+dy+s*R*.52+c*l);g.lineTo(x+dx+c*R*.9-s*l*.45,y+dy+s*R*.9+c*l*.45);g.lineTo(x+dx+c*R*.9+s*l*.45,y+dy+s*R*.9-c*l*.45);g.lineTo(x+dx+c*R*.52+s*l,y+dy+s*R*.52-c*l);g.fill()};pon(R*.015,R*.035,'#0007');pon(0,0,K.noite?'#fff':'#1a2028');
+  g.strokeStyle=cor;g.lineWidth=Math.max(2,R*.022);g.beginPath();g.arc(x,y,R*.495,0,7);g.stroke()}
+ const t=fonteT(g,tx,R*.84,R*.4);letra(g,tx,x,y+t*.3,al?cor:K.ink);fonteT(g,i.u||' ',R*.6,Math.max(10,R*.12),400);letra(g,i.u,x,y+R*.31,K.dim);if(nm&&R>45){fonteT(g,nm,R*.86,Math.max(10,R*.115));letra(g,nm,x,y+R*.8,K.dim)}
+ // reflexo do vidro
+ const l=g.createLinearGradient(0,y-R*.9,0,y-R*.1);l.addColorStop(0,K.noite?'#ffffff20':'#ffffff90');l.addColorStop(1,'#ffffff00');g.fillStyle=l;g.beginPath();g.ellipse(x,y-R*.5,R*.66,R*.38,0,0,7);g.fill()}
+function pinta(v,val,som){const w=v.w,i=sinfo(w.s),[g,W,H]=tela2(v.c),a=w.a??i.a,b=w.b??i.b,falta=val==null,al=!falta&&(w.ac!=null&&val>w.ac||w.ab!=null&&val<w.ab),f=falta?0:Math.max(0,Math.min(1,(val-a)/(b-a))),cor=al?'#ff3b30':w.c=='viva'&&!falta?corViva(w.s,val,f):CORES[w.c]||K.ink,tx=w.s=='hora'?new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):falta?'–':nf(w.s=='0C'?Math.round(val/10)*10:val,i.d),nm=w.n!==0?i.n:'';
+ if(K.noite&&!K.mapa&&w.t!='arco'&&w.s!='hora'){placa(g,W,H,al?cor:null)}
  if(K.mapa&&w.t!='arco'){g.globalAlpha=.86;g.fillStyle=K.noite?'#0a0f15':K.card;g.beginPath();g.roundRect(3,3,W-6,H-6,10);g.fill()}
  g.globalAlpha=som?.4:1;g.textBaseline='alphabetic';const num=al?'#ff3b30':w.t=='num'&&CORES[w.c]?cor:K.ink;
- if(w.t=='arco'){const R=Math.min(W,H)/2-3,x=W/2,y=H/2,A0=Math.PI*.75,AT=Math.PI*1.5,e=Math.max(3,R*.055);
-  if(K.noite){const d=g.createRadialGradient(x,y,0,x,y,R);d.addColorStop(0,'#070a0ff2');d.addColorStop(.72,'#080c12e6');d.addColorStop(.93,'#0b1119b0');d.addColorStop(1,'#0b111900');g.fillStyle=d;g.beginPath();g.arc(x,y,R,0,7);g.fill()}
-  g.lineWidth=e;g.strokeStyle=K.line;g.beginPath();g.arc(x,y,R-e/2,A0,A0+AT);g.stroke();
-  const p=passoBom(b-a,R>95?8:R>60?6:4),mil=b>=3000,sub=R>95?5:R>60?2:1;g.lineCap='butt';
-  for(let k=0;a+k*p/sub<=b+1e-6;k++){const q=(k*p/sub)/(b-a),an=A0+AT*q,m=k%sub==0,c=Math.cos(an),s=Math.sin(an),r1=R-e*1.7,r2=r1-(m?R*.075:R*.035),lim=w.ac!=null&&a+k*p/sub>=w.ac;g.strokeStyle=lim?'#ff3b30':m?K.ink:K.dim;g.lineWidth=m?2:1;g.beginPath();g.moveTo(x+c*r1,y+s*r1);g.lineTo(x+c*r2,y+s*r2);g.stroke();
-   if(m&&R>52){const n=a+k*p/sub;g.font=`500 ${Math.max(10,R*.105)}px Geist,system-ui,sans-serif`;letra(g,nf(mil?n/1000:n,(mil?p/1000:p)<1?1:0),x+c*(r2-R*.105),y+s*(r2-R*.105)+R*.038,K.dim)}}
-  if(!falta){const an=A0+AT*f;if(f>.002){const gr=g.createConicGradient?.(A0-.05,x,y);if(gr){gr.addColorStop(0,cor+'30');gr.addColorStop(Math.max(.02,Math.min(1,(an-A0+.05)/6.2832)),cor);gr.addColorStop(1,cor)}g.strokeStyle=CORES[w.c]||al?gr||cor:K.ink;g.lineWidth=e;g.beginPath();g.arc(x,y,R-e/2,A0,an);g.stroke()}
-   const c=Math.cos(an),s=Math.sin(an);g.strokeStyle=al||CORES[w.c]?cor:K.ink;g.lineCap='round';g.lineWidth=Math.max(2.5,R*.028);g.beginPath();g.moveTo(x+c*R*.8,y+s*R*.8);g.lineTo(x+c*(R-1),y+s*(R-1));g.stroke()}
-  const t=fonteT(g,tx,R*1.02,R*.46);letra(g,tx,x,y+t*.34,num);fonteT(g,i.u||' ',R*.8,Math.max(10,R*.13),400);letra(g,i.u,x,y+R*.42,K.dim);if(nm&&R>45){fonteT(g,nm,R*1.0,Math.max(10,R*.12));letra(g,nm,x,y+R*.86,K.dim)}}
+ if(w.t=='arco')arco(v,g,W,H,{w,i,a,b,falta,al,cor,tx,f,nm});
  else{const tn=nm?Math.max(11,Math.min(16,H*.17)):0,pad=Math.min(10,W*.05);
   if(w.t=='num'){if(nm){fonteT(g,nm,W-pad*2,tn);letra(g,nm,W/2,pad*.6+tn,K.dim)}const top=nm?pad*.6+tn*1.25:pad*.4,h=H-top-pad*.4;const us=i.u?Math.max(11,Math.min(20,h*.3)):0;g.font=`400 ${us||10}px Geist,system-ui,sans-serif`;const uw=i.u?g.measureText(' '+i.u).width:0;const t=fonteT(g,tx,W-pad*2-uw,Math.min(h*.82,W*.27));const tw=g.measureText(tx).width,x0=(W-tw-uw)/2,yb=top+h/2+t*.35;letra(g,tx,x0,yb,num,'left');if(i.u){g.font=`400 ${us}px Geist,system-ui,sans-serif`;letra(g,' '+i.u,x0+tw,yb,K.dim,'left')}}
   else if(w.t=='coluna'){const t=fonteT(g,tx,W-pad*2,Math.min(H*.16,34));letra(g,tx,W/2,t+3,num);if(nm){fonteT(g,nm,W-4,Math.min(tn,13));letra(g,nm,W/2,H-4,K.dim)}const y0=t+12,y1=H-(nm?22:6),l=Math.min(W*.5,44),x=(W-l)/2;g.fillStyle=K.line;g.beginPath();g.roundRect(x,y0,l,y1-y0,6);g.fill();if(f>0){g.save();g.clip();g.fillStyle=cor;g.fillRect(x,y1-(y1-y0)*f,l,y1);g.restore()}}
@@ -617,8 +658,8 @@ function pinta(v,val,som){const w=v.w,i=sinfo(w.s),[g,W,H]=tela2(v.c),a=w.a??i.a
    const h=v.h||[];if(h.length>1){g.save();g.beginPath();g.rect(pad,y0-2,W-pad*2,y1-y0+4);g.clip();curva(g,h,h.at(-1)[0],30000,pad,W-pad,q=>y1-(y1-y0)*Math.max(0,Math.min(1,(q-a)/(b-a))),cor,2.5);g.restore()}}}
  g.globalAlpha=1}
 const gh={};function juntaGraf(n){for(const{w}of vis)if(w.t=='graf'&&temSensor(w.s)){const o=gh[w.s]??={l:[],q:0};if(n-o.q<120)continue;const x=valor(w.s);if(x==null||parado(w.s))continue;o.q=n;o.l.push([n,x]);while(o.l[0][0]<n-31000)o.l.shift()}}
-let antD=0,vivoC=0;function quadroDash(n){const dt=Math.min(.2,(n-antD)/1000);if(n-antD<15)return;antD=n;if(!caixa.coresOk){coresDash();for(const v of vis)v.k=''}if(caixa.clientWidth!=med[0]||caixa.clientHeight!=med[1])giraTela();
- $('dsai').classList.toggle('some',n-mexeu>4000);
+let antD=0,vivoC=0,ambF=-1;function quadroDash(n){const dt=Math.min(.2,(n-antD)/1000);if(n-antD<15)return;antD=n;if(!caixa.coresOk){coresDash();for(const v of vis)v.k=''}if(caixa.clientWidth!=med[0]||caixa.clientHeight!=med[1])giraTela();
+ $('dsai').classList.toggle('some',n-mexeu>4000);{const c=cru('0C'),f=c==null||velho('0C')?0:Math.round(Math.min(1,c/7000)*30)/30;if(f!=ambF){ambF=f;$('amb').style.setProperty('--amb',corViva('0C',c||0,f));$('amb').style.setProperty('--ambo',(.12+f*.3).toFixed(2))}}
  for(const v of vis){const w=v.w;if(w.t=='radar'){if(v.W&&n-(v.rq||0)>=30){const o=radar(w);o?.desenha(tela2,v.c,Math.min(.1,(n-(v.rq||n))/1000),pos,gpsE,{z:w.z,cor:CORES[w.c]||'#4b5560'});v.rq=n}continue}if(w.t=='mapa'){mp?.quadro?.(dt,pos,v.W,v.H,gpsE);continue}if(w.t=='carro'){if(c3?.quadro&&v.W&&n-vivoC>=30){c3.tam(v.W,v.H);c3.quadro(Math.min(.1,(n-vivoC)/1000),velho('0D')?0:cru('0D')??0,edita||matchMedia('(prefers-reduced-motion:reduce)').matches);vivoC=n}continue}
   const x=temSensor(w.s)?valor(w.s):null,som=x!=null&&parado(w.s);if(x==null)v.m=null;else if(v.m==null)v.m=x;else{v.m+=(x-v.m)*Math.min(1,dt*9);const f=sinfo(w.s);if(Math.abs(x-v.m)<(f.b-f.a)/3000)v.m=x}
   if(w.t=='graf'){v.h=gh[w.s]?.l;v.hq=gh[w.s]?.q}
@@ -628,20 +669,23 @@ document.fonts?.ready.then(()=>medeDash());
 let fav=pega('fav',['0C','05','06','07','0B','11','14','42']),foco='0C';
 function montaSens(){$('ls').innerHTML=sup.map(p=>`<div class="s" data-p="${p}"><label><input type="checkbox" id="c${p}" ${fav.includes(p)?'checked':''} aria-label="Acompanhar ${esc(nome(p))}"></label><p><button style="border:0;background:none;padding:0;min-height:44px;text-align:left;font-weight:500">${esc(nome(p))}</button><br><small class="num" id="m${p}"></small></p><canvas id="g${p}"></canvas><strong class="num" id="v${p}">–</strong></div>`).join('')}
 $('ls').onchange=e=>{const p=e.target.closest('.s').dataset.p,at=sup.filter(x=>$('c'+x).checked);if(at.length>12){e.target.checked=false;msg('No máximo 12 sensores ao mesmo tempo.');return}fav=at;guarda('fav',fav);if(e.target.checked)foco=p;polling()};
-$('ls').onclick=e=>{const b=e.target.closest('button');if(!b)return;foco=b.closest('.s').dataset.p;if(!$('c'+foco).checked&&sup.filter(x=>$('c'+x).checked).length<12){$('c'+foco).checked=true;fav.push(foco);guarda('fav',fav);polling()}sujo=true;$('grande').scrollIntoView({block:'center'})};
+$('ls').onclick=e=>{const b=e.target.closest('button');if(!b)return;foco=b.closest('.s').dataset.p;if(!$('c'+foco).checked&&sup.filter(x=>$('c'+x).checked).length<12){$('c'+foco).checked=true;fav.push(foco);guarda('fav',fav);polling()}sujo=true;polling();$('grande').scrollIntoView({block:'center'})};
 function sondas(){return sup.filter(p=>P[p][6])}
-function montaSondas(){const s=sondas(),v=$('sonda').value;$('sonda').innerHTML=s.map(p=>`<option value="${p}">${esc(nome(p))}</option>`).join('')||'<option value="">Nenhuma sonda informada</option>';if(s.includes(v))$('sonda').value=v}
-$('sonda').onchange=()=>polling();
+const sonda=()=>{const s=sondas();return s.includes(foco)?foco:s[0]||''};
+function montaSondas(){$('irs').hidden=!sondas().length}
+// a segunda vez passa para a proxima sonda
+$('irs').onclick=()=>{const s=sondas(),i=s.indexOf(foco);foco=s[(i+1)%s.length];sujo=true;polling();$('grande').scrollIntoView({block:'center'})};
 
 // O leitor le uma lista de ate 24 pedidos, em volta. O que esta na tela entra mais vezes;
 // o resto (dash, sensores marcados e sonda) continua sendo lido em segundo plano.
 let giro=0,sobra=false;
-function lista(){const tem=l=>[...new Set(l)].filter(p=>sup.includes(p)),dash=listaDash(),favs=sup.filter(p=>fav.includes(p)).slice(0,12),so=$('sonda').value;
+function lista(){const tem=l=>[...new Set(l)].filter(p=>sup.includes(p)),dash=listaDash(),favs=sup.filter(p=>fav.includes(p)).slice(0,12),so=sonda();
  let rap=[],meio=[],peso=1,vaga=24;
  if(tela=='painel'){rap=tem(['0C','0D']).filter(p=>dash.includes(p));meio=dash.filter(p=>!rap.includes(p))}
+ else if(tela=='sensores'&&so&&foco==so){rap=[so];meio=tem(['0C','05','06','07']);peso=4;vaga=proto<=4?4:2}
  else if(tela=='sensores')rap=favs;
- else if(tela=='lambda'&&so){rap=[so];meio=tem(['0C','05','06','07']);peso=4;vaga=proto<=4?4:2}
  else if(tela=='analise')rap=tem(NUC()).slice(0,14);
+ {const pc=(PST?.sensores()||[]).filter(p=>sup.includes(p));if(pc.length){meio=[...rap,...meio].filter(p=>!pc.includes(p));rap=pc}}
  meio=meio.slice(0,18);const fundo=tem([...dash,...favs,so]).filter(p=>!rap.includes(p)&&!meio.includes(p));
  vaga=Math.max(0,Math.min(vaga,24-(rap.length?Math.max(rap.length,tela=='painel'?6:0):0)-meio.length));sobra=vaga>0&&fundo.length>vaga;if(!sobra)giro=0;
  const o=[...meio,...(sobra?Array.from({length:vaga},(_,i)=>fundo[(giro+i)%fundo.length]):fundo.slice(0,vaga))];if(sobra)giro=(giro+vaga)%fundo.length;
@@ -762,9 +806,9 @@ $('mviv').onclick=()=>{mviv=!mviv;$('mviv').textContent=mviv?'Parar':'Ao vivo';i
 $('csv').onclick=()=>vai('logs');
 LG=criaLogs({$,esc,nf,msg,pergunta,guarda,pega,tela2,hist,cores:()=>C,carro,demo:()=>via==demo,lendo:()=>!!via&&(sup.length>0||mlig),
  info:p=>sinfo(p),valor:(p,v)=>p[0]=='m'?(MK.find(m=>'m'+m[0]==p)?.[3](v)??v):v,
- vaiGravar:()=>mlig?MK.map(m=>'m'+m[0]):[...new Set([...listaDash(),...sup.filter(p=>fav.includes(p)).slice(0,12),$('sonda').value])].filter(p=>sup.includes(p)),redesenha:()=>{sujo=true}});
+ vaiGravar:()=>mlig?MK.map(m=>'m'+m[0]):[...new Set([...listaDash(),...sup.filter(p=>fav.includes(p)).slice(0,12),sonda()])].filter(p=>sup.includes(p)),redesenha:()=>{sujo=true}});
 
-PST=criaPista({$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,cores:()=>({...C,escuro:(C.card.match(/\d+/g)||[255])[0]<128})});
+PST=criaPista({$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,corViva,chama:t=>chama(t),temIa:()=>!!(sample||chave()),ligaIa:()=>{vai('analise');$('cfg').open=true;msg('Ligue o Claude neste aparelho primeiro. Depois volte em Pista.')},polling:()=>polling(),info:p=>sinfo(p),sup:()=>via&&via!=demo&&!mlig?sup:[],cores:()=>({...C,escuro:(C.card.match(/\d+/g)||[255])[0]<128})});
 
 // ---------- desenho ----------
 let C={};function cores(){C={ink:css('--ink'),dim:css('--dim'),line:css('--line'),card:css('--card'),ac:'#ff4f00'}}cores();
@@ -789,18 +833,18 @@ function veredito(a){if(!a)return'Esperando leituras da sonda.';if(a.pouco)retur
  if(a.dep)return a.ma<.1?'Quase 0 V o tempo todo. Pode ser mistura pobre, sonda desligada ou com defeito. Acelere e veja se a tensão sobe.':a.mi>.9?'Presa em tensão alta. Pode ser mistura rica ou defeito da sonda.':a.ma-a.mi<.02?'Parada demais. Acelere e solte: se a tensão não mudar, teste a sonda e a fiação.':a.tr>4?'Esta sonda oscila muito para quem fica depois do catalisador. O catalisador pode estar fraco.':'Estável, como se espera depois do catalisador.';
  if(a.ma<.35)return'Presa em mistura pobre. Pode ser entrada de ar, falta de combustível ou a própria sonda.';if(a.mi>.55)return'Presa em mistura rica. Pode ser excesso de combustível ou a própria sonda.';
  if(a.tx<5)return'Ela oscila, mas a leitura deste carro é lenta demais para medir a velocidade da sonda.';
- if(a.ma-a.mi<.05)return'Parada no meio da escala. Pode estar fria, desligada ou com defeito.';if(R===undefined||R<1800)return a.tr<2?'Mudou pouco em 10 segundos. Repita a 2.500 rpm para avaliar.':'Está oscilando. Para avaliar a velocidade, repita a 2.500 rpm.';
-  if(a.tr<6)return'Oscila devagar para esta rotação. A sonda pode estar cansada.';return a.ma>.6&&a.mi<.3?'Oscila bem entre pobre e rica. Sonda respondendo.':'Oscila com pouca amplitude. Repita com o motor bem quente a 2.500 rpm.'}
+ if(a.ma-a.mi<.05)return'Parada no meio da escala. Pode estar fria, desligada ou com defeito.';if(R===undefined||R<1800)return a.tr<2?'Mudou pouco em 10 segundos. Repita a 2.5 rpm para avaliar.':'Está oscilando. Para avaliar a velocidade, repita a 2.5 rpm.';
+  if(a.tr<6)return'Oscila devagar para esta rotação. A sonda pode estar cansada.';return a.ma>.6&&a.mi<.3?'Oscila bem entre pobre e rica. Sonda respondendo.':'Oscila com pouca amplitude. Repita com o motor bem quente a 2.5 rpm.'}
+function telaSonda(p){grafico($('grande'),p,10000,P[p][6]=='e'?[[0,.45,'Pobre'],[.45,1.1,'Rica']]:[[.7,1,'Rica'],[1,1.4,'Pobre']]);const a=analisa(p),u=P[p][1],k=a&&!a.pouco;
+ $('lst').innerHTML=[['Agora',dados[p]?nf(dados[p].v,2)+' '+u:'–'],['Mín. e máx.',k?nf(a.mi,2)+' a '+nf(a.ma,2):'–'],['Trocas, 10 s',k?nf(a.tr,0):'–'],['Leituras/s',k?nf(a.tx,0):'–'],['Ajuste curto',dados['06']?nf(dados['06'].v,1)+' %':'–'],['Ajuste longo',dados['07']?nf(dados['07'].v,1)+' %':'–']].map(x=>`<div><p>${x[0]}</p><strong class="num">${x[1]}</strong></div>`).join('');const t=veredito(a);if($('ver').textContent!=t)$('ver').textContent=t}
 let tq=performance.now(),ls=0;
 function quadro(n){requestAnimationFrame(quadro);juntaGraf(n);if(tela=='painel')quadroDash(n);if(n-tq>1000){$('taxa').textContent=cont?nf(cont/(n-tq)*1000,0)+' leituras por segundo':'';cont=0;tq=n}if(!sujo||n-ls<60)return;ls=n;sujo=false;
- if(tela=='sensores'){if(!sup.includes(foco))foco=sup[0]||'0C';if(P[foco]){grafico($('grande'),foco,30000);$('gnome').textContent=nome(foco)}
+ if(tela=='sensores'){if(!sup.includes(foco))foco=sup[0]||'0C';if(P[foco]){const e=P[foco][6];$('lbd').hidden=!e;if(e)telaSonda(foco);else grafico($('grande'),foco,30000);$('gnome').textContent=nome(foco)+(e?', últimos 10 segundos':'')}
   for(const p of sup){const d=dados[p],on=fav.includes(p);const e=$('v'+p);if(!e)continue;e.closest('.s').classList.toggle('off',!on);if(!d)continue;e.textContent=nf(d.v,P[p][5])+' '+P[p][1];$('m'+p).textContent=`mín. ${nf(d.min,P[p][5])}, máx. ${nf(d.max,P[p][5])}`;const c=$('g'+p);if(on&&c.clientWidth){const[g,W,H]=tela2(c),h=hist[p],u=h.at(-1)[0],q=h.filter(x=>x[0]>u-20000).map(x=>x[1]),mi=Math.min(...q),ma=Math.max(...q),k=Math.max(ma-mi,(P[p][3]-P[p][2])*.03);curva(g,h,u,20000,1,W-1,v=>H-4-(v-mi)/k*(H-8),C.ink,1.5)}}}
- if(tela=='lambda'){const p=$('sonda').value;if(p&&P[p]){grafico($('scope'),p,10000,P[p][6]=='e'?[[0,.45,'Pobre'],[.45,1.1,'Rica']]:[[.7,1,'Rica'],[1,1.4,'Pobre']]);const a=analisa(p),u=P[p][1],k=a&&!a.pouco;
-   $('lst').innerHTML=[['Agora',dados[p]?nf(dados[p].v,2)+' '+u:'–'],['Mínimo e máximo',k?nf(a.mi,2)+' a '+nf(a.ma,2):'–'],['Trocas em 10 s',k?nf(a.tr,0):'–'],['Leituras por segundo',k?nf(a.tx,0):'–'],['Ajuste curto',dados['06']?nf(dados['06'].v,1)+' %':'–'],['Ajuste longo',dados['07']?nf(dados['07'].v,1)+' %':'–']].map(x=>`<div><p>${x[0]}</p><strong class="num">${x[1]}</strong></div>`).join('');const t=veredito(a);if($('ver').textContent!=t)$('ver').textContent=t}else{tela2($('scope'));$('lst').innerHTML='';$('ver').textContent=sup.length?'Este carro não informa a sonda pelo OBD2 padrão.':'Conecte para ver a sonda.'}}
  if(tela=='mitsu')for(const m of MK){const d=dados['m'+m[0]];if(d)$('mm'+m[0]).textContent=nf(m[3](d.v),m[4])}}
 addEventListener('resize',()=>{sujo=true;giraTela()});
 if(location.hash=='#teste')window.teste={LG,PT:PST,D,get pos(){return pos},get gps(){return gpsId},lista,get gh(){return gh},listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
-mostraHist();mostraFalhas();montaDash();vai('painel');requestAnimationFrame(quadro);conecta(demo);
+soMitsu();mostraHist();mostraFalhas();montaDash();vai('inicio');requestAnimationFrame(quadro);conecta(demo);
 }
 if(location.hostname.endsWith('github.io'))navigator.serviceWorker?.register('sw.js').catch(()=>{});
 </script>
