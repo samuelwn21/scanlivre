@@ -150,7 +150,8 @@ O Claude só lê: estado, sensores, falhas e gravações. Não existe pedido de 
 | Contagem sem GPS | não | sim |
 | Som do motor | não | sim, com som gerado |
 | Gravação com a tela apagada | não | sim, com o serviço do Android imitado |
-| Leitores ELM327 | não | sim |
+| Leitores ELM327 comuns | sim, em ASX 2011 e Fox 2015: sensores comuns | sim |
+| Sensores do carro com outro aplicativo na frente (Bluetooth comum) | não | sim |
 | Cabo USB | não | sim |
 | Ranking | não se aplica | sim |
 | Aplicativo de Windows e ligação com o Claude | não | sim, em demonstração |

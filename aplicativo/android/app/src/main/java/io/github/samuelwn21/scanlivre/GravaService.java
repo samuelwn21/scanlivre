@@ -147,6 +147,7 @@ public class GravaService extends Service implements SensorEventListener, Locati
         acordado.acquire(5 * 60 * 60 * 1000L);
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         Sensor a = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER), w = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
+        if (!i.getBooleanExtra("mov", true)) a = w = null; // log so do carro: nao precisa do movimento
         if (w != null) sm.registerListener(this, w, 20000, mao);
         if (a != null) sm.registerListener(this, a, 20000, mao);
         if (g) {

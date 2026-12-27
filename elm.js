@@ -1,7 +1,7 @@
 // ScanLivre: leitores OBD2 comuns, com chip ELM327 ou copia dele.
 // Recebe os mesmos pedidos da placa ScanLivre (@C, @L, @F...) e devolve as mesmas respostas. O resto do aplicativo nem percebe.
 // As travas sao as mesmas da placa: so leitura, e apagar falha so com o motor parado. Nao faz o modo Mitsubishi antigo.
-function criaElm(manda,sai,anota=()=>{}){
+function criaElm(manda,sai,anota=()=>{},nat=null){
  let buf='',esp=null,fila=Promise.resolve(),ordem=Promise.resolve(),vez=0,pr='',sup=new Set(),fim=false,um=true,cab=false;
  const hex=n=>n.toString(16).toUpperCase().padStart(2,'0'),dorme=ms=>new Promise(r=>setTimeout(r,ms));
  // um comando por vez: o ELM avisa que terminou com o sinal >
@@ -29,7 +29,14 @@ function criaElm(manda,sai,anota=()=>{}){
   try{await cmd(arg=='8'?'ATSP2':'ATSP0');const r=await obd('0100',arg=='8'?8000:25000);if(!r.m.some(a=>a[0]==0x41&&a[1]==0)){sai('@E nenhum protocolo OBD2 respondeu');return}
    pr=(await cmd('ATDPN')).replace(/[^0-9A-C]/gi,'').slice(-1).toUpperCase()||'0';let ms=r.m;for(let b=0;b<=0x40;b+=32){if(b){if(!sup.has(hex(b)))break;ms=(await obd('01'+hex(b),5000)).m}for(const a of ms)if(a[0]==0x41&&a[1]==b)for(let i=0;i<32;i++)if((a[2+(i>>3)]||0)>>(7-i%8)&1)sup.add(hex(b+i+1))}
    sai(`@C ${PRO[pr]||0} ${[...sup].filter(p=>parseInt(p,16)<=0x60).sort().join(',')}`)}catch(e){sai('@E nenhum protocolo OBD2 respondeu')}}
- async function vivo(L){const eu=++vez,mudo={},volta={};let seg=0,leu=false;await padrao();while(eu==vez&&!fim){let n=0,fez=0;for(const p of L){if(eu!=vez)return;if(!sup.has(p))continue;n++;if(mudo[p]>=5&&performance.now()<volta[p])continue;/* sensor mudo descansa e tenta de novo, em vez de sumir ate o fim */fez++;let a=null;try{const r=await obd('01'+p+(um?'1':''),1500);if(um&&/\?/.test(r.t)){um=false;continue}a=r.m.find(a=>a[0]==0x41&&a[1]==parseInt(p,16)&&a.length>2)}catch(e){if(fim)return}if(eu!=vez)return;
+ // leitura continua pelo proprio Android, quando existe: nao depende de a pagina estar acordada
+ let acorda=null;
+ async function vivoNat(L,eu){const T=L.filter(p=>sup.has(p));if(!T.length){sai('@E sensores sem resposta');return}
+  if(um)try{if(/\?/.test((await obd('01'+T[0]+'1',1500)).t))um=false}catch(e){}
+  let seg=0,leu=false,acabou='';const p=fila.then(async()=>{if(eu!=vez||fim)return;const pronto=new Promise(r=>acorda=r);
+   try{await nat.comeca(T.map(p=>'01'+p+(um?'1':'')),l=>{for(const[t,c,x]of l){const n=parseInt(c.slice(2,4),16),a=msgs(x).find(a=>a[0]==0x41&&a[1]==n&&a.length>2);if(a){seg=0;leu=true;sai(`@V ${Math.round(t)} ${hex(n)} ${a.slice(2,8).map(hex).join('')}`)}else seg++}if(seg>12){acabou=leu?'perdeu a conexao':'sensores sem resposta';acorda?.()}});if(eu==vez&&!fim)await pronto}
+   catch(e){acabou='perdeu a conexao'}finally{acorda=null;await nat.para().catch(()=>{})}});fila=p.catch(()=>{});await p.catch(()=>{});if(acabou&&eu==vez&&!fim)sai('@E '+acabou)}
+ async function vivo(L){const eu=++vez,mudo={},volta={};let seg=0,leu=false;await padrao();if(nat){if(eu==vez)await vivoNat(L,eu);return}while(eu==vez&&!fim){let n=0,fez=0;for(const p of L){if(eu!=vez)return;if(!sup.has(p))continue;n++;if(mudo[p]>=5&&performance.now()<volta[p])continue;/* sensor mudo descansa e tenta de novo, em vez de sumir ate o fim */fez++;let a=null;try{const r=await obd('01'+p+(um?'1':''),1500);if(um&&/\?/.test(r.t)){um=false;continue}a=r.m.find(a=>a[0]==0x41&&a[1]==parseInt(p,16)&&a.length>2)}catch(e){if(fim)return}if(eu!=vez)return;
     if(a){seg=0;mudo[p]=0;leu=true;sai(`@V ${Math.round(performance.now())} ${p} ${a.slice(2,8).map(hex).join('')}`)}else{mudo[p]=(mudo[p]||0)+1;volta[p]=performance.now()+8000;if(++seg>12){sai('@E perdeu a conexao');return}}}
    if(!n){sai('@E sensores sem resposta');return}if(!fez){if(++seg>12){sai('@E '+(leu?'perdeu a conexao':'sensores sem resposta'));return}await dorme(500)}}}
  async function falhas(){await padrao();if(sup.has('01'))try{for(const a of(await obd('0101')).m)if(a[0]==0x41&&a[1]==1&&a.length>=6)sai('@P '+a.slice(2,6).map(hex).join(''))}catch(e){}
@@ -53,7 +60,7 @@ function criaElm(manda,sai,anota=()=>{}){
  async function faz(t){const c=t[1],a=t.slice(2).trim();if(t[0]!='@'){sai('Este leitor comum não faz o modo Mitsubishi. Use a placa ScanLivre.');sai('@E este leitor nao faz o modo Mitsubishi');return}
   if(!'CQS'.includes(c)&&!sup.size){sai('@E conecte primeiro');return}
   if(c=='C')await conecta(a);else if(c=='L')vivo(a.split(',').map(x=>x.trim().toUpperCase()));else if(c=='F')await falhas();else if(c=='A')await apaga(a);else if(c=='I')await chassi();else if(c=='X')await extra(a);else if(c=='S')sai('@S');else if(c=='Q'){try{await cmd('ATPC',1500)}catch(e){}sai('@Q')}else sai('@E este leitor nao faz o modo Mitsubishi')}
- return{chegou,envia(t){t=t.trim();if(!t)return;vez++;ordem=ordem.then(()=>faz(t)).catch(()=>{})},fecha(){fim=true;vez++;esp=null}}}
+ return{chegou,envia(t){t=t.trim();if(!t)return;vez++;acorda?.();ordem=ordem.then(()=>faz(t)).catch(()=>{})},fecha(){fim=true;vez++;acorda?.();esp=null}}}
 // escolhe os canais de um leitor de baixa energia: cada marca usa um servico
 const ELM_SERVICOS=['0000fff0-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455'];
 async function canaisElm(srv){let bons=[];for(const s of await srv.getPrimaryServices()){let cs;try{cs=await s.getCharacteristics()}catch(e){continue}const n=cs.filter(c=>c.properties.notify||c.properties.indicate),w=cs.filter(c=>c.properties.write||c.properties.writeWithoutResponse);if(n.length&&w.length)bons.push({p:ELM_SERVICOS.indexOf(s.uuid),n:n[0],w:w.find(c=>c!=n[0])||w[0]})}bons=bons.filter(b=>b.p>=0).sort((a,b)=>a.p-b.p).concat(bons.filter(b=>b.p<0));if(!bons.length)throw Error('Este aparelho não parece um leitor OBD2.');return bons[0]}

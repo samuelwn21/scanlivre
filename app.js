@@ -264,7 +264,7 @@ function esquece(){quer=null;tent=0;clearTimeout(tTent)}
 function religa(auto){const eu=via;return tarefa(async()=>{try{await acha();tent=0;PST?.nota('carro respondeu de novo')}catch(e){if(via!=eu)return;sup=[];const vai=depois(()=>{if(via==eu)ocupado?depois(()=>religa(true)):religa(true)});estado('<b>Leitor conectado</b>, mas o carro não respondeu.'+(vai?' Tentando de novo.':''));$('denovo').hidden=false;PST?.nota('carro nao respondeu');if(auto!==true)throw e}})}
 async function reabre(){const q=quer;if(!q||via&&via!=demo)return;if(ocupado){depois(reabre);return}ocupado=true;botoes();try{estado('A conexão caiu. Ligando de novo no leitor.');await q.volta();if(quer!=q){q.fecha();throw Error('desistiu')}via=q;resto='';$('ligar').textContent='Desconectar';PST?.nota('bluetooth voltou')}catch(e){ocupado=false;botoes();if(quer==q&&!via)estado('A conexão com o leitor caiu.'+(depois(reabre)?' Tentando de novo.':' Toque em Conectar.'));return}
  ocupado=false;botoes();await religa(true)}
-function ponto(p,t,v){const h=hist[p]??=[];if(h.length&&t<h.at(-1)[0]-1000)h.length=0;h.push([t,v]);while(h.length>2&&t-h[0][0]>60000)h.shift();const d=dados[p]??={min:v,max:v};const qa=d.q;d.v=v;d.q=performance.now();if(p=='0D')viaja(v,d.q-qa);d.min=Math.min(d.min,v);d.max=Math.max(d.max,v);cont++;LG?.ponto(t,p,v);if(via&&via!=demo)PST?.carro(p,v);sujo=true}
+function ponto(p,t,v){const h=hist[p]??=[];if(h.length&&t<h.at(-1)[0]-1000)h.length=0;h.push([t,v]);while(h.length>2&&t-h[0][0]>60000)h.shift();const d=dados[p]??={min:v,max:v};const qa=d.q;d.v=v;d.q=performance.now();if(p=='0D')viaja(v,d.q-qa);d.min=Math.min(d.min,v);d.max=Math.max(d.max,v);cont++;LG?.ponto(t,p,v);if(via&&via!=demo)PST?.carro(p,v,via==spp||via==elm?t:undefined);sujo=true}
 
 const ble={async abre(){this.dev=await navigator.bluetooth.requestDevice({filters:[{services:[SV]},{name:'ScanLivre'}],optionalServices:[SV]});await this.volta()},
  async volta(){const dev=this.dev;
@@ -284,7 +284,7 @@ const elm={async abre(){const dev=await navigator.bluetooth.requestDevice({filte
   if(!this.ouvidos.has(dev)){this.ouvidos.add(dev);dev.addEventListener('gattserverdisconnected',()=>{if(via==elm&&this.dev==dev)caiu()})}
   try{await prazo((async()=>{const c=await canaisElm(await dev.gatt.connect()),dec=new TextDecoder(),w=c.w.properties.write?'writeValueWithResponse':'writeValueWithoutResponse';this.e=criaElm(t=>c.w[w](new TextEncoder().encode(t)),l=>chega(l+'\n'),anotaElm);const e=this.e;c.n.addEventListener('characteristicvaluechanged',v=>e.chegou(dec.decode(v.target.value,{stream:true})));await c.n.startNotifications()})(),20000,MUDO)}catch(e){dev.gatt.disconnect();throw e}},
  async envia(t){this.e.envia(t)},fecha(){this.e?.fecha();this.dev?.gatt.disconnect()}};
-const spp={fim:null,volta(){return this.abre()},async abre(){this.fecha();const S=window.ScanSerial;await prazo(S.abre(this.alvo,t=>this.e?.chegou(t),()=>{if(via==spp)caiu()}),25000,MUDO);this.e=criaElm(t=>S.envia(t),l=>chega(l+'\n'),anotaElm)},async envia(t){this.e.envia(t)},fecha(){this.e?.fecha();this.e=null;window.ScanSerial?.fecha()}};
+const spp={fim:null,volta(){return this.abre()},async abre(){this.fecha();const S=window.ScanSerial;await prazo(S.abre(this.alvo,t=>this.e?.chegou(t),()=>{if(via==spp)caiu()}),25000,MUDO);this.e=criaElm(t=>S.envia(t),l=>chega(l+'\n'),anotaElm,S.ciclo)},async envia(t){this.e.envia(t)},fecha(){this.e?.fecha();this.e=null;window.ScanSerial?.fecha()}};
 // placa ScanLivre pelo cabo USB (Web Serial): Chrome no computador e o aplicativo de computador
 const usb={async abre(){const p=await navigator.serial.requestPort();this.fecha();await p.open({baudRate:115200,bufferSize:8192});this.p=p;try{await p.setSignals({dataTerminalReady:false,requestToSend:false})}catch(e){}
   this.w=p.writable.getWriter();const r=this.r=p.readable.getReader(),dec=new TextDecoder();(async()=>{try{for(;;){const{value,done}=await r.read();if(done)break;chega(dec.decode(value,{stream:true}))}}catch(e){}try{r.releaseLock()}catch(e){}if(this.p==p){if(via==usb)caiu();else this.fecha()}})();
@@ -713,6 +713,10 @@ LG=criaLogs({$,esc,nf,msg,pergunta,guarda,pega,tela2,hist,cores:()=>C,carro,demo
 
 RK=criaRanking({$,esc,nf,msg,pergunta,guarda,pega});
 PST=criaPista({ranking:r=>RK.adiciona(r),$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,corViva,chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),ligaIa:()=>{vai('analise');$('cfg').open=true;msg('Ligue o Claude neste aparelho primeiro. Depois volte em Pista.')},polling:()=>polling(),info:p=>sinfo(p),sup:()=>via&&via!=demo&&!mlig?sup:[],kart:()=>ehKart(),cores:()=>({...C,escuro:(C.card.match(/\d+/g)||[255])[0]<128})});
+// no Android, o log do carro tambem continua com outro aplicativo na frente. Um servico so: a Pista tem preferencia
+let fLog=false,fNao=false;setInterval(async()=>{const F=window.ScanFundo;if(!F)return;const g=!!LG?.gravando()&&!!via&&via!=demo;if(!g)fNao=false;const quer=g&&!PST?.gravando()&&!fNao;
+ if(quer&&!fLog){fLog=true;try{await F.comeca({gps:false,som:false,mov:false},{gps(){},mov(){},som(){},audio(){},lote(){},parar(){LG.para('Você parou pela barra. ')}})}catch(e){fLog=false;fNao=true}}
+ else if(!quer&&fLog){fLog=false;if(!PST?.gravando())F.para()}},1500);
 
 // ---------- desenho ----------
 let C={};function cores(){C={ink:css('--ink'),dim:css('--dim'),line:css('--line'),card:css('--card'),ac:'#ff4f00'}}cores();

@@ -43,7 +43,7 @@
             android:foregroundServiceType="location|microphone|specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Conta voltas de kart em pista coberta, sem GPS, pelo acelerometro e giroscopio, enquanto a pessoa mandou gravar" />
+                android:value="Conta voltas de kart em pista coberta, sem GPS, pelo acelerometro e giroscopio, e grava os sensores do carro por Bluetooth, enquanto a pessoa mandou gravar" />
         </service>
     </application>
 

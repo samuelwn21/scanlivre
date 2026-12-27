@@ -81,7 +81,7 @@ public class Fundo extends Plugin {
         r.put("gps", gps);
         r.put("som", som);
         r.put("gpsLigado", lm != null && lm.isProviderEnabled(LocationManager.GPS_PROVIDER));
-        Intent i = new Intent(c, GravaService.class).putExtra("gps", gps).putExtra("som", som).putExtra("audio", som && call.getBoolean("audio", false));
+        Intent i = new Intent(c, GravaService.class).putExtra("gps", gps).putExtra("som", som).putExtra("mov", call.getBoolean("mov", true)).putExtra("audio", som && call.getBoolean("audio", false));
         GravaService.limpa();
         try {
             c.startForegroundService(i);

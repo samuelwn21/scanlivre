@@ -28,13 +28,19 @@ async function requestDevice(op){try{await(pronto??=BleClient.initialize({androi
 
 // ---------- Bluetooth comum, dos leitores ELM327 mais baratos (SerialBt.java) ----------
 const Bt=registerPlugin('SerialBt');let ouve=[];
-const serial={async lista(){return(await Bt.lista()).aparelhos},async abre(endereco,dados,caiu){for(const o of ouve)await o.remove();ouve=[await Bt.addListener('dados',e=>dados(e.t)),await Bt.addListener('caiu',()=>caiu())];await Bt.abre({endereco})},async envia(t){await Bt.envia({t})},fecha(){Bt.fecha().catch(()=>{})}};
+const serial={async lista(){return(await Bt.lista()).aparelhos},async abre(endereco,dados,caiu){for(const o of ouve)await o.remove();ouve=[await Bt.addListener('dados',e=>dados(e.t)),await Bt.addListener('caiu',()=>caiu())];await Bt.abre({endereco})},async envia(t){await Bt.envia({t})},fecha(){cv++;Bt.fecha().catch(()=>{})},
+ // leitura continua feita pelo Android (Ciclo.java): segue com o Waze na frente ou a tela apagada. A pagina busca os lotes quando acorda
+ ciclo:{async comeca(lista,cb){const eu=++cv;let recebi=0,indo=null,dif=null;for(const o of cOuve)await o.remove();
+   const busca=()=>indo??=(async()=>{try{for(let v=0;v<50;v++){const a=performance.now(),l=await Bt.pegaCiclo({recebi}),b=performance.now();if(eu!=cv)return;if(dif==null||b-a<60)dif=(a+b)/2-l.agora;if(!l.tem)break;cb(l.texto.split('\n').filter(Boolean).map(x=>{const[t,c,...r]=x.split(';');return[+t+dif,c,r.join(';').replace(/\|/g,'\r')]}));recebi=l.n}}catch(e){}})().finally(()=>indo=null);
+   cOuve=[await Bt.addListener('ciclo',()=>busca())];serial.ciclo.busca=busca;if(eu!=cv)return;await Bt.cicla({lista:lista.join(',')})},
+  async para(){const eu=cv,q=serial.ciclo.busca;await Bt.paraCiclo();if(eu!=cv)return;await q?.();await q?.();cv++;serial.ciclo.busca=null}}};let cv=0,cOuve=[];
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)serial.ciclo.busca?.()});
 
 // ---------- gravar com a tela apagada (GravaService.java) ----------
 // O servico junta os dados e avisa; aqui busca os lotes. O relogio dele e acertado com o da pagina, que nao conta igual quando o celular dorme.
 const Fu=registerPlugin('Fundo');let fo=[],vez=0;
 const deB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),wav=n=>{const b=new DataView(new ArrayBuffer(44)),t=(p,s)=>[...s].forEach((c,i)=>b.setUint8(p+i,c.charCodeAt(0)));t(0,'RIFF');b.setUint32(4,36+n,true);t(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);t(36,'data');b.setUint32(40,n,true);return b.buffer};
-const fundo={async comeca(op,cb){const eu=++vez;await fundo.larga();let recebi=0,indo=false,dif=null,wa=false;const acerta=async()=>{const a=performance.now(),{agora}=await Fu.hora(),b=performance.now();if(b-a<60){const d=(a+b)/2-agora;dif=dif==null||Math.abs(d-dif)>150?d:dif+(d-dif)*.05}};
+const fundo={async comeca(op,cb){const eu=++vez;if(fo.length)await Fu.para().catch(()=>{});await fundo.larga();let recebi=0,indo=false,dif=null,wa=false;const acerta=async()=>{const a=performance.now(),{agora}=await Fu.hora(),b=performance.now();if(b-a<60){const d=(a+b)/2-agora;dif=dif==null||Math.abs(d-dif)>150?d:dif+(d-dif)*.05}};
   const busca=async()=>{if(indo||eu!=vez)return;indo=true;try{for(let v=0;v<200;v++){const l=await Fu.pega({recebi});if(!l.tem||eu!=vez)break;if(dif==null)dif=performance.now()-(l.somT||0);
      for(const x of l.gps.split(';')){if(!x)continue;const q=x.split(',');cb.gps({ts:+q[0],a:+q[1]+dif,la:+q[2],lo:+q[3],v:q[4]===''?null:+q[4],h:q[5]===''?null:+q[5],ac:+q[6]})}
      for(const x of l.mov.split(';')){if(!x)continue;const q=x.split(',').map(Number);cb.mov(q[0]+dif,[q[1],q[2],q[3]],q.length>4?[q[4],q[5],q[6]]:null)}

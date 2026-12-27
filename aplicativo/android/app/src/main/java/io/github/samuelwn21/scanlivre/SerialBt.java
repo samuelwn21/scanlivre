@@ -8,6 +8,7 @@ import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothSocket;
 import android.content.Context;
 import android.os.Build;
+import android.os.SystemClock;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -33,6 +34,8 @@ public class SerialBt extends Plugin {
     private final ExecutorService escrita = Executors.newSingleThreadExecutor();
     private volatile BluetoothSocket ligado;
     private volatile BluetoothSocket abrindo;
+    private volatile Ciclo ciclo;
+    private volatile Ciclo ultimo;
 
     private boolean falta() {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && getPermissionState("bt") != PermissionState.GRANTED;
@@ -112,8 +115,14 @@ public class SerialBt extends Plugin {
             InputStream e = s.getInputStream();
             int n;
             while ((n = e.read(b)) >= 0) {
+                String t = new String(b, 0, n, StandardCharsets.ISO_8859_1);
+                Ciclo c = ciclo;
+                if (c != null) {
+                    c.recebe(t);
+                    continue;
+                }
                 JSObject o = new JSObject();
-                o.put("t", new String(b, 0, n, StandardCharsets.ISO_8859_1));
+                o.put("t", t);
                 notifyListeners("dados", o);
             }
         } catch (IOException e) {
@@ -121,6 +130,9 @@ public class SerialBt extends Plugin {
         }
         fecha(s);
         if (ligado == s) {
+            Ciclo c = ciclo;
+            if (c != null) c.encerra();
+            ciclo = null;
             ligado = null;
             notifyListeners("caiu", new JSObject());
         }
@@ -144,6 +156,75 @@ public class SerialBt extends Plugin {
         });
     }
 
+    /** Le os sensores da lista sem parar, mesmo com a pagina dormindo. So aceita pedidos de leitura do modo 01. */
+    @PluginMethod
+    public void cicla(PluginCall call) {
+        BluetoothSocket s = ligado;
+        String l = call.getString("lista", "");
+        String[] q = l.split(",");
+        boolean ok = s != null && ciclo == null && q.length <= 64;
+        for (String c : q) ok &= Ciclo.serve(c);
+        if (!ok) {
+            call.reject("Não consegui começar a leitura.");
+            return;
+        }
+        Ciclo c = new Ciclo(
+            new Ciclo.Porta() {
+                @Override
+                public void envia(String t) throws IOException {
+                    s.getOutputStream().write(t.getBytes(StandardCharsets.ISO_8859_1));
+                }
+
+                @Override
+                public double agora() {
+                    return SystemClock.elapsedRealtimeNanos() / 1e6;
+                }
+
+                @Override
+                public void temDados() {
+                    notifyListeners("ciclo", new JSObject());
+                }
+            },
+            q
+        );
+        ultimo = c;
+        ciclo = c;
+        c.start();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void pegaCiclo(PluginCall call) {
+        JSObject r = new JSObject();
+        Ciclo c = ultimo;
+        Ciclo.Lote l = c == null ? new Ciclo.Lote() : c.pega(call.getInt("recebi", 0));
+        r.put("n", l.n);
+        r.put("tem", l.tem);
+        r.put("texto", l.texto);
+        r.put("agora", SystemClock.elapsedRealtimeNanos() / 1e6);
+        call.resolve(r);
+    }
+
+    /** Para e so responde depois que o leitor terminou o pedido que estava no meio. */
+    @PluginMethod
+    public void paraCiclo(PluginCall call) {
+        Ciclo c = ciclo;
+        if (c == null) {
+            call.resolve();
+            return;
+        }
+        c.encerra();
+        new Thread(() -> {
+            try {
+                c.join(4000);
+            } catch (InterruptedException e) {
+                // segue
+            }
+            if (ciclo == c) ciclo = null;
+            call.resolve();
+        }).start();
+    }
+
     @PluginMethod
     public void fecha(PluginCall call) {
         fechaTudo();
@@ -151,6 +232,9 @@ public class SerialBt extends Plugin {
     }
 
     private void fechaTudo() {
+        Ciclo c = ciclo;
+        if (c != null) c.encerra();
+        ciclo = null;
         BluetoothSocket s = ligado, a = abrindo;
         ligado = null;
         abrindo = null;
