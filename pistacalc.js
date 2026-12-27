@@ -54,7 +54,7 @@ const vira=(p,ang)=>{const c=Math.cos(ang),s=Math.sin(ang);return[(p.r*c+p.f*s)/
 // serie final em g: r positivo na curva para a direita, f positivo acelerando. No relogio do GPS
 function serieG(g,m){const ep=aprende(g,m),rel=relogio(g);let o=[],bom=0;const at=Object.values(ep)[0]?.at||0;for(const p of m){const e=ep[p.e];if(!e)continue;const[r,f]=vira(p,e.ang);o.push({t:p.t-rel+at,r,f});bom++}
  const fonte=m.length&&bom>m.length*.6?'celular':'gps';if(fonte=='gps')o=gGps(g).map(p=>({t:p.t,r:p.r/G,f:p.f/G}));else o=media(o,3);return{o,fonte}}
-function media(o,k){return o.map((p,i)=>{let r=0,f=0,n=0;for(let j=Math.max(0,i-k);j<=Math.min(o.length-1,i+k);j++)if(Math.abs(o[j].t-p.t)<400){r+=o[j].r;f+=o[j].f;n++}return{t:p.t,r:r/n,f:f/n}})}
+function media(o,k){return o.map((p,i)=>{let r=0,f=0,w=0,n=0;for(let j=Math.max(0,i-k);j<=Math.min(o.length-1,i+k);j++)if(Math.abs(o[j].t-p.t)<500){r+=o[j].r;f+=o[j].f;w+=o[j].w||0;n++}return{t:p.t,r:r/n,f:f/n,w:w/n}})}
 function gEm(o,t){const i=antes(o,t),a=o[i],b=o[i+1];if(!a||!b)return a||b||{r:0,f:0};if(b.t-a.t>FURO)return{r:0,f:0};const u=(t-a.t)/(b.t-a.t);return{r:a.r+(b.r-a.r)*u,f:a.f+(b.f-a.f)*u}}
 function maximos(o,a=-1/0,b=1/0){const m={ac:0,fr:0,di:0,es:0};for(const p of o){if(p.t<a||p.t>b)continue;m.ac=Math.max(m.ac,p.f);m.fr=Math.max(m.fr,-p.f);m.di=Math.max(m.di,p.r);m.es=Math.max(m.es,-p.r)}return m}
 
@@ -62,11 +62,13 @@ function maximos(o,a=-1/0,b=1/0){const m={ac:0,fr:0,di:0,es:0};for(const p of o)
 function freada(D,C,o){const lim=-.12;let k=C.i;while(k>C.ini&&gEm(o,D(k).t).f>lim)k--;if(k<=C.ini)return null;while(k>C.ini&&gEm(o,D(k).t).f<=lim)k--;return D(k).d}
 
 // ---------- analise de uma sessao de voltas ----------
-function analisaVoltas(g,L,o,fonte){const V=voltas(g,L),l=V.l,b=melhor(l);if(!b)return{l,b:null,C:[],S:[]};const R=denso(g,b.a,b.b),C=curvas(R);
- for(const x of l){x.D=x==b?R:denso(g,x.a,x.b);x.al=x==b?R.map(p=>({t:p.t-R[0].t,v:p.v,d:p.d})):x.ok&&!x.lenta?alinha(R,x.D):null;x.vm=x.D.reduce((s,p)=>Math.max(s,p.v),0);
+function analisaVoltas(g,L,o,fonte,V0){const V=V0||voltas(g,L),l=V.l,b=melhor(l);if(!b)return{l,b:null,C:[],S:[]};
+ // sem GPS as voltas ja vem alinhadas ponto a ponto com a pista aprendida
+ const lado=x=>V0.pista.map((q,i)=>({t:x.a+x.mapa[i],x:q.x,y:q.y,v:V0.v(x.a+x.mapa[i]),d:q.d})),R=V0?lado(b):denso(g,b.a,b.b),C=curvas(R);
+ for(const x of l){x.D=x==b?R:V0?lado(x):denso(g,x.a,x.b);x.al=x==b||V0&&x.ok&&!x.lenta?x.D.map(p=>({t:p.t-x.a,v:p.v,d:p.d})):x.ok&&!x.lenta&&!V0?alinha(R,x.D):null;x.vm=x.D.reduce((s,p)=>Math.max(s,p.v),0);
   if(x.al)x.tr=C.map(c=>{let v=1e9;for(let i=c.ini;i<=c.fim;i++)v=Math.min(v,x.al[i].v);return{ms:x.al[c.fim].t-x.al[c.ini].t,v,fr:freada(i=>({t:x.al[i].t+x.a,d:R[i].d}),c,o)}})}
  // volta ideal: a soma dos melhores trechos
- const ideal=C.length?C.reduce((s,c,k)=>s+Math.min(...l.filter(x=>x.tr).map(x=>x.tr[k].ms)),0):null;const A={l,b,R,C,ideal,fonte};A.S=setores(A);return A}
+ const ideal=C.length?C.reduce((s,c,k)=>s+Math.min(...l.filter(x=>x.tr).map(x=>x.tr[k].ms)),0):null;const A={l,b,R,C,ideal,fonte};A.S=setores(A);if(A.S.length)A.ideal=A.S.reduce((s,q)=>s+q.b,0);return A}
 // tres setores automaticos: a divisa cai no ponto mais rapido entre duas curvas, perto de cada terco da volta. Com menos de 3 curvas, cada curva e um setor
 function setores(A){const{C,R,l}=A,n=Math.min(3,C.length);if(n<2)return[];const dv=C.slice(0,-1).map(c=>c.fim),fins=[];for(let k=1;k<n;k++){const alvo=R.at(-1).d*k/n,liv=dv.filter((i,j)=>i>(fins.at(-1)??0)&&dv.length-j>=n-k);fins.push(liv.reduce((a,b)=>Math.abs(R[b].d-alvo)<Math.abs(R[a].d-alvo)?b:a))}fins.push(R.length-1);
  const S=fins.map((f,k)=>({n:k+1,ini:k?fins[k-1]:0,fim:f}));for(const x of l)if(x.al)x.st=S.map(q=>x.al[q.fim].t-x.al[q.ini].t);for(const[k,q]of S.entries())q.b=Math.min(...l.filter(x=>x.st).map(x=>x.st[k]));return S}
@@ -76,6 +78,57 @@ function largada(g,t0,ms){if(t0==null)return null;let p=null;for(let i=Math.max(
 function frases(A,x){if(!x.tr)return[];return A.C.map((c,k)=>{let y=A.b;if(x==y)y=A.l.filter(z=>z.tr&&z!=x).reduce((a,b)=>!a||b.tr[k].ms<a.tr[k].ms?b:a,null);if(!y)return null;const p=x.tr[k],q=y.tr[k],dv=(p.v-q.v)*3.6,min=A.fonte=='celular'?5:20,df=p.fr!=null&&q.fr!=null?p.fr-q.fr:0;
   return{c,ms:p.ms-q.ms,contra:y.n,dv:Math.abs(dv)>=1.5?dv:0,df:Math.abs(df)>=min&&Math.abs(df)<80?df:0}}).filter(Boolean)}
 
+// cor de cada setor: roxo = melhor da sessao, verde = melhorou da volta anterior, amarelo = piorou
+const corSetor=(ms,b,ant)=>b==null||ms<=b+.5?'roxo':ant!=null&&ms<ant?'verde':'amarelo';
+
+// ---------- sem GPS: a pista e reconhecida pela sequencia de curvas ----------
+// O giroscopio da a velocidade de giro. A cada volta a mesma sequencia se repete: primeiro acha de quanto em quanto tempo ela volta,
+// guarda uma volta como molde e depois acompanha em que ponto do molde o kart esta (Viterbi, com o molde fechado em circulo).
+const PM=50,PS=100; // molde a 20 por segundo, sinal a 10 por segundo
+const suaviza=(x,k)=>{const n=x.length,s=new Float64Array(n+1);for(let i=0;i<n;i++)s[i+1]=s[i]+x[i];return Float32Array.from(x,(_,i)=>{const a=Math.max(0,i-k),b=Math.min(n,i+k+1);return(s[b]-s[a])/(b-a)})};
+function periodo(w,todo){const n=w.length;if(n<240)return null;const x=suaviza(w,7),ac=new Float64Array(n+1);for(let i=0;i<n;i++)ac[i+1]=ac[i]+w[i]*PS/1000;const c=[];
+ for(let L=120;L<=Math.min(2400,n>>1);L++){const de=todo?L:Math.max(L,n-(L*2.5|0)),pa=Math.max(2,Math.floor((n-de)/900));let xy=0,xx=0,yy=0,k=0;for(let i=de;i<n;i+=pa){const a=x[i],b=x[i-L];xy+=a*b;xx+=a*a;yy+=b*b;k++}
+  // numa volta inteira o kart da 360 graus certos, comecando de qualquer lugar. Isso separa a volta de meia pista parecida
+  const re=[];for(let j=0;j<9;j++){const i=Math.round(de+(n-de)*j/8),g=Math.abs(ac[i]-ac[i-L])/RAD;re.push(Math.abs(g-360*Math.round(g/360)))}re.sort((a,b)=>a-b);c.push(xx/k>.004&&re[4]<24&&re[6]<50?xy/(Math.sqrt(xx*yy)||1):0)}
+ let m=0;for(const q of c)m=Math.max(m,q);if(m<(todo?.5:.7))return null;for(let i=1;i<c.length-1;i++)if(c[i]>m*.9&&c[i]>=c[i-1]&&c[i]>=c[i+1]){let k=i;for(let j=i;j<Math.min(c.length,i*1.06+8);j++)if(c[j]>c[k])k=j;return{L:k+120,c:c[k]}}return null}
+function giro(){const w=[],T=[];let mo=null,cu=null,ou=null,vo=[],pu=[],se=0,sn=0,st=0,t0=null,F=0,sg=1;
+ const passo=x=>{const N=mo.length,n=new Float32Array(N),v=new Uint8Array(N);let g=1/0,gi=0;for(let i=0;i<N;i++)if(cu[i]<g){g=cu[i];gi=i}
+  for(let i=0;i<N;i++){let m=g+14,k=9;for(let j=0;j<5;j++){const q=cu[i-j<0?i-j+N:i-j]+PE[j];if(q<m){m=q;k=j}}const d=(x-mo[i])/sg;n[i]=m-g+Math.min(9,d*d);v[i]=k}cu=n;vo.push(v);pu.push(gi)},PE=[.9,.22,0,.22,.9];
+ const usa=m=>{mo=m;const n=m.length;let s=0;for(const q of m)s+=q*q;sg=Math.max(.06,Math.sqrt(s/n)*.3);cu=new Float32Array(n);vo=[];pu=[];for(const x of w)passo(x)};
+ // caminho do comeco ate agora: posicao no molde sem voltar a zero, e onde se perdeu
+ const caminho=()=>{const n=w.length,N=mo.length,P=new Float64Array(n),salto=new Uint8Array(n);let i=0;for(let k=1;k<N;k++)if(cu[k]<cu[i])i=k;const d=new Int32Array(n);let f=i;for(let t=n-1;t>=0;t--){const k=vo[t][i];if(k==9){salto[t]=1;const a=pu[t];let q=i-a;while(q<-N/2)q+=N;while(q>N/2)q-=N;d[t]=q;i=a}else{d[t]=k;i=(i-k+N)%N}}let p=i;for(let t=0;t<n;t++){p+=d[t];P[t]=p}return{P,salto,f}};
+ return{w,T,get molde(){return mo},usa,caminho,get base(){return t0},
+  poe(t,x){t0??=t;if(sn&&t-st>=PS){const k=Math.min(50,Math.floor((t-st)/PS));for(let j=0;j<k;j++){w.push(se/sn);T.push(st+=PS);if(mo)passo(se/sn)}se=sn=0}if(!sn&&!w.length)st=t;se+=x;sn++},
+  aprende(q,s){q??=periodo(w);if(!q)return!!mo;if(mo&&s==null&&Math.abs(mo.length/2-q.L)<q.L*.12)return true;const n=w.length;s??=Math.max(0,n-q.L-(q.L>>2));const x=suaviza(w,2),N=q.L*2,m=new Float32Array(N);for(let i=0;i<N;i++){const u=s+i/2,k=Math.floor(u),f=u-k;m[i]=x[Math.min(n-1,k)]*(1-f)+x[Math.min(n-1,k+1)]*f}
+   // fecha o molde: o fim encontra o comeco sem degrau
+   usa(m);return true}}}
+// voltas a partir do caminho. fase = lugar da chegada no molde
+function voltasGiro(G,fase){if(!G.molde)return null;const N=G.molde.length,{P,salto}=G.caminho(),n=P.length,s=suaviza(P,6),T=G.T;for(let i=1;i<n;i++)if(s[i]<s[i-1])s[i]=s[i-1];
+ const quandoP=(p,de=0)=>{let l=de,h=n-1;while(l<h){const m=l+h>>1;s[m]<p?l=m+1:h=m}if(!l)return T[0];const a=s[l-1],b=s[l];return T[l-1]+(b>a?Math.max(0,Math.min(1,(p-a)/(b-a))):0)*(T[l]-T[l-1])},l=[];
+ // a ultima posicao ainda pode mudar com o que vem depois: espera 1,2 s
+ const lim=s[Math.max(0,n-13)],M=Math.round(N/2);let k=Math.ceil((s[0]-fase)/N),ini=null;for(;fase+k*N<=lim;k++){const t=quandoP(fase+k*N);if(ini!=null){const a=Math.max(0,Math.round((ini-T[0])/PS)),b=Math.min(n-1,Math.round((t-T[0])/PS));let ok=true;for(let i=a;i<=b;i++)if(salto[i])ok=false;let e=0,q=0;for(let i=a;i<=b;i++){const z=((Math.round(P[i])%N)+N)%N;e+=(G.w[i]-G.molde[z])**2;q+=G.molde[z]**2}if(e>q*.45)ok=false;
+   const mapa=new Float64Array(M+1);for(let i=0;i<=M;i++)mapa[i]=quandoP(fase+(k-1+i/M)*N)-ini;l.push({n:l.length+1,a:ini,b:t,ms:t-ini,ok,mapa})}ini=t}
+ const m=l.filter(x=>x.ok).map(x=>x.ms).sort((a,b)=>a-b)[0];for(const x of l)x.lenta=x.ms>m*1.35;return{l,t0:ini,agora:s[n-1]??0,P:s,T,N,M,fase,k}}
+const faseEm=(G,t)=>{const{P}=G.caminho(),i=Math.max(0,Math.min(P.length-1,Math.round((t-G.T[0])/PS))),N=G.molde.length;return((P[i]%N)+N)%N};
+// lado do celular sem GPS: na curva, a forca para o lado acompanha o giro
+function ladoGiro(m){const ep={};for(const p of m){const q=ep[p.e]??={r:0,f:0,a:0,w:0};q.r+=p.r*p.w;q.f+=p.f*p.w;q.a+=p.r*p.r+p.f*p.f;q.w+=p.w*p.w}const o={};for(const e in ep){const q=ep[e],c=Math.hypot(q.r,q.f)/(Math.sqrt(q.a*q.w)||1);if(c>.35&&q.w>2)o[e]={ang:Math.atan2(q.f,q.r),c}}return o}
+// velocidade estimada: na curva, forca lateral dividida pelo giro; entre as curvas, soma a aceleracao
+function velGiro(){let v=0,va=30;return(f,r,w,dt)=>{v=Math.max(0,v+f*G*dt);va+=dt*3.5;if(Math.abs(w)>.3){const z=r*G/w,s=(1.6/Math.abs(w))**2;if(z>0&&z<60){const k=va/(va+s);v+=(z-v)*k;va*=1-k}}else if(Math.abs(w)<.02&&Math.abs(f)<.03&&Math.abs(r)<.03)v*=1-dt*.15;return v}}
+function analisaGiro(m,marca,fase0){const G0=giro();for(const p of m)G0.poe(p.t,p.w);const ep=ladoGiro(m),o=[];for(const p of m){const e=ep[p.e];if(e){const[r,f]=vira(p,e.ang);o.push({t:p.t,r,f,w:p.w})}}
+ const so=media(o,3),s2=media(o,7),v1=[];{const a=velGiro();let u=null;for(let i=0;i<so.length;i++){v1.push(a(s2[i].f,s2[i].r,s2[i].w,u?Math.min(.2,(so[i].t-u)/1000):.05));u=so[i].t}}
+ // aprende com a sessao inteira: usa como molde a volta que mais se parece com a vizinha
+ const w=G0.w,q=periodo(w,true);if(!q)return{o:so,l:[],g:pontos(m,so,v1,null)};
+ {const x=suaviza(w,7),L=q.L;let me=0,mi=-1;for(let i=L;i+L<w.length;i+=40){let xy=0,xx=0,yy=0;for(let j=0;j<L;j+=2){const a=x[i+j],b=x[i+j-L];xy+=a*b;xx+=a*a;yy+=b*b}const c=xy/(Math.sqrt(xx*yy)||1);if(c>mi){mi=c;me=i}}G0.aprende(q,Math.min(me,w.length-L-1))}
+ // segunda passada com a media de todas as voltas
+ for(let r=0;r<2;r++){const{P,salto}=G0.caminho(),N=G0.molde.length,s=new Float64Array(N),n=new Float64Array(N);for(let i=1;i<P.length;i++){if(salto[i]||P[i]-P[i-1]<1)continue;for(let z=Math.floor(P[i-1])+1;z<=P[i];z++){const q=((z%N)+N)%N;s[q]+=w[i];n[q]++}}G0.usa(Float32Array.from(s,(x,i)=>n[i]?x/n[i]:G0.molde[i]))}
+ const fase=fase0??(marca!=null&&marca>=G0.T[0]?faseEm(G0,marca):0),V=voltasGiro(G0,fase);if(marca!=null)V.l=V.l.filter(x=>x.a>marca-3000);V.l.forEach((x,i)=>x.n=i+1);const bons=V.l.filter(x=>x.ok&&!x.lenta),vT=t=>{const i=Math.max(0,antes(so,t));return v1[i]||0};
+ // desenho da pista: velocidade media e direcao em cada ponto, fechando o circuito
+ const M=V.M,vm=new Float64Array(M+1),dt=new Float64Array(M+1);for(let i=0;i<=M;i++){for(const x of bons){vm[i]+=vT(x.a+x.mapa[i]);dt[i]+=i?(x.mapa[i]-x.mapa[i-1])/1000:0}vm[i]=Math.max(1.5,vm[i]/(bons.length||1));dt[i]/=bons.length||1}
+ const h=[0];for(let i=1;i<=M;i++)h.push(h[i-1]+G0.molde[Math.floor((fase+i/M*V.N)%V.N)]*dt[i]);const alvo=Math.round(h[M]/(2*Math.PI))*2*Math.PI,er=h[M]-alvo,pt=[{x:0,y:0,d:0}];for(let i=1;i<=M;i++){const a=h[i]-er*i/M,q=pt[i-1],z=vm[i]*dt[i];pt.push({x:q.x+Math.sin(a)*z,y:q.y+Math.cos(a)*z,d:q.d+z})}const ex=pt[M].x,ey=pt[M].y,D=pt[M].d;for(const q of pt){q.x-=ex*q.d/D;q.y-=ey*q.d/D}
+ V.pista=pt;V.v=vT;V.erro=Math.hypot(ex,ey)/D;V.comp=D;V.o=so;V.g=pontos(m,so,v1,V);return V}
+// pontos no lugar dos do GPS, para o mapa e o arquivo
+function pontos(m,so,v1,V){const o=[];if(!so.length)return o;const t0=so[0].t,t1=so.at(-1).t;let x=0,y=0,h=0,j=0;for(let t=t0;t<=t1;t+=200){while(j<so.length-1&&so[j].t<t){j++}const v=v1[j]||0;if(V){const i=Math.max(0,Math.min(V.P.length-1,Math.round((t-V.T[0])/PS))),u=(((V.P[i]-V.fase)%V.N)+V.N)%V.N/V.N,q=V.pista[Math.round(u*V.M)];o.push({t,x:q.x,y:q.y,v,h:null,a:t,u})}else{h+=(so[j].w||0)*.2;x+=Math.sin(h)*v*.2;y+=Math.cos(h)*v*.2;o.push({t,x,y,v,h:null,a:t})}}return o}
+
 // ---------- trajeto ----------
 function resumo(g,o){let d=0,par=0,furo=0,vm=0;for(let i=1;i<g.length;i++){const a=g[i-1],b=g[i],T=b.t-a.t,n=Math.hypot(b.x-a.x,b.y-a.y);vm=Math.max(vm,b.v);if(T>FURO){furo+=T;d+=n;continue}const v=(a.v+b.v)/2;if(v<.8)par+=T;else d+=v*T/1000}
  const ms=g.length?g.at(-1).t-g[0].t:0;return{ms,d,par,furo,vm,mg:ms?d/ms*1000:0,ma:ms-par>1000?d/(ms-par)*1000:0,mx:maximos(o)}}
@@ -83,12 +136,12 @@ const FORTE=[['freada','Freada forte',p=>-p.f,.32],['arrancada','Arrancada forte
 function eventos(o){const l=[];for(const[k,n,f,lim]of FORTE){let i=null,mx=0,tm=0;for(let j=0;j<=o.length;j++){const p=o[j],v=p?f(p):0;if(v>=lim){i??=p.t;if(v>mx){mx=v;tm=p.t}}else if(i!=null){if((o[j-1].t-i>=300||o.length>1&&o[1].t-o[0].t>300)&&!l.some(e=>e.k==k&&tm-e.t<2500))l.push({k,n,t:tm,g:mx});i=null;mx=0}}}return l.sort((a,b)=>a.t-b.t)}
 
 // ---------- celular: separa a gravidade e devolve so o que esta no plano do chao ----------
-function nivel(){let up=null,uso=null,e=0,n=0,sx=0,sy=0,q0=0,qu=0;const nor=a=>{const k=Math.hypot(...a);return a.map(x=>x/k)},pt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];let e1,e2;
+function nivel(){let sw=0,up=null,uso=null,e=0,n=0,sx=0,sy=0,q0=0,qu=0;const nor=a=>{const k=Math.hypot(...a);return a.map(x=>x/k)},pt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];let e1,e2;
  const base=()=>{uso=nor(up);const z=Math.abs(uso[0])<.8?[1,0,0]:[0,1,0];e1=nor(cr(z,uso));e2=cr(uso,e1)};
  return{get pronto(){return!!uso},get e(){return e},
   // parado: aprende rapido onde e para baixo. Andando: quase nao mexe, senao a curva vira inclinacao
-  le(t,a,parado){const dt=qu?Math.min(.2,(t-qu)/1000):.02;qu=t;if(!up){up=[...a];q0=t}const k=Math.min(1,dt/(parado?1.2:t-q0<2500?1.2:90));up=up.map((x,i)=>x+(a[i]-x)*k);
+  le(t,a,parado,rot){const dt=qu?Math.min(.2,(t-qu)/1000):.02;qu=t;if(!up){up=[...a];q0=t}const k=Math.min(1,dt/(parado?1.2:t-q0<2500?1.2:90));up=up.map((x,i)=>x+(a[i]-x)*k);
    if(!uso){if(t-q0<1500)return null;base()}else if(parado){const c=pt(uso,nor(up));if(c<Math.cos(12*RAD)){e++;base()}else if(c<Math.cos(.6*RAD)){const f=e1;uso=nor(up);e1=nor(f.map((x,i)=>x-uso[i]*pt(f,uso)));e2=cr(uso,e1)}}
-   sx+=pt(a,e1);sy+=pt(a,e2);n++;if(this.u&&t-this.u<48)return null;const p={t,e,r:sx/n,f:sy/n};this.u=t;n=sx=sy=0;return p},u:0}}
-return{RAD,G,local,dif,antes,denso,voltas,melhor,perto,alinha,curvas,aprende,vira,serieG,gGps,gEm,maximos,analisaVoltas,frases,largada,resumo,eventos,nivel,relogio,FURO}})();
+   sx+=pt(a,e1);sy+=pt(a,e2);if(rot)sw-=pt(rot,uso);n++;if(this.u&&t-this.u<48)return null;const p={t,e,r:sx/n,f:sy/n,w:sw/n*RAD};this.u=t;n=sx=sy=sw=0;return p},u:0}}
+return{RAD,G,local,dif,antes,denso,voltas,melhor,perto,alinha,curvas,aprende,vira,serieG,gGps,gEm,maximos,analisaVoltas,frases,largada,corSetor,giro,periodo,voltasGiro,faseEm,ladoGiro,velGiro,analisaGiro,PS,resumo,eventos,nivel,relogio,FURO}})();
 if(typeof module!='undefined')module.exports=PistaCalc;

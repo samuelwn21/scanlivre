@@ -11,7 +11,7 @@ function trilho(P,fecha){const n=P.length,o=[],em=i=>fecha?P[(i+n)%n]:P[Math.max
 // velocidade possivel: limite na curva, depois aceleracao e freada
 function perfil(T,o){const N=T.length,v=T.map((p,i)=>Math.min(o.vm,Math.sqrt(o.lat(i)*G/Math.max(1e-4,Math.abs(p.k)))));if(o.para)for(const i of o.para)for(let k=-1;k<2;k++)if(v[i+k]!==undefined)v[i+k]=.6;const volta=o.fecha?2:1;
  for(let i=N*volta-2;i>=0;i--){const a=i%N,b=(i+1)%N;v[a]=Math.min(v[a],Math.sqrt(v[b]**2+2*o.fr(a)*G))}for(let i=1;i<N*volta;i++){const a=(i-1)%N,b=i%N;v[b]=Math.min(v[b],Math.sqrt(v[a]**2+2*o.ac*G*Math.max(.12,1-(v[a]/o.vm)**2)))}return v}
-function gera(tipo,semente=7){const R=sorte(semente),gs=()=>Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(2*Math.PI*R()),A=[],kart=tipo=='volta',T=trilho(kart?PISTA:RUA,kart),N=T.length,certo=[];
+function gera(tipo,semente=7,treme=0){const R=sorte(semente),gs=()=>Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(2*Math.PI*R()),A=[],kart=tipo=='volta',T=trilho(kart?PISTA:RUA,kart),N=T.length,certo=[];
  let t=0;const poe=(i,v,ax,k)=>A.push({t,x:T[i].x,y:T[i].y,h:T[i].h,v,f:ax,r:v*v*k});
  for(let s=0;s<60;s++){A.push({t,x:T[0].x,y:T[0].y,h:T[0].h,v:0,f:0,r:0});t+=50}
  const anda=(V,v0,parada)=>{for(let i=0;i<N;i++){const a=i?V[i-1]:v0,b=V[i],m=Math.max(.5,(a+b)/2);poe(i,b,(b*b-a*a)/2,T[i].k);t+=1000/m;if(parada?.[i])for(let s=0;s<parada[i]*20;s++){A.push({t,x:T[i].x,y:T[i].y,h:T[i].h,v:0,f:0,r:0});t+=50}}return V.at(-1)};
@@ -19,7 +19,7 @@ function gera(tipo,semente=7){const R=sorte(semente),gs=()=>Math.sqrt(-2*Math.lo
  else{const pa=[0,330,1010,1900,N-3],es={330:14,1010:31,1900:22,[N-3]:4};anda(perfil(T,{vm:15.3,ac:.24,lat:()=>.36,fr:i=>i>900&&i<1015?.42:.21,para:pa}),.5,es)}
  // GPS uma vez por segundo, com erro que muda devagar. Acelerometro a 50 por segundo, com o celular virado e inclinado
  const g=[],m=[],at=i=>{let l=0,h=A.length-1;while(l<h){const q=l+h+1>>1;A[q].t<=i?l=q:h=q-1}return A[l]};let ex=0,ey=0;for(let q=0;q<t;q+=1000){ex=ex*.96+gs()*.3;ey=ey*.96+gs()*.3;const p=at(q),v=Math.max(0,p.v+gs()*.12);g.push({t:q,x:p.x+ex,y:p.y+ey,v:p.v<.3?0:v,h:p.v<1?null:(p.h+gs()*1.2+360)%360,a:q+140+R()*90})}
- const y=37*RAD,i=52*RAD;let fr=0,la=0;for(let q=0;q<t;q+=20){const p=at(q);fr+=(p.f-fr)*.12;la+=(p.r-la)*.12;const tr=p.v>1?.5:.03,F=fr+gs()*tr,L=la+gs()*tr,U=G+gs()*tr*1.5,x1=L*Math.cos(y)-F*Math.sin(y),y1=L*Math.sin(y)+F*Math.cos(y);m.push({t:q,a:[x1,y1*Math.cos(i)+U*Math.sin(i),-y1*Math.sin(i)+U*Math.cos(i)]})}
+ const y=37*RAD,i=52*RAD;let fr=0,la=0,gi=0;const tre=treme||0;for(let q=0;q<t;q+=20){const p=at(q);fr+=(p.f-fr)*.12;la+=(p.r-la)*.12;gi+=((p.v>.5?p.r/p.v:0)-gi)*.25;const tr=p.v>1?.5+tre*3:.03,F=fr+gs()*tr,L=la+gs()*tr,U=G+gs()*tr*1.5,x1=L*Math.cos(y)-F*Math.sin(y),y1=L*Math.sin(y)+F*Math.cos(y);m.push({t:q,a:[x1,y1*Math.cos(i)+U*Math.sin(i),-y1*Math.sin(i)+U*Math.cos(i)],w:(z=>[gs()*tre*6,Math.sin(i)*z+gs()*tre*6,Math.cos(i)*z])(-(gi+.004+gs()*(.02+tre*.15))/RAD)})}
  return{g,m,certo,A,dur:t,linha:{x:T[0].x,y:T[0].y,h:T[0].h}}}
 return{gera}})();
 if(typeof module!='undefined')module.exports=PistaExemplo;
