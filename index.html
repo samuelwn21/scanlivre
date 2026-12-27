@@ -134,6 +134,8 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
  <p class="dim" id="xc" style="font-size:14px;max-width:66ch;margin-top:12px">Dados da <a href="https://github.com/OBDb" target="_blank" rel="noopener">OBDb</a>, licença <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a>, selecionados e traduzidos pelo ScanLivre.</p>
 </section>
 
+<section id="pista"></section>
+
 <section id="logs"></section>
 
 <section id="analise">
@@ -174,18 +176,21 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
 </main>
 <style>
 nav{background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{flex:1;border:0;border-top:3px solid transparent;border-radius:0;background:none;padding:0 2px;min-height:54px;font-size:13px;font-weight:500;color:var(--dim)}
+nav button{flex:1 0 auto;border:0;border-top:3px solid transparent;border-radius:0;background:none;padding:0 2px;min-height:54px;font-size:13px;font-weight:500;color:var(--dim)}
 @media(max-width:480px){nav button{font-size:12px;padding:0}}
 nav button[aria-current=page]{color:var(--ink);border-top-color:var(--ac)}
 dialog{border:0;border-radius:10px;background:var(--card);color:var(--ink);max-width:min(440px,92vw);padding:22px}dialog::backdrop{background:#000a}
 dialog p{margin:10px 0 18px}
-#msg{position:fixed;left:16px;right:16px;bottom:76px;max-width:560px;margin:auto;background:var(--top);color:#fff;padding:14px 16px;border-radius:8px;display:none;pointer-events:none}
+#msg{position:fixed;z-index:30;left:16px;right:16px;bottom:76px;max-width:560px;margin:auto;background:var(--top);color:#fff;padding:14px 16px;border-radius:8px;display:none;pointer-events:none}
 </style>
 <nav id="nav" aria-label="Telas"></nav>
 <div id="msg" role="alert"></div>
 <dialog id="dlg"><h3 id="dt"></h3><p id="dp"></p><div class="row"><button id="dn">Cancelar</button><button id="ds" class="pri"></button></div></dialog>
 
 <script src="logs.js"></script>
+<script src="pistacalc.js"></script>
+<script src="pistaexemplo.js"></script>
+<script src="pista.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -390,7 +395,7 @@ const descr=c=>PT[c]||FP[c]||(EN[c]&&!/^ISO\/SAE/i.test(EN[c])?EN[c]:fabrica(c)?
 const SV='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 let via=null,espera=null,resto='',sup=[],proto=0,vivo=false,ocupado=false;
 const PROTO=['','CAN 11 bits, 500k','CAN 29 bits, 500k','CAN 11 bits, 250k','CAN 29 bits, 250k','KWP2000 rápido','ISO 9141-2','KWP2000 lento','J1850 VPW'];
-const dados={},hist={};let cont=0,LG=null;
+const dados={},hist={};let cont=0,LG=null,PST=null;
 function msg(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',7000)}
 function estado(h){$('est').innerHTML=h}
 let fila=Promise.resolve();
@@ -452,9 +457,9 @@ async function acha(){$('denovo').hidden=true;estado('Procurando o protocolo do 
  for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];ult=null;lida=false;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaDash()}
 
 // ---------- telas ----------
-const TELAS=[['painel','Painel'],['falhas','Falhas'],['lambda','Lambda'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
+const TELAS=[['painel','Painel'],['pista','Pista'],['falhas','Falhas'],['lambda','Lambda'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
 $('nav').innerHTML=TELAS.map(([i,n])=>`<button data-t="${i}">${n}</button>`).join('');
-function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';tela=t;if(t!='sensores')xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));sujo=true;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();polling()}
+function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';tela=t;if(t!='sensores')xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));sujo=true;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();if(t=='pista')PST?.abriu();polling()}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)};
 const carro=()=>CARROS.find(c=>c.id==$('carro').value)||CARROS[0];
 $('carro').innerHTML=CARROS.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('');$('carro').value=pega('carro','fox');if(!$('carro').value)$('carro').value='fox';
@@ -643,7 +648,7 @@ function lista(){const tem=l=>[...new Set(l)].filter(p=>sup.includes(p)),dash=li
  if(!rap.length)return o;if(!o.length)return rap;const G=Math.max(1,Math.min(Math.floor((24-o.length)/rap.length),o.length*peso)),l=[];let k=0;
  for(let g=1;g<=G;g++){l.push(...rap);while(k<Math.round(g*o.length/G))l.push(o[k++])}return l}
 setInterval(()=>{if(sobra&&vivo)polling()},3000);
-let tranca=null;async function acesa(){try{const q=!!via&&via!=demo&&!document.hidden;if(q&&!tranca){tranca=await navigator.wakeLock?.request('screen')??null;tranca?.addEventListener('release',()=>tranca=null)}else if(!q&&tranca)await tranca.release()}catch(e){}}
+let tranca=null;async function acesa(){try{const q=(!!via&&via!=demo||PST?.gravando())&&!document.hidden;if(q&&!tranca){tranca=await navigator.wakeLock?.request('screen')??null;tranca?.addEventListener('release',()=>tranca=null)}else if(!q&&tranca)await tranca.release()}catch(e){}}
 document.addEventListener('visibilitychange',()=>acesa());
 async function polling(){acesa();if(!via||ocupado||espera)return;try{
  if(mlig&&(tela=='mitsu'||mviv||tela=='painel'||tela=='logs'||tela=='analise'&&carro().id=='pajero')){if(tela!='mitsu'){mviv=true;$('mviv').textContent='Parar'}if(vivo){vivo=false;await manda('@S')}if(mviv&&mlig)await manda('@M 17,1A,2A,24,18');return}
@@ -759,9 +764,11 @@ LG=criaLogs({$,esc,nf,msg,pergunta,guarda,pega,tela2,hist,cores:()=>C,carro,demo
  info:p=>sinfo(p),valor:(p,v)=>p[0]=='m'?(MK.find(m=>'m'+m[0]==p)?.[3](v)??v):v,
  vaiGravar:()=>mlig?MK.map(m=>'m'+m[0]):[...new Set([...listaDash(),...sup.filter(p=>fav.includes(p)).slice(0,12),$('sonda').value])].filter(p=>sup.includes(p)),redesenha:()=>{sujo=true}});
 
+PST=criaPista({$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,cores:()=>({...C,escuro:(C.card.match(/\d+/g)||[255])[0]<128})});
+
 // ---------- desenho ----------
 let C={};function cores(){C={ink:css('--ink'),dim:css('--dim'),line:css('--line'),card:css('--card'),ac:'#ff4f00'}}cores();
-const obT=new MutationObserver(()=>{cores();LG?.pinta()});obT.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',cores);
+const obT=new MutationObserver(()=>{cores();LG?.pinta();PST?.pinta()});obT.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{cores();LG?.pinta();PST?.pinta()});
 function tela2(c){const r=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;if(c.width!=Math.round(W*r)||c.height!=Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);return[g,W,H]}
 function curva(g,h,t1,jan,x0,x1,y,cor,lw){g.beginPath();let f=true;for(const[t,v]of h){if(t<t1-jan)continue;const X=x1-(t1-t)/jan*(x1-x0),Y=y(v);f?g.moveTo(X,Y):g.lineTo(X,Y);f=false}g.strokeStyle=cor;g.lineWidth=lw;g.lineJoin='round';g.stroke()}
 function grafico(c,p,jan,faixas){const[g,W,H]=tela2(c),d=P[p];if(!d)return;const h=hist[p]||[];let a=d[2],b=d[3];
@@ -792,7 +799,7 @@ function quadro(n){requestAnimationFrame(quadro);juntaGraf(n);if(tela=='painel')
    $('lst').innerHTML=[['Agora',dados[p]?nf(dados[p].v,2)+' '+u:'–'],['Mínimo e máximo',k?nf(a.mi,2)+' a '+nf(a.ma,2):'–'],['Trocas em 10 s',k?nf(a.tr,0):'–'],['Leituras por segundo',k?nf(a.tx,0):'–'],['Ajuste curto',dados['06']?nf(dados['06'].v,1)+' %':'–'],['Ajuste longo',dados['07']?nf(dados['07'].v,1)+' %':'–']].map(x=>`<div><p>${x[0]}</p><strong class="num">${x[1]}</strong></div>`).join('');const t=veredito(a);if($('ver').textContent!=t)$('ver').textContent=t}else{tela2($('scope'));$('lst').innerHTML='';$('ver').textContent=sup.length?'Este carro não informa a sonda pelo OBD2 padrão.':'Conecte para ver a sonda.'}}
  if(tela=='mitsu')for(const m of MK){const d=dados['m'+m[0]];if(d)$('mm'+m[0]).textContent=nf(m[3](d.v),m[4])}}
 addEventListener('resize',()=>{sujo=true;giraTela()});
-if(location.hash=='#teste')window.teste={LG,D,get pos(){return pos},get gps(){return gpsId},lista,get gh(){return gh},listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
+if(location.hash=='#teste')window.teste={LG,PT:PST,D,get pos(){return pos},get gps(){return gpsId},lista,get gh(){return gh},listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
 mostraHist();mostraFalhas();montaDash();vai('painel');requestAnimationFrame(quadro);conecta(demo);
 }
 if(location.hostname.endsWith('github.io'))navigator.serviceWorker?.register('sw.js').catch(()=>{});

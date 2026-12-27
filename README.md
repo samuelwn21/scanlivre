@@ -39,6 +39,8 @@ O Painel é um dash personalizável. Vem com quatro prontos: Cockpit 3D, Clássi
 
 A tela Logs grava vários sensores ao mesmo tempo e fica só no aparelho. Tem gráficos com o mesmo tempo, zoom, resumo, marcas e arquivo CSV para baixar e abrir. O leitor pergunta um sensor por vez, e cada leitura leva o tempo do relógio dele. Testada só com o carro simulado.
 
+A tela Pista cronometra voltas e grava trajetos com o GPS e o acelerômetro do celular, e não precisa do leitor. Na volta: tempo, diferença ao vivo para a melhor, força G, setores automáticos, comparação curva a curva e bateria de kart com classificação e corrida. No trajeto: tempo, médias, paradas, freadas, arrancadas e curvas fortes. As contas ficam em `pistacalc.js` e o exemplo simulado em `pistaexemplo.js`. **Testada só com dados simulados.** No Chrome, o GPS costuma dar uma posição por segundo, então o tempo de volta vai até o décimo. A tela precisa ficar ligada com o aplicativo aberto.
+
 O mapa é opcional e só mostra onde o carro está, sem rota. Usa o GPS e a internet do aparelho. Ele gira com o carro, com as mesmas ruas do mapinha redondo e os nomes sempre em pé. Também dá para deixar o norte em cima: aí as imagens são do [OpenStreetMap](https://www.openstreetmap.org/copyright), cujo servidor recebe a região vista na tela. O servidor gratuito não dá garantia e não serve para muita gente: para uso maior, troque o endereço no começo de `mapa.js`.
 
 O mapinha redondo (`minimapa.js`) desenha só as ruas e gira com o carro. As ruas vêm do [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), dados do [OpenStreetMap](https://www.openstreetmap.org/copyright), sem chave e sem garantia.
