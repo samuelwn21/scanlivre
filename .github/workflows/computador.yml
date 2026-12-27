@@ -32,6 +32,7 @@ jobs:
           name: ScanLivre-Windows
           path: computador/saida/ScanLivre-Windows.exe
           retention-days: 30
+  # vai em partes porque o GitHub nao aceita arquivo acima de 100 MB
   # so esta parte pode escrever no repositorio, e ela nao roda codigo de ninguem
   guarda:
     needs: monta
@@ -42,7 +43,7 @@ jobs:
     steps:
       - run: |
           gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n ScanLivre-Windows -D saida
-          cd saida && ls -l && sha256sum *.exe > SHA256.txt && git init -q -b windows-teste && git add .
+          cd saida && sha256sum *.exe > SHA256.txt && split -b 60M -d ScanLivre-Windows.exe ScanLivre-Windows.exe.parte && rm ScanLivre-Windows.exe && git init -q -b windows-teste && git add .
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Aplicativo de Windows de teste ${GITHUB_RUN_NUMBER}"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q -f "https://github.com/${GITHUB_REPOSITORY}.git" windows-teste
         env:
