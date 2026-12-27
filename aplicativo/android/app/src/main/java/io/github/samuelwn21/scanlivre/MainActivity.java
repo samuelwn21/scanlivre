@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SerialBt.class);
+        registerPlugin(Fundo.class);
         super.onCreate(savedInstanceState);
     }
 }

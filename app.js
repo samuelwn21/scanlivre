@@ -203,7 +203,7 @@ const descr=c=>PT[c]||FP[c]||(EN[c]&&!/^ISO\/SAE/i.test(EN[c])?EN[c]:fabrica(c)?
 const SV='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 let via=null,espera=null,resto='',sup=[],proto=0,vivo=false,ocupado=false;
 const PROTO=['','CAN 11 bits, 500k','CAN 29 bits, 500k','CAN 11 bits, 250k','CAN 29 bits, 250k','KWP2000 rápido','ISO 9141-2','KWP2000 lento','J1850 VPW','J1850 PWM'];
-const dados={},hist={};let cont=0,LG=null,PST=null;
+const dados={},hist={};let cont=0,LG=null,PST=null,RK=null;
 function msg(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',7000)}
 const ehKart=()=>carro().id=='kart';let ultEst='';function estado(h){ultEst=h;$('est').innerHTML=ehKart()?'<b>Kart</b>, sem leitor: os números vêm do celular':h}
 let fila=Promise.resolve();
@@ -280,12 +280,12 @@ async function acha(){$('denovo').hidden=true;estado('Procurando o protocolo do 
  for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];ult=null;lida=false;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaDash();PST?.conectou()}
 
 // ---------- telas ----------
-const TELAS=[['inicio','Início'],['painel','Painel'],['pista','Pista'],['falhas','Falhas'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
+const TELAS=[['inicio','Início'],['painel','Painel'],['pista','Pista'],['ranking','Ranking'],['falhas','Falhas'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
 const ICO={inicio:'M3 11.5 12 4l9 7.5M6 10v10h12V10M10 20v-6h4v6',painel:'M4 17a8.5 8.5 0 1 1 16 0M12 14l4-5',pista:'M6 21V4M6 4c4-2 7 2 12 0v9c-5 2-8-2-12 0',falhas:'M12 4 2.5 20h19ZM12 10v4M12 17v.1',sensores:'M2 12h4l3-7 5 14 3-7h5',logs:'M4 20V10M10 20V4M16 20v-7M21 20H3',analise:'M4 5h16v11H11l-5 4v-4H4ZM8 9h8M8 12h5',mitsu:'M12 3l4 7H8ZM8 10l4 7H4ZM16 10l4 7h-8Z'};
-$('nav').innerHTML=TELAS.map(([i,n])=>`<button data-t="${i}" class="t-${i}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[i]}"/></svg></i>${n}</button>`).join('');
+$('nav').innerHTML=TELAS.filter(x=>x[0]!='ranking').map(([i,n])=>`<button data-t="${i}" class="t-${i}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[i]}"/></svg></i>${n}</button>`).join('');
 // cada veiculo mostra so as telas que servem para ele
-function soMitsu(){const k=ehKart(),serve=i=>i=='mitsu'?['pajero','outro'].includes(carro().id):!k||['inicio','painel','pista'].includes(i);for(const[i]of TELAS)document.querySelector('#nav .t-'+i).hidden=!serve(i);document.body.classList.toggle('kart',k);if(!serve(tela))vai('inicio');botoes();estado(ultEst)}
-function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';tela=t;if(t!='sensores')xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.body.dataset.tela=t;sujo=true;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();if(t=='pista')PST?.abriu();polling()}
+function soMitsu(){const k=ehKart(),serve=i=>i=='mitsu'?['pajero','outro'].includes(carro().id):!k||['inicio','painel','pista','ranking'].includes(i);for(const b of document.querySelectorAll('#nav button'))b.hidden=!serve(b.dataset.t);document.body.classList.toggle('kart',k);if(!serve(tela))vai('inicio');botoes();estado(ultEst)}
+function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';tela=t;if(t!='sensores')xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.body.dataset.tela=t;sujo=true;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();if(t=='pista')PST?.abriu();if(t=='ranking')RK?.abriu();polling()}
 $('ini').onclick=e=>{const t=e.target.closest('button')?.dataset.ir;if(!t)return;if(['kart','track','trajeto'].includes(t)){vai('pista');PST?.abre(t)}else vai(t)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)};
 const carro=()=>CARROS.find(c=>c.id==$('carro').value)||CARROS[0];
@@ -317,11 +317,12 @@ const VS={turbo:['Pressão do turbo','bar',-1,2,1,['0B','33'],()=>{const a=cru('
  kv:['Velocidade','km/h',0,100,0,[],()=>{const k=kd();return k?.v==null?null:k.v*3.6}],kg:['Força G','g',0,2,2,[],()=>{const k=kd();return k?.f==null?null:Math.hypot(k.f,k.r)}],
  kvt:['Volta atual','',0,120000,0,[],()=>kd()?.t??null],kbe:['Melhor volta','',0,120000,0,[],()=>kd()?.best??null],kul:['Última volta','',0,120000,0,[],()=>kd()?.ult??null],
  kid:['Volta ideal','',0,120000,0,[],()=>kd()?.ideal??null],kdl:['Diferença','s',-2,2,1,[],()=>{const k=kd();return k?.dl==null?null:k.dl/1000}],kst:['Setores','',0,1,0,[],()=>kd()?.set?1:null],
+ krs:['Rotação pelo som','rpm',0,8000,0,[],()=>PST?.vivo()?.rpm??null],
  kn:['Volta nº','',0,99,0,[],()=>kd()?.n??null],
  ruas:['Mapinha','',0,1,0,[],()=>0],
  hora:['Hora','',0,1,0,[],()=>0]};
 // numeros do kart e da volta: a gravacao da tela Pista, senao o GPS, senao o kart simulado (so com Kart escolhido)
-const TEMPOS=['kvt','kbe','kul','kid'],DOKART=['kv','kg','kn','kdl','kst',...TEMPOS],tVolta=ms=>{const d=Math.floor(ms/100),s=Math.floor(d/10);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+','+d%10};
+const TEMPOS=['kvt','kbe','kul','kid'],DOKART=['kv','kg','kn','kdl','kst','krs',...TEMPOS],tVolta=ms=>{const d=Math.floor(ms/100),s=Math.floor(d/10);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+','+d%10};
 let kSim=null,kQ=-1,kR=null;function kd(){const q=performance.now();if(q-kQ<25)return kR;kQ=q;return kR=kdJa(q)}
 function kdJa(q){const v=PST?.vivo();if(v)return v;if(pos)return{v:pos.v};if(!ehKart())return null;const e=kSim??=(()=>{const e=PistaExemplo.gera('volta');e.V=PistaCalc.analisaVoltas(e.g,e.linha,[],'gps').l.filter(x=>x.al).slice(-7);e.L=PistaCalc.voltas(e.g,e.linha);return e})(),L=e.V,t=L[1].a+q%(L.at(-1).b-L[1].a),em=t=>e.A[Math.max(0,PistaCalc.antes(e.A,t))];let r=0,f=0;for(let i=-4;i<5;i++){const p=em(t+i*45);r+=p.r;f+=p.f}
  let n=1;while(L[n].b<=t)n++;const at=L[n],fe=L.slice(0,n),b=fe.reduce((a,x)=>x.ms<a.ms?x:a),u=fe.at(-1),tl=t-at.a;let i=0;while(i<at.al.length-1&&at.al[i+1].t<=tl)i++;const mb=k=>Math.min(...fe.map(x=>x.st[k])),fim=[];let s=0;for(const z of at.st)fim.push(s+=z);
@@ -642,7 +643,8 @@ LG=criaLogs({$,esc,nf,msg,pergunta,guarda,pega,tela2,hist,cores:()=>C,carro,demo
  info:p=>sinfo(p),valor:(p,v)=>p[0]=='m'?(MK.find(m=>'m'+m[0]==p)?.[3](v)??v):v,
  vaiGravar:()=>mlig?MK.map(m=>'m'+m[0]):[...new Set([...listaDash(),...sup.filter(p=>fav.includes(p)).slice(0,12),sonda()])].filter(p=>sup.includes(p)),redesenha:()=>{sujo=true}});
 
-PST=criaPista({$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,corViva,chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),ligaIa:()=>{vai('analise');$('cfg').open=true;msg('Ligue o Claude neste aparelho primeiro. Depois volte em Pista.')},polling:()=>polling(),info:p=>sinfo(p),sup:()=>via&&via!=demo&&!mlig?sup:[],kart:()=>ehKart(),cores:()=>({...C,escuro:(C.card.match(/\d+/g)||[255])[0]<128})});
+RK=criaRanking({$,esc,nf,msg,pergunta,guarda,pega});
+PST=criaPista({ranking:r=>RK.adiciona(r),$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,corViva,chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),ligaIa:()=>{vai('analise');$('cfg').open=true;msg('Ligue o Claude neste aparelho primeiro. Depois volte em Pista.')},polling:()=>polling(),info:p=>sinfo(p),sup:()=>via&&via!=demo&&!mlig?sup:[],kart:()=>ehKart(),cores:()=>({...C,escuro:(C.card.match(/\d+/g)||[255])[0]<128})});
 
 // ---------- desenho ----------
 let C={};function cores(){C={ink:css('--ink'),dim:css('--dim'),line:css('--line'),card:css('--card'),ac:'#ff4f00'}}cores();

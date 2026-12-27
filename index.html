@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e6ebf1,#10141a);--card:light-dark(#ffffff,#1b212a);--ink:light-dark(#111214,#f1f1f2);--dim:light-dark(#5b5e64,#a2a5ab);--line:light-dark(#c5ccd5,#343d49);--ac:#ff4f00;--act:light-dark(#b83800,#ff7a3d);--ok:light-dark(#17693a,#5fcf8d);--top:#0c1016;--tom:#ff5a12}
-#inicio,.t-inicio{--tom:#ff6a1f}#painel,.t-painel{--tom:#2f9bff}#pista,.t-pista{--tom:#ff6a1f}#falhas,.t-falhas{--tom:#ff4d42}#sensores,.t-sensores{--tom:#22c98a}#logs,.t-logs{--tom:#a37bff}#analise,.t-analise{--tom:#f4b400}#mitsu,.t-mitsu{--tom:#e5484d}
+#inicio,.t-inicio{--tom:#ff6a1f}#painel,.t-painel{--tom:#2f9bff}#ranking{--tom:#f4b400}#pista,.t-pista{--tom:#ff6a1f}#falhas,.t-falhas{--tom:#ff4d42}#sensores,.t-sensores{--tom:#22c98a}#logs,.t-logs{--tom:#a37bff}#analise,.t-analise{--tom:#f4b400}#mitsu,.t-mitsu{--tom:#e5484d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -23,8 +23,8 @@ h1,h2,h3,p{margin:0}h2{font-size:26px;line-height:1.1;font-weight:500}h3{font-si
 button,select,input,textarea{font:inherit;color:inherit}
 button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-weight:500;cursor:pointer}
 button{box-shadow:0 2px 0 var(--line)}button:active{transform:translateY(2px);box-shadow:none}button.pri{background:linear-gradient(#ff8340,#ff5208);border-color:#e04400;color:#111214;font-weight:600;box-shadow:inset 0 1px #ffffff70,0 3px 0 #b83800}button.pri:active{box-shadow:inset 0 1px #ffffff70}
-main>section>style+h2,#lgp>h2,#pth>h2{padding-left:14px;position:relative}main>section>style+h2::before,#lgp>h2::before,#pth>h2::before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:5px;border-radius:3px;background:var(--tom)}
-body[data-tela=pista] #carro,body[data-tela=pista] #est,body[data-tela=pista] #denovo,body.kart #denovo,body.kart #dgr,body.kart #ini .car,body.kart[data-tela=pista] #ligar{display:none}body.kart #ini [data-ir=kart],body.kart #ini [data-ir=painel]{grid-column:1/-1}body.kart #ini [data-ir=kart]{height:260px}body.kart #ini [data-ir=painel]{height:120px}
+main>section>style+h2,#lgp>h2,#pth>h2,#ranking>h2{padding-left:14px;position:relative}main>section>style+h2::before,#lgp>h2::before,#pth>h2::before,#ranking>h2::before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:5px;border-radius:3px;background:var(--tom)}
+body[data-tela=pista] #carro,body[data-tela=pista] #est,body[data-tela=pista] #denovo,body.kart #denovo,body.kart #dgr,body.kart #ini .car,body.kart[data-tela=pista] #ligar{display:none}#ini [data-ir=ranking]{grid-column:1/-1}body.kart #ini [data-ir=kart]{grid-column:1/-1}body.kart #ini [data-ir=ranking]{grid-column:auto;height:120px}body.kart #ini [data-ir=kart]{height:260px}body.kart #ini [data-ir=painel]{height:120px}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 select{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:0 10px;font-size:16px;max-width:100%}
@@ -67,6 +67,7 @@ main>#inicio.on{padding-top:18px}#inicio h2{font-weight:600;margin-bottom:14px}
  <button class="p" data-ir="painel" style="--a:#2d4358;--b:#131f2c;--c:#070d14"><svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="25" fill="#0a1017"/><g fill="none" stroke-width="6"><path d="M12.9 41.1A20 20 0 0 1 12.9 12.9" stroke="#2f9bff"/><path d="M12.9 12.9A20 20 0 0 1 34 8.3" stroke="#2fe07a"/><path d="M34 8.3A20 20 0 0 1 47 27" stroke="#ffd02e"/><path d="M47 27A20 20 0 0 1 41.1 41.1" stroke="#ff3b30"/></g><path d="M25 29 39 14 29 31Z" fill="#fff"/><circle cx="27" cy="29" r="4" fill="#fff"/></svg><b>Ver o painel</b></button>
  <button class="p car" data-ir="falhas" style="--a:#ff7a6b;--b:#d2261c;--c:#84100a"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M27 6 50 47H4Z" fill="#ffd02e" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M27 6V47H4Z" fill="#ffe27a"/><path d="M27 20v13M27 39v1" stroke="#3a0a05" stroke-width="5" stroke-linecap="round"/></svg><b>Ver as falhas</b></button>
  <button class="p car" data-ir="sensores" style="--a:#3fd9a0;--b:#078257;--c:#034a31"><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="3" y="8" width="48" height="38" rx="7" fill="#06281c"/><path d="M7 29h8l5-13 8 23 6-15 3 5h10" fill="none" stroke="#7dffcb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Sensores</b></button>
+ <button class="p" data-ir="ranking" style="--a:#8f7bff;--b:#5130d8;--c:#2d1692"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M14 6h26v14a13 13 0 0 1-26 0Z" fill="#ffd02e"/><path d="M14 6h13v27a13 13 0 0 1-13-13Z" fill="#ffe48a"/><path d="M14 10H6c0 10 4 14 10 14M40 10h8c0 10-4 14-10 14" fill="none" stroke="#ffd02e" stroke-width="4"/><path d="M24 32h6v9h-6ZM16 41h22v7H16Z" fill="#e0a100"/></svg><b>Ranking</b></button>
  <button class="p car" data-ir="analise" style="--a:#ffcb47;--b:#e08600;--c:#8a4f00"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M6 8h42q3 0 3 3v26q0 3-3 3H26L14 50V40H6q-3 0-3-3V11q0-3 3-3Z" fill="#fff"/><path d="M12 19h30M12 28h19" stroke="#c06f00" stroke-width="4" stroke-linecap="round"/></svg><b>Diagnóstico</b></button>
  </div>
 </section>
@@ -154,6 +155,8 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
 
 <section id="pista"></section>
 
+<section id="ranking"></section>
+
 <section id="logs"></section>
 
 <section id="analise">
@@ -213,6 +216,8 @@ dialog p{margin:10px 0 18px}
 <script src="pistacalc.js"></script>
 <script src="pistaexemplo.js"></script>
 <script src="pista.js"></script>
+<script src="som.js"></script>
+<script src="ranking.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

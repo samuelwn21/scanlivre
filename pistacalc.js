@@ -120,9 +120,12 @@ const faseEm=(G,t)=>{const{P}=G.caminho(),i=Math.max(0,Math.min(P.length-1,Math.
 // lado do celular sem GPS: na curva, a forca para o lado acompanha o giro
 function ladoGiro(m){const ep={};for(const p of m){const q=ep[p.e]??={r:0,f:0,a:0,w:0};q.r+=p.r*p.w;q.f+=p.f*p.w;q.a+=p.r*p.r+p.f*p.f;q.w+=p.w*p.w}const o={};for(const e in ep){const q=ep[e],c=Math.hypot(q.r,q.f)/(Math.sqrt(q.a*q.w)||1);if(c>.35&&q.w>2)o[e]={ang:Math.atan2(q.f,q.r),c}}return o}
 // velocidade estimada: na curva, forca lateral dividida pelo giro; entre as curvas, soma a aceleracao
-function velGiro(){let v=0,va=30;return(f,r,w,dt)=>{v=Math.max(0,v+f*G*dt);va+=dt*3.5;if(Math.abs(w)>.3){const z=r*G/w,s=(1.6/Math.abs(w))**2;if(z>0&&z<60){const k=va/(va+s);v+=(z-v)*k;va*=1-k}}else if(Math.abs(w)<.02&&Math.abs(f)<.03&&Math.abs(r)<.03)v*=1-dt*.15;return v}}
-function analisaGiro(m,marca,fase0){const G0=giro();for(const p of m)G0.poe(p.t,p.w);const ep=ladoGiro(m),o=[];for(const p of m){const e=ep[p.e];if(e){const[r,f]=vira(p,e.ang);o.push({t:p.t,r,f,w:p.w})}}
+function velGiro(){let v=0,va=30;return(f,r,w,dt,som)=>{v=Math.max(0,v+f*G*dt);va+=dt*3.5;if(Math.abs(w)>.3){const z=r*G/w,s=(1.6/Math.abs(w))**2;if(z>0&&z<60){const k=va/(va+s);v+=(z-v)*k;va*=1-k}}if(som!=null){const e=som-v,s=1.4;if(e*e<va*9+30){const k=va/(va+s);v+=e*k;va*=1-k}}else if(Math.abs(w)<.02&&Math.abs(f)<.03&&Math.abs(r)<.03)v*=1-dt*.15;return v}}
+// kart nao tem marcha: a velocidade e a nota do motor vezes um numero. Descobre esse numero sozinho, e so usa se os dois andarem juntos
+function ligaSom(so,v1,som){if(!som||som.length<200)return null;const a=[],b=[];for(const p of som){if(p.c<12)continue;const i=antes(so,p.t);if(i<0||Math.abs(so[i].t-p.t)>300||v1[i]<5)continue;a.push(v1[i]);b.push(p.f)}if(a.length<150)return null;const n=a.length,me=x=>x.reduce((s,v)=>s+v,0)/n,ma=me(a),mb=me(b);let xy=0,xx=0,yy=0;for(let i=0;i<n;i++){xy+=(a[i]-ma)*(b[i]-mb);xx+=(a[i]-ma)**2;yy+=(b[i]-mb)**2}const c=xy/(Math.sqrt(xx*yy)||1),k=a.map((v,i)=>v/b[i]).sort((x,y)=>x-y);const q=x=>k[Math.floor(x*(n-1))];return c>.55&&q(.75)/q(.25)<1.35?{k:q(.5),c}:null}
+function analisaGiro(m,marca,fase0,som){const G0=giro();for(const p of m)G0.poe(p.t,p.w);const ep=ladoGiro(m),o=[];for(const p of m){const e=ep[p.e];if(e){const[r,f]=vira(p,e.ang);o.push({t:p.t,r,f,w:p.w})}}
  const so=media(o,3),s2=media(o,7),v1=[];{const a=velGiro();let u=null;for(let i=0;i<so.length;i++){v1.push(a(s2[i].f,s2[i].r,s2[i].w,u?Math.min(.2,(so[i].t-u)/1000):.05));u=so[i].t}}
+ const li=ligaSom(so,v1,som);if(li){const a=velGiro();let u=null,j=0;for(let i=0;i<so.length;i++){while(j<som.length-1&&som[j+1].t<=so[i].t)j++;const p=som[j],z=Math.abs(p.t-so[i].t)<200&&p.c>12?p.f*li.k:null;v1[i]=a(s2[i].f,s2[i].r,s2[i].w,u?Math.min(.2,(so[i].t-u)/1000):.05,z);u=so[i].t}}
  // aprende com a sessao inteira: usa como molde a volta que mais se parece com a vizinha
  const w=G0.w,q=periodo(w,true);if(!q)return{o:so,l:[],g:pontos(m,so,v1,null)};
  {const x=suaviza(w,7),L=q.L;let me=0,mi=-1;for(let i=L;i+L<w.length;i+=40){let xy=0,xx=0,yy=0;for(let j=0;j<L;j+=2){const a=x[i+j],b=x[i+j-L];xy+=a*b;xx+=a*a;yy+=b*b}const c=xy/(Math.sqrt(xx*yy)||1);if(c>mi){mi=c;me=i}}G0.aprende(q,Math.min(me,w.length-L-1))}
@@ -132,7 +135,7 @@ function analisaGiro(m,marca,fase0){const G0=giro();for(const p of m)G0.poe(p.t,
  // desenho da pista: velocidade media e direcao em cada ponto, fechando o circuito
  const M=V.M,vm=new Float64Array(M+1),dt=new Float64Array(M+1);for(let i=0;i<=M;i++){for(const x of bons){vm[i]+=vT(x.a+x.mapa[i]);dt[i]+=i?(x.mapa[i]-x.mapa[i-1])/1000:0}vm[i]=Math.max(1.5,vm[i]/(bons.length||1));dt[i]/=bons.length||1}
  const h=[0];for(let i=1;i<=M;i++)h.push(h[i-1]+G0.molde[Math.floor((fase+i/M*V.N)%V.N)]*dt[i]);const alvo=Math.round(h[M]/(2*Math.PI))*2*Math.PI,er=h[M]-alvo,pt=[{x:0,y:0,d:0}];for(let i=1;i<=M;i++){const a=h[i]-er*i/M,q=pt[i-1],z=vm[i]*dt[i];pt.push({x:q.x+Math.sin(a)*z,y:q.y+Math.cos(a)*z,d:q.d+z})}const ex=pt[M].x,ey=pt[M].y,D=pt[M].d;for(const q of pt){q.x-=ex*q.d/D;q.y-=ey*q.d/D}
- V.pista=pt;V.v=vT;V.erro=Math.hypot(ex,ey)/D;V.comp=D;V.o=so;V.g=pontos(m,so,v1,V);return V}
+ V.som=li;V.pista=pt;V.v=vT;V.erro=Math.hypot(ex,ey)/D;V.comp=D;V.o=so;V.g=pontos(m,so,v1,V);return V}
 // pontos no lugar dos do GPS, para o mapa e o arquivo
 function pontos(m,so,v1,V){const o=[];if(!so.length)return o;const t0=so[0].t,t1=so.at(-1).t;let x=0,y=0,h=0,j=0;for(let t=t0;t<=t1;t+=200){while(j<so.length-1&&so[j].t<t){j++}const v=v1[j]||0;if(V){const i=Math.max(0,Math.min(V.P.length-1,Math.round((t-V.T[0])/PS))),u=(((V.P[i]-V.fase)%V.N)+V.N)%V.N/V.N,q=V.pista[Math.round(u*V.M)];o.push({t,x:q.x,y:q.y,v,h:null,a:t,u})}else{h+=(so[j].w||0)*.2;x+=Math.sin(h)*v*.2;y+=Math.cos(h)*v*.2;o.push({t,x,y,v,h:null,a:t})}}return o}
 
@@ -167,5 +170,5 @@ function nivel(){let sw=0,up=null,uso=null,e=0,n=0,sx=0,sy=0,q0=0,qu=0;const nor
   le(t,a,parado,rot){const dt=qu?Math.min(.2,(t-qu)/1000):.02;qu=t;if(!up){up=[...a];q0=t}const k=Math.min(1,dt/(parado?1.2:t-q0<2500?1.2:90));up=up.map((x,i)=>x+(a[i]-x)*k);
    if(!uso){if(t-q0<1500)return null;base()}else if(parado){const c=pt(uso,nor(up));if(c<Math.cos(12*RAD)){e++;base()}else if(c<Math.cos(.6*RAD)){const f=e1;uso=nor(up);e1=nor(f.map((x,i)=>x-uso[i]*pt(f,uso)));e2=cr(uso,e1)}}
    sx+=pt(a,e1);sy+=pt(a,e2);if(rot)sw-=pt(rot,uso);n++;if(this.u&&t-this.u<48)return null;const p={t,e,r:sx/n,f:sy/n,w:sw/n*RAD};this.u=t;n=sx=sy=sw=0;return p},u:0}}
-return{RAD,G,local,dif,antes,denso,voltas,melhor,perto,alinha,curvas,aprende,vira,serieG,gGps,gEm,maximos,analisaVoltas,frases,fases,corSetor,giro,periodo,voltasGiro,faseEm,ladoGiro,velGiro,analisaGiro,junta,PS,resumo,eventos,nivel,relogio,FURO}})();
+return{RAD,G,local,dif,antes,denso,voltas,melhor,perto,alinha,curvas,aprende,vira,serieG,gGps,gEm,maximos,analisaVoltas,frases,fases,corSetor,giro,periodo,voltasGiro,faseEm,ladoGiro,velGiro,analisaGiro,ligaSom,junta,PS,resumo,eventos,nivel,relogio,FURO}})();
 if(typeof module!='undefined')module.exports=PistaCalc;

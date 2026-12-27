@@ -30,6 +30,22 @@ async function requestDevice(op){try{await(pronto??=BleClient.initialize({androi
 const Bt=registerPlugin('SerialBt');let ouve=[];
 const serial={async lista(){return(await Bt.lista()).aparelhos},async abre(endereco,dados,caiu){for(const o of ouve)await o.remove();ouve=[await Bt.addListener('dados',e=>dados(e.t)),await Bt.addListener('caiu',()=>caiu())];await Bt.abre({endereco})},async envia(t){await Bt.envia({t})},fecha(){Bt.fecha().catch(()=>{})}};
 
+// ---------- gravar com a tela apagada (GravaService.java) ----------
+// O servico junta os dados e avisa; aqui busca os lotes. O relogio dele e acertado com o da pagina, que nao conta igual quando o celular dorme.
+const Fu=registerPlugin('Fundo');let fo=[],vez=0;
+const deB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),wav=n=>{const b=new DataView(new ArrayBuffer(44)),t=(p,s)=>[...s].forEach((c,i)=>b.setUint8(p+i,c.charCodeAt(0)));t(0,'RIFF');b.setUint32(4,36+n,true);t(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);t(36,'data');b.setUint32(40,n,true);return b.buffer};
+const fundo={async comeca(op,cb){const eu=++vez;await fundo.larga();let recebi=0,indo=false,dif=null,wa=false;const acerta=async()=>{const a=performance.now(),{agora}=await Fu.hora(),b=performance.now();if(b-a<60){const d=(a+b)/2-agora;dif=dif==null||Math.abs(d-dif)>150?d:dif+(d-dif)*.05}};
+  const busca=async()=>{if(indo||eu!=vez)return;indo=true;try{for(let v=0;v<200;v++){const l=await Fu.pega({recebi});if(!l.tem||eu!=vez)break;if(dif==null)dif=performance.now()-(l.somT||0);
+     for(const x of l.gps.split(';')){if(!x)continue;const q=x.split(',');cb.gps({ts:+q[0],a:+q[1]+dif,la:+q[2],lo:+q[3],v:q[4]===''?null:+q[4],h:q[5]===''?null:+q[5],ac:+q[6]})}
+     for(const x of l.mov.split(';')){if(!x)continue;const q=x.split(',').map(Number);cb.mov(q[0]+dif,[q[1],q[2],q[3]],q.length>4?[q[4],q[5],q[6]]:null)}
+     if(l.som){const b=deB64(l.som),i=new Int16Array(b.buffer,0,b.length>>1);cb.som(l.somT+dif,Float32Array.from(i,v=>v/32768))}
+     if(l.audio){const b=deB64(l.audio);cb.audio(new Blob(wa?[b]:[wav(0xffffffff-36),b],{type:'audio/wav'}));wa=true}
+     recebi=l.n;cb.lote()}}catch(e){}indo=false};
+  fo=[await Fu.addListener('lote',busca),await Fu.addListener('parar',async()=>{await busca();cb.parar()}),await Fu.addListener('falha',e=>{const m=document.querySelector('#msg');if(m){m.textContent=e.m;m.style.display='block';setTimeout(()=>m.style.display='none',7000)}})];
+  const r=await Fu.comeca(op);for(let i=0;i<4;i++)await acerta();const tm=setInterval(()=>{if(eu!=vez)clearInterval(tm);else{acerta();busca()}},15000);fundo.busca=busca;return r},
+ async larga(){for(const o of fo)await o.remove();fo=[]},para(){if(!fo.length)return;vez++;Fu.para().catch(()=>{});fundo.larga()}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fundo.busca?.()});
+
 // ---------- voz ----------
 class Fala{constructor(t){this.text=t;this.lang='pt-BR'}}
 const voz={cancel(){TextToSpeech.stop().catch(()=>{})},speak(f){TextToSpeech.speak({text:f.text,lang:f.lang||'pt-BR',rate:1}).catch(()=>{})}};
@@ -44,9 +60,9 @@ const clica=HTMLAnchorElement.prototype.click;
 
 export function instala(){
  document.documentElement.dataset.app='android';
- poe(navigator,'bluetooth',{requestDevice});poe(navigator,'wakeLock',tela);poe(window,'ScanSerial',serial);
+ poe(navigator,'bluetooth',{requestDevice});poe(navigator,'wakeLock',tela);poe(window,'ScanSerial',serial);poe(window,'ScanFundo',fundo);
  poe(window,'SpeechSynthesisUtterance',Fala);poe(window,'speechSynthesis',voz);
- poe(navigator,'canShare',d=>!!d?.files?.length);poe(navigator,'share',async d=>{const f=d.files[0];await envia(f,f.name)});
+ poe(navigator,'canShare',d=>!!d?.files?.length);poe(navigator,'share',async d=>{if(!d.files?.length){try{await Share.share({text:d.text})}catch(e){if(/cancel/i.test(e?.message||''))throw new DOMException('','AbortError');throw e}return}const f=d.files[0];await envia(f,f.name)});
  HTMLAnchorElement.prototype.click=function(){if(this.download&&this.href.startsWith('blob:')){const n=this.download;fetch(this.href).then(r=>r.blob()).then(b=>envia(b,n)).catch(()=>{});return}clica.call(this)};
  SystemBars.setStyle({style:SystemBarsStyle.Dark}).catch(()=>{});
  // botao voltar: fecha janela, sai da tela da corrida, volta ao inicio e so entao sai do aplicativo
