@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- gravacoes tem o caminho da pessoa, e o aplicativo pode guardar a chave da API: nada vai para a nuvem nem para outro celular -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="root" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="file" /><exclude domain="external" /></cloud-backup>
+    <device-transfer><exclude domain="root" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="file" /><exclude domain="external" /></device-transfer>
+</data-extraction-rules>

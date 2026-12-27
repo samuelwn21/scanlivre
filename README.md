@@ -118,3 +118,14 @@ Só entraram os sensores em que a conta bate com uma leitura real gravada na OBD
 [GNU GPL versão 3](LICENSE). Você pode usar, estudar, modificar e até vender. Quem distribuir uma versão modificada precisa abrir o código dela com a mesma licença. Sem garantia.
 
 O arquivo `extras.json` é a exceção: ele vem da OBDb e segue a licença [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Leitores OBD2 comuns
+
+Além da placa ScanLivre, o aplicativo conversa com leitores ELM327 (`elm.js`). No Chrome, só os de Bluetooth de baixa energia (BLE). No aplicativo Android, também os de Bluetooth comum, depois de pareados. São mais lentos que a placa e não fazem o modo Mitsubishi antigo. **Testado só com leitores simulados.**
+
+## Segurança e privacidade
+
+- As gravações, os relatórios e a chave da API ficam só no aparelho.
+- A página só executa código do próprio ScanLivre e só se conecta à Anthropic, ao Open-Meteo, aos mapas e às fontes do Google.
+- O aplicativo só lê o carro. A única escrita é apagar falhas, com confirmação e o motor parado.
+- Achou uma falha de segurança? Avise os autores antes de publicar.

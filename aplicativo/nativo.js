@@ -1,6 +1,6 @@
 // ScanLivre no Android: faz as pecas do celular parecerem com as do Chrome.
 // Assim o resto do codigo e o mesmo do site, e uma correcao vale para os dois.
-import{Capacitor,SystemBars,SystemBarsStyle}from'@capacitor/core';
+import{Capacitor,registerPlugin,SystemBars,SystemBarsStyle}from'@capacitor/core';
 import{App}from'@capacitor/app';
 import{BleClient}from'@capacitor-community/bluetooth-le';
 import{KeepAwake}from'@capacitor-community/keep-awake';
@@ -14,16 +14,21 @@ const poe=(o,k,value)=>Object.defineProperty(o,k,{value,configurable:true,writab
 class Aparelho extends EventTarget{constructor(d){super();this.id=d.deviceId;this.name=d.name;const eu=this;
  this.gatt={connected:false,
   async connect(){await BleClient.connect(eu.id,()=>{eu.gatt.connected=false;eu.dispatchEvent(new Event('gattserverdisconnected'))});eu.gatt.connected=true;
-   return{getPrimaryService:async s=>({getCharacteristic:async c=>new Canal(eu.id,s,c)})}},
+   return{getPrimaryService:async s=>({getCharacteristic:async c=>new Canal(eu.id,s,c)}),getPrimaryServices:async()=>(await BleClient.getServices(eu.id)).map(s=>({uuid:s.uuid.toLowerCase(),getCharacteristics:async()=>s.characteristics.map(c=>new Canal(eu.id,s.uuid,c.uuid,c.properties))}))}},
   disconnect(){eu.gatt.connected=false;BleClient.disconnect(eu.id).catch(()=>{})}}}}
-class Canal extends EventTarget{constructor(d,s,c){super();Object.assign(this,{d,s,c,value:null})}
+class Canal extends EventTarget{constructor(d,s,c,p){super();Object.assign(this,{d,s,c,uuid:c,properties:p||{},value:null})}
  async startNotifications(){await BleClient.startNotifications(this.d,this.s,this.c,v=>{this.value=v;this.dispatchEvent(new Event('characteristicvaluechanged'))});return this}
- async writeValueWithResponse(b){const u=ArrayBuffer.isView(b)?b:new Uint8Array(b);await BleClient.write(this.d,this.s,this.c,new DataView(u.buffer,u.byteOffset,u.byteLength))}}
+ async writeValueWithResponse(b){const u=ArrayBuffer.isView(b)?b:new Uint8Array(b);await BleClient.write(this.d,this.s,this.c,new DataView(u.buffer,u.byteOffset,u.byteLength))}
+ async writeValueWithoutResponse(u){await BleClient.writeWithoutResponse(this.d,this.s,this.c,new DataView(u.buffer,u.byteOffset,u.byteLength))}}
 let pronto=null;
 async function requestDevice(op){try{await(pronto??=BleClient.initialize({androidNeverForLocation:true}))}catch(e){pronto=null;throw Error('Sem permissão de Bluetooth. Libere nas configurações do celular, em Aplicativos, ScanLivre, Permissões.')}
  if(!await BleClient.isEnabled())try{await BleClient.requestEnable()}catch(e){throw Error('Ligue o Bluetooth do celular e tente de novo.')}
  await BleClient.setDisplayStrings({scanning:'Procurando o leitor',cancel:'Cancelar',availableDevices:'Leitores por perto',noDeviceFound:'Nenhum leitor encontrado'});
- const s=op?.filters?.find(f=>f.services)?.services;try{return new Aparelho(await BleClient.requestDevice({services:s,optionalServices:op?.optionalServices}))}catch(e){throw new DOMException('Nenhum aparelho escolhido.','NotFoundError')}}
+ const s=op?.filters?.find(f=>f.services)?.services;try{return new Aparelho(await BleClient.requestDevice(op?.todos?{optionalServices:op.optionalServices,displayMode:'list'}:{services:s,optionalServices:op?.optionalServices}))}catch(e){throw new DOMException('Nenhum aparelho escolhido.','NotFoundError')}}
+
+// ---------- Bluetooth comum, dos leitores ELM327 mais baratos (SerialBt.java) ----------
+const Bt=registerPlugin('SerialBt');let ouve=[];
+const serial={async lista(){return(await Bt.lista()).aparelhos},async abre(endereco,dados,caiu){for(const o of ouve)await o.remove();ouve=[await Bt.addListener('dados',e=>dados(e.t)),await Bt.addListener('caiu',()=>caiu())];await Bt.abre({endereco})},async envia(t){await Bt.envia({t})},fecha(){Bt.fecha().catch(()=>{})}};
 
 // ---------- voz ----------
 class Fala{constructor(t){this.text=t;this.lang='pt-BR'}}
@@ -39,7 +44,7 @@ const clica=HTMLAnchorElement.prototype.click;
 
 export function instala(){
  document.documentElement.dataset.app='android';
- poe(navigator,'bluetooth',{requestDevice});poe(navigator,'wakeLock',tela);
+ poe(navigator,'bluetooth',{requestDevice});poe(navigator,'wakeLock',tela);poe(window,'ScanSerial',serial);
  poe(window,'SpeechSynthesisUtterance',Fala);poe(window,'speechSynthesis',voz);
  poe(navigator,'canShare',d=>!!d?.files?.length);poe(navigator,'share',async d=>{const f=d.files[0];await envia(f,f.name)});
  HTMLAnchorElement.prototype.click=function(){if(this.download&&this.href.startsWith('blob:')){const n=this.download;fetch(this.href).then(r=>r.blob()).then(b=>envia(b,n)).catch(()=>{});return}clica.call(this)};

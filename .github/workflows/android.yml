@@ -1,41 +1,54 @@
 # Monta o aplicativo Android de teste. O arquivo fica em Actions, na execucao, em "Artifacts".
+# As acoes ficam presas a um codigo exato, para ninguem trocar o conteudo por baixo.
 name: Aplicativo Android
 on:
   push:
     branches: [android]
   workflow_dispatch:
-permissions:
-  contents: write # so para guardar o arquivo no ramo apk-teste
+permissions: {}
 jobs:
   monta:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: aplicativo
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 24
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: 21
-      - run: npm ci
+      - run: npm ci --ignore-scripts && npm rebuild esbuild
+      - run: npm audit --audit-level=high
       - run: npm run monta
       - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
         working-directory: aplicativo/android
       - run: mkdir -p ../saida && cp android/app/build/outputs/apk/debug/app-debug.apk "../saida/ScanLivre-teste-0.1.${GITHUB_RUN_NUMBER}.apk"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ScanLivre-teste
           path: saida/*.apk
           retention-days: 30
-      # ramo com um unico arquivo, sempre o mais novo, sem historico
+  # so esta parte pode escrever no repositorio, e ela nao roda codigo de ninguem
+  guarda:
+    needs: monta
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
       - run: |
-          cd ../saida && git init -q -b apk-teste && git add *.apk
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n ScanLivre-teste -D saida
+          cd saida && sha256sum *.apk > SHA256.txt && git init -q -b apk-teste && git add .
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Aplicativo de teste 0.1.${GITHUB_RUN_NUMBER}"
-          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -q -f "https://github.com/${GITHUB_REPOSITORY}.git" apk-teste
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q -f "https://github.com/${GITHUB_REPOSITORY}.git" apk-teste
         env:
-          TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}

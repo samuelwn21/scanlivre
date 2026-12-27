@@ -1,14 +1,12 @@
 package io.github.samuelwn21.scanlivre;
 
 import android.os.Bundle;
-import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
-
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(SerialBt.class);
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
     }
 }

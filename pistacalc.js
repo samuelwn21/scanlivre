@@ -136,6 +136,23 @@ function analisaGiro(m,marca,fase0){const G0=giro();for(const p of m)G0.poe(p.t,
 // pontos no lugar dos do GPS, para o mapa e o arquivo
 function pontos(m,so,v1,V){const o=[];if(!so.length)return o;const t0=so[0].t,t1=so.at(-1).t;let x=0,y=0,h=0,j=0;for(let t=t0;t<=t1;t+=200){while(j<so.length-1&&so[j].t<t){j++}const v=v1[j]||0;if(V){const i=Math.max(0,Math.min(V.P.length-1,Math.round((t-V.T[0])/PS))),u=(((V.P[i]-V.fase)%V.N)+V.N)%V.N/V.N,q=V.pista[Math.round(u*V.M)];o.push({t,x:q.x,y:q.y,v,h:null,a:t,u})}else{h+=(so[j].w||0)*.2;x+=Math.sin(h)*v*.2;y+=Math.cos(h)*v*.2;o.push({t,x,y,v,h:null,a:t})}}return o}
 
+// ---------- GPS e movimento juntos ----------
+// O GPS diz onde o carro esta uma vez por segundo; o giroscopio e o acelerometro dizem o que aconteceu no meio.
+// Filtro de Kalman para a frente e suavizador para tras (RTS). Estado: x, y, direcao, velocidade e o erro fixo dos dois sensores.
+function junta(g,m){const i0=g.findIndex(p=>p.h!=null&&p.v>3),ep=aprende(g,m);if(i0<0||!Object.keys(ep).length||g.at(-1).t-g[0].t>45*6e4)return null;const rel=relogio(g),o=[];for(const p of m){const e=ep[p.e];if(e){const[,f]=vira(p,e.ang);o.push({t:p.t-rel+e.at,f:f*G,w:p.w})}}if(o.length<200)return null;
+ const mul=(A,B)=>{const C=new Float64Array(36);for(let i=0;i<6;i++)for(let k=0;k<6;k++){const a=A[i*6+k];if(a)for(let j=0;j<6;j++)C[i*6+j]+=a*B[k*6+j]}return C},tr=A=>{const C=new Float64Array(36);for(let i=0;i<6;i++)for(let j=0;j<6;j++)C[j*6+i]=A[i*6+j];return C},
+ inv=A=>{const M=[];for(let i=0;i<6;i++)M.push([...A.slice(i*6,i*6+6),...Array.from({length:6},(_,j)=>i==j?1:0)]);for(let c=0;c<6;c++){let p=c;for(let r=c+1;r<6;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c]||1e-12;for(let j=0;j<12;j++)M[c][j]/=d;for(let r=0;r<6;r++)if(r!=c){const f=M[r][c];if(f)for(let j=0;j<12;j++)M[r][j]-=f*M[c][j]}}const C=new Float64Array(36);for(let i=0;i<6;i++)for(let j=0;j<6;j++)C[i*6+j]=M[i][j+6];return C},wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),SP=2.6;
+ const p0=g[i0],st=[];let x=[p0.x,p0.y,p0.h*RAD,p0.v,0,0],P=new Float64Array(36);[4,4,.05,1,.0004,.04].forEach((v,i)=>P[i*7]=v);let k=i0+1,j=Math.max(0,antes(o,p0.t)),t=p0.t;st.push({t,x:[...x],P:P.slice(),xp:x,Pp:P,F:null});
+ while(k<g.length){const t2=Math.min(t+100,g[k].t),dt=(t2-t)/1000;let f=0,w=0,n=0;while(j<o.length&&o[j].t<=t2){if(o[j].t>t-60){f+=o[j].f;w+=o[j].w;n++}j++}if(n){f/=n;w/=n}else if(o[j-1]&&t2-o[j-1].t<250){f=o[j-1].f;w=o[j-1].w;n=1}
+  const a=(n?f:0)-x[5],q=(n?w:0)-x[4],h=x[2]+q*dt/2,v=Math.max(0,x[3]+a*dt),vm=(x[3]+v)/2,F=new Float64Array(36);for(let i=0;i<6;i++)F[i*7]=1;F[2]=Math.cos(h)*vm*dt;F[3]=Math.sin(h)*dt;F[8]=-Math.sin(h)*vm*dt;F[9]=Math.cos(h)*dt;F[16]=-dt;F[23]=-dt;
+  x=[x[0]+Math.sin(h)*vm*dt,x[1]+Math.cos(h)*vm*dt,x[2]+q*dt,v,x[4],x[5]];P=mul(mul(F,P),tr(F));[.02,.02,n?.0008:.3,n?.5:9,1e-7,2e-4].forEach((v,i)=>P[i*7]+=v*dt);t=t2;const xp=[...x],Pp=P.slice();
+  if(t>=g[k].t){const z=g[k++];for(const[i,val,r]of[[0,z.x,SP],[1,z.y,SP],[3,z.v,.06],...(z.h!=null&&z.v>3?[[2,z.h*RAD,.0012]]:[])]){const e=i==2?wr(val-x[2]):val-x[i],S=P[i*7]+r;if(e*e>S*25)continue;const c=[0,1,2,3,4,5].map(n=>P[n*6+i]/S),Q=P.slice();for(let n=0;n<6;n++){x[n]+=c[n]*e;for(let b=0;b<6;b++)Q[n*6+b]-=c[n]*P[i*6+b]}P=Q}}
+  st.push({t,x:[...x],P:P.slice(),xp,Pp,F})}
+ for(let i=st.length-2;i>=0;i--){const a=st[i],b=st[i+1],C=mul(mul(a.P,tr(b.F)),inv(b.Pp));for(let n=0;n<6;n++){let s=0;for(let q=0;q<6;q++)s+=C[n*6+q]*(b.x[q]-b.xp[q]);a.x[n]+=s}b.P=b.Pp=b.F=null}
+ // sem GPS por mais de 8 s nem o movimento segura: deixa o buraco aparecer
+ let u=i0;const r=g.slice(0,i0);for(const s of st){while(u<g.length-2&&g[u+1].t<=s.t)u++;if(g[u+1].t-g[u].t>8000&&s.t>g[u].t)continue;const v=Math.max(0,s.x[3]);r.push({t:s.t,x:s.x[0],y:s.x[1],v:v<.35?0:v,h:v<1?null:((s.x[2]/RAD)%360+360)%360,a:s.t+rel})}
+ return r.every(p=>Number.isFinite(p.x+p.y+p.v))?r:null}
+
 // ---------- trajeto ----------
 function resumo(g,o){let d=0,par=0,furo=0,vm=0;for(let i=1;i<g.length;i++){const a=g[i-1],b=g[i],T=b.t-a.t,n=Math.hypot(b.x-a.x,b.y-a.y);vm=Math.max(vm,b.v);if(T>FURO){furo+=T;d+=n;continue}const v=(a.v+b.v)/2;if(v<.8)par+=T;else d+=v*T/1000}
  const ms=g.length?g.at(-1).t-g[0].t:0;return{ms,d,par,furo,vm,mg:ms?d/ms*1000:0,ma:ms-par>1000?d/(ms-par)*1000:0,mx:maximos(o)}}
@@ -150,5 +167,5 @@ function nivel(){let sw=0,up=null,uso=null,e=0,n=0,sx=0,sy=0,q0=0,qu=0;const nor
   le(t,a,parado,rot){const dt=qu?Math.min(.2,(t-qu)/1000):.02;qu=t;if(!up){up=[...a];q0=t}const k=Math.min(1,dt/(parado?1.2:t-q0<2500?1.2:90));up=up.map((x,i)=>x+(a[i]-x)*k);
    if(!uso){if(t-q0<1500)return null;base()}else if(parado){const c=pt(uso,nor(up));if(c<Math.cos(12*RAD)){e++;base()}else if(c<Math.cos(.6*RAD)){const f=e1;uso=nor(up);e1=nor(f.map((x,i)=>x-uso[i]*pt(f,uso)));e2=cr(uso,e1)}}
    sx+=pt(a,e1);sy+=pt(a,e2);if(rot)sw-=pt(rot,uso);n++;if(this.u&&t-this.u<48)return null;const p={t,e,r:sx/n,f:sy/n,w:sw/n*RAD};this.u=t;n=sx=sy=sw=0;return p},u:0}}
-return{RAD,G,local,dif,antes,denso,voltas,melhor,perto,alinha,curvas,aprende,vira,serieG,gGps,gEm,maximos,analisaVoltas,frases,fases,corSetor,giro,periodo,voltasGiro,faseEm,ladoGiro,velGiro,analisaGiro,PS,resumo,eventos,nivel,relogio,FURO}})();
+return{RAD,G,local,dif,antes,denso,voltas,melhor,perto,alinha,curvas,aprende,vira,serieG,gGps,gEm,maximos,analisaVoltas,frases,fases,corSetor,giro,periodo,voltasGiro,faseEm,ladoGiro,velGiro,analisaGiro,junta,PS,resumo,eventos,nivel,relogio,FURO}})();
 if(typeof module!='undefined')module.exports=PistaCalc;
