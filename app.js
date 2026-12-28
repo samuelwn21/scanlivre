@@ -11,7 +11,7 @@ const CARROS=[
  {id:'fox',n:'VW Fox 2015 1.6 MSI',nota:'Usa a rede CAN. Falhas, sensores e lambda funcionam pelo OBD2 padrão. As leituras próprias da Volkswagen ainda são uma tentativa: vieram do Polo, do T-Cross e do Nivus.'},
  {id:'nivus',n:'VW Nivus 2021',nota:'Usa a rede CAN. Falhas e sensores do motor funcionam pelo OBD2 padrão. Na tela Sensores tem também os próprios da Volkswagen, com câmbio, freios e bateria.'},
  {id:'a3',n:'Audi A3 8L 2001',nota:'Usa a linha K, que é mais lenta. Se não conectar aqui, o motivo provável é a central só falar o protocolo antigo da Volkswagen, que é a próxima etapa.'},
- {id:'clio',n:'Renault Clio 2014',nota:'Usa a rede CAN (testado num carro). Neste carro o avanço da ignição aparece com número errado: não use esse valor.'},
+ {id:'clio',n:'Renault Clio 2014',nota:'Usa a rede CAN (testado num carro). O avanço da ignição faz sentido com o motor acelerado. Na marcha lenta ele marca perto de −30°, e isso ainda falta conferir com pistola de ponto.'},
  {id:'p2008',n:'Peugeot 2008 THP',nota:'Deve usar a rede CAN. Falhas, sensores e lambda funcionam pelo OBD2 padrão.'},
  {id:'cherokee',n:'Grand Cherokee 2002 V8 4.7',nota:'Deve usar o J1850, no pino 2 do OBD. Precisa da plaquinha J1850 ligada na placa principal. Olhe se a tomada do carro tem contato no pino 2.'},
  {id:'pajero',n:'Pajero Full 2004 diesel',nota:'Não fala OBD2 padrão. Use a tela Mitsu.'},
