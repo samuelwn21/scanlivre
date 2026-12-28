@@ -101,6 +101,7 @@ public class GravaService extends Service implements SensorEventListener, Locati
     }
 
     private SensorManager sm;
+    private float pressao = 0;
     private LocationManager lm;
     private PowerManager.WakeLock acordado;
     private HandlerThread linha;
@@ -144,13 +145,17 @@ public class GravaService extends Service implements SensorEventListener, Locati
         mao = new Handler(linha.getLooper());
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         acordado = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ScanLivre:gravacao");
-        acordado.acquire(5 * 60 * 60 * 1000L);
+        acordado.acquire(10 * 60 * 60 * 1000L);
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         Sensor a = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER), w = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
         if (!i.getBooleanExtra("mov", true)) a = w = null; // log so do carro: nao precisa do movimento
         if (w != null) sm.registerListener(this, w, 20000, mao);
         if (a != null) sm.registerListener(this, a, 20000, mao);
         if (g) {
+            // pressao do ar: poucos celulares tem, mas mede subida bem melhor que o GPS
+            pressao = 0;
+            Sensor b = sm.getDefaultSensor(Sensor.TYPE_PRESSURE);
+            if (b != null) sm.registerListener(this, b, 200000, mao);
             lm = (LocationManager) getSystemService(LOCATION_SERVICE);
             try {
                 lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, this, linha.getLooper());
@@ -200,6 +205,10 @@ public class GravaService extends Service implements SensorEventListener, Locati
             temGiro = true;
             return;
         }
+        if (e.sensor.getType() == Sensor.TYPE_PRESSURE) {
+            pressao = pressao == 0 ? e.values[0] : pressao + (e.values[0] - pressao) * 0.2f;
+            return;
+        }
         // relogio do evento: o mesmo do elapsedRealtime na grande maioria dos aparelhos. Se nao for, usa a hora de agora
         double t = e.timestamp / 1e6, h = SystemClock.elapsedRealtimeNanos() / 1e6;
         if (Math.abs(h - t) > 3000) t = h;
@@ -211,10 +220,17 @@ public class GravaService extends Service implements SensorEventListener, Locati
     @Override
     public void onAccuracyChanged(Sensor s, int a) {}
 
+    // altitude so quando o GPS confia nela
+    private static String altura(Location l) {
+        if (!l.hasAltitude()) return "";
+        if (android.os.Build.VERSION.SDK_INT >= 26 && l.hasVerticalAccuracy() && l.getVerticalAccuracyMeters() > 40) return "";
+        return String.format(Locale.ROOT, "%.1f", l.getAltitude());
+    }
+
     @Override
     public void onLocationChanged(Location l) {
         synchronized (TRAVA) {
-            if (cabe()) gps.append(String.format(Locale.ROOT, "%d,%.1f,%.7f,%.7f,%s,%s,%.1f;", l.getTime(), l.getElapsedRealtimeNanos() / 1e6, l.getLatitude(), l.getLongitude(), l.hasSpeed() ? String.format(Locale.ROOT, "%.3f", l.getSpeed()) : "", l.hasBearing() ? String.format(Locale.ROOT, "%.2f", l.getBearing()) : "", l.hasAccuracy() ? l.getAccuracy() : 99f));
+            if (cabe()) gps.append(String.format(Locale.ROOT, "%d,%.1f,%.7f,%.7f,%s,%s,%.1f,%s,%s;", l.getTime(), l.getElapsedRealtimeNanos() / 1e6, l.getLatitude(), l.getLongitude(), l.hasSpeed() ? String.format(Locale.ROOT, "%.3f", l.getSpeed()) : "", l.hasBearing() ? String.format(Locale.ROOT, "%.2f", l.getBearing()) : "", l.hasAccuracy() ? l.getAccuracy() : 99f, altura(l), pressao > 0 ? String.format(Locale.ROOT, "%.2f", pressao) : ""));
         }
     }
 

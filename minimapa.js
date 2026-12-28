@@ -21,13 +21,13 @@ function le(buf){const b=new Uint8Array(buf),txt=new TextDecoder();let i=0;
 function rotulo(n,g,l){let t=0;const c=l.slice(1).map((p,i)=>{const d=Math.hypot(p[0]-l[i][0],p[1]-l[i][1]);t+=d;return d});let k=0,m=t/2;while(k<c.length-1&&m>c[k])m-=c[k++];const a=l[k],b=l[k+1],f=c[k]?m/c[k]:0;return{n:n.slice(0,60),g,x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,a:Math.atan2(b[1]-a[1],b[0]-a[0]),t}}
 
 const tijolos=new Map();let molde=null,erro=false;
-async function busca(k,x,y){const t={q:performance.now()};tijolos.set(k,t);
- try{molde??=fetch(SERVICO).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>j.tiles[0]);const u=(await molde).replace('{z}',Z).replace('{x}',x).replace('{y}',y),r=await fetch(u);if(r.status==404||r.status==204){t.d=null;return}if(!r.ok)throw 0;Object.assign(t,{d:le(await r.arrayBuffer())});erro=false}
+async function busca(k,x,y,z){const t={q:performance.now()};tijolos.set(k,t);
+ try{molde??=fetch(SERVICO).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>j.tiles[0]);const u=(await molde).replace('{z}',z).replace('{x}',x).replace('{y}',y),r=await fetch(u);if(r.status==404||r.status==204){t.d=null;return}if(!r.ok)throw 0;Object.assign(t,{d:le(await r.arrayBuffer())});erro=false}
  catch(e){molde=null;erro=true;setTimeout(()=>tijolos.delete(k),8000)}
  while(tijolos.size>48)tijolos.delete(tijolos.keys().next().value)}
 
 // pedacos do mapa em volta de (cx,cy), em unidades de tijolo. Pede os que faltam
-export function perto(cx,cy,rx,ry){const v=[];for(let y=Math.floor(cy-ry);y<=Math.floor(cy+ry);y++)for(let x=Math.floor(cx-rx);x<=Math.floor(cx+rx);x++){if(y<0||y>=2**Z)continue;const k=x+'/'+y,t=tijolos.get(k);if(!t)busca(k,x,y);else{tijolos.delete(k);tijolos.set(k,t);if(t.d)v.push([x,y,t.d])}}return v}
+export function perto(cx,cy,rx,ry,z=Z){const v=[];for(let y=Math.floor(cy-ry);y<=Math.floor(cy+ry);y++)for(let x=Math.floor(cx-rx);x<=Math.floor(cx+rx);x++){if(y<0||y>=2**z)continue;const k=(z==Z?'':z+':')+x+'/'+y,t=tijolos.get(k);if(!t)busca(k,x,y,z);else{tijolos.delete(k);tijolos.set(k,t);if(t.d)v.push([x,y,t.d])}}return v}
 export const semRede=()=>erro;
 // ruas e agua. O desenho ja deve estar centrado e girado; T e o tamanho do tijolo em pixels
 export function ruas(g,vis,cx,cy,T,larg,cor){g.lineJoin=g.lineCap='round';const com=fn=>{for(const[x,y,d]of vis){const e=T/d.ext;g.save();g.translate((x-cx)*T,(y-cy)*T);g.scale(e,e);g.beginPath();g.rect(0,0,d.ext,d.ext);g.clip();fn(d,e);g.restore()}};

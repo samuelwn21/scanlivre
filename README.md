@@ -41,7 +41,9 @@ A tela Logs grava vários sensores ao mesmo tempo e fica só no aparelho. Tem gr
 
 A tela Pista cronometra voltas e grava trajetos com o GPS e o acelerômetro do celular, e não precisa do leitor. Na volta: tempo, diferença ao vivo para a melhor, força G, setores automáticos, comparação curva a curva e bateria de kart com classificação e corrida. No track day e no trajeto dá para gravar junto os sensores do carro, já com uma seleção pronta. Um botão pede ao Claude onde a pessoa foi bem e onde melhorar: vão só números, sem latitude nem longitude. No trajeto: tempo, médias, paradas, freadas, arrancadas e curvas fortes. As contas ficam em `pistacalc.js` e o exemplo simulado em `pistaexemplo.js`. **Testada só com dados simulados.** No Chrome, o GPS costuma dar uma posição por segundo, então o tempo de volta vai até o décimo. A tela precisa ficar ligada com o aplicativo aberto.
 
-Na lista de carros também tem **Kart**. O aplicativo muda todo: painel com um kart 3D (desenho próprio), velocidade, força G e tempo de volta, sem as telas de OBD2. Esses números vêm do celular; sem GPS nem gravação, aparece um kart simulado, com aviso. O painel mostra a diferença para a melhor volta (verde ganhando, vermelho perdendo), os três setores (roxo: melhor da sessão, verde: melhorou, amarelo: piorou) e a volta ideal, que soma os melhores setores.
+**Trilha de moto:** distância, média, tempo rodando e parado, subida e descida, força G e inclinação estimada. **Rally:** parcial que zera num toque, total, ajuste do hodômetro e adiantado ou atrasado contra a média pedida, para prova de regularidade ou trilha de jipe. A altitude vem do GPS (ou do barômetro, se o celular tiver) e erra alguns metros. Na análise, o mapa e os gráficos aproximam juntos, com as ruas por baixo se a pessoa quiser. **Testados só com dados simulados.**
+
+O botão **Correr de kart** liga o modo kart. O aplicativo muda todo: painel com um kart 3D (desenho próprio), velocidade, força G e tempo de volta, sem as telas de OBD2. Esses números vêm do celular; sem GPS nem gravação, aparece um kart simulado, com aviso. O painel mostra a diferença para a melhor volta (verde ganhando, vermelho perdendo), os três setores (roxo: melhor da sessão, verde: melhorou, amarelo: piorou) e a volta ideal, que soma os melhores setores.
 
 **Bateria:** os minutos da classificação e da corrida são só uma referência. A classificação termina quando o kart para no grid, e a corrida começa quando ele sai. Parada curta no meio não conta como fim.
 
@@ -105,11 +107,15 @@ O que mais falta é teste em carro. Abra uma issue com modelo, ano, motor, proto
 
 Só entraram os sensores em que a conta bate com uma leitura real gravada na OBDb. O ScanLivre ainda não testou nenhum deles em carro. Audi A3 2001, Grand Cherokee 2002 e Pajero não têm dados desse tipo.
 
+**Biblioteca de carros.** Além desses, o buscador tem mais 126 modelos vindos da OBDb (`carros.json` e `biblioteca.json`, montados por `biblioteca/importa.py`). Só entra pedido de leitura (serviços 21 e 22), com resposta gravada de carro real e valor que faz sentido. **Nenhum foi testado pelo ScanLivre.** BMW, Mini, alguns Toyota, Honda, Fiat, Jeep e RAM precisam de leitor ELM327, porque a placa ainda não faz esse tipo de pergunta. Se você testar um, abra uma issue contando.
+
+O aplicativo também sugere o carro pelo chassi (marca e, nas Américas, ano). Isso acontece só no aparelho, e a pessoa confirma.
+
 ## Créditos
 
 | Projeto | O que veio dele | Licença |
 |---|---|---|
-| [OBDb](https://github.com/OBDb) | Sensores da montadora, em `extras.json`, selecionados e traduzidos | CC BY-SA 4.0 |
+| [OBDb](https://github.com/OBDb) | Sensores da montadora, em `extras.json`, `biblioteca.json` e `carros.json`, selecionados e traduzidos | CC BY-SA 4.0 |
 | [AndrOBD](https://github.com/fr3ts0n/AndrOBD) | Falhas em português, em `falhas_pt.json`, com correções | GPL versão 3 |
 | [OBDex](https://github.com/foerbsnavi/OBDex) | Falhas em inglês, em `codigos.json` | CC0 |
 
@@ -117,7 +123,7 @@ Só entraram os sensores em que a conta bate com uma leitura real gravada na OBD
 
 [GNU GPL versão 3](LICENSE). Você pode usar, estudar, modificar e até vender. Quem distribuir uma versão modificada precisa abrir o código dela com a mesma licença. Sem garantia.
 
-O arquivo `extras.json` é a exceção: ele vem da OBDb e segue a licença [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Os arquivos `extras.json`, `biblioteca.json` e `carros.json` são a exceção: eles vêm da OBDb e seguem a licença [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## Leitores OBD2 comuns
 
@@ -148,6 +154,10 @@ O Claude só lê: estado, sensores, falhas e gravações. Não existe pedido de 
 |---|---|---|
 | Voltas, setores e fases da bateria | não | sim |
 | Contagem sem GPS | não | sim |
+| Moto, rally, altitude e inclinação | não | sim |
+| Biblioteca de carros, BMW e CAN de 29 bits | não | sim, com respostas gravadas e leitor imitado |
+| Reconhecer o carro pelo chassi | não | sim |
+| Barra da sonda lambda | não | sim |
 | Som do motor | não | sim, com som gerado |
 | Gravação com a tela apagada | não | sim, com o serviço do Android imitado |
 | Leitores ELM327 comuns | sim, em ASX 2011 e Fox 2015: sensores comuns | sim |

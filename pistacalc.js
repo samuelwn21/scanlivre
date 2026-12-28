@@ -142,7 +142,7 @@ function pontos(m,so,v1,V){const o=[];if(!so.length)return o;const t0=so[0].t,t1
 // ---------- GPS e movimento juntos ----------
 // O GPS diz onde o carro esta uma vez por segundo; o giroscopio e o acelerometro dizem o que aconteceu no meio.
 // Filtro de Kalman para a frente e suavizador para tras (RTS). Estado: x, y, direcao, velocidade e o erro fixo dos dois sensores.
-function junta(g,m){const i0=g.findIndex(p=>p.h!=null&&p.v>3),ep=aprende(g,m);if(i0<0||!Object.keys(ep).length||g.at(-1).t-g[0].t>45*6e4)return null;const rel=relogio(g),o=[];for(const p of m){const e=ep[p.e];if(e){const[,f]=vira(p,e.ang);o.push({t:p.t-rel+e.at,f:f*G,w:p.w})}}if(o.length<200)return null;
+function junta(g,m,ep0){const i0=g.findIndex(p=>p.h!=null&&p.v>3);let ep=aprende(g,m);if(!Object.keys(ep).length&&ep0)ep=ep0;if(i0<0||!Object.keys(ep).length||g.at(-1).t-g[0].t>45*6e4)return null;const rel=relogio(g),o=[];for(const p of m){const e=ep[p.e];if(e){const[,f]=vira(p,e.ang);o.push({t:p.t-rel+e.at,f:f*G,w:p.w})}}if(o.length<200)return null;
  const mul=(A,B)=>{const C=new Float64Array(36);for(let i=0;i<6;i++)for(let k=0;k<6;k++){const a=A[i*6+k];if(a)for(let j=0;j<6;j++)C[i*6+j]+=a*B[k*6+j]}return C},tr=A=>{const C=new Float64Array(36);for(let i=0;i<6;i++)for(let j=0;j<6;j++)C[j*6+i]=A[i*6+j];return C},
  inv=A=>{const M=[];for(let i=0;i<6;i++)M.push([...A.slice(i*6,i*6+6),...Array.from({length:6},(_,j)=>i==j?1:0)]);for(let c=0;c<6;c++){let p=c;for(let r=c+1;r<6;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c]||1e-12;for(let j=0;j<12;j++)M[c][j]/=d;for(let r=0;r<6;r++)if(r!=c){const f=M[r][c];if(f)for(let j=0;j<12;j++)M[r][j]-=f*M[c][j]}}const C=new Float64Array(36);for(let i=0;i<6;i++)for(let j=0;j<6;j++)C[i*6+j]=M[i][j+6];return C},wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),SP=2.6;
  const p0=g[i0],st=[];let x=[p0.x,p0.y,p0.h*RAD,p0.v,0,0],P=new Float64Array(36);[4,4,.05,1,.0004,.04].forEach((v,i)=>P[i*7]=v);let k=i0+1,j=Math.max(0,antes(o,p0.t)),t=p0.t;st.push({t,x:[...x],P:P.slice(),xp:x,Pp:P,F:null});
@@ -155,6 +155,33 @@ function junta(g,m){const i0=g.findIndex(p=>p.h!=null&&p.v>3),ep=aprende(g,m);if
  // sem GPS por mais de 8 s nem o movimento segura: deixa o buraco aparecer
  let u=i0;const r=g.slice(0,i0);for(const s of st){while(u<g.length-2&&g[u+1].t<=s.t)u++;if(g[u+1].t-g[u].t>8000&&s.t>g[u].t)continue;const v=Math.max(0,s.x[3]);r.push({t:s.t,x:s.x[0],y:s.x[1],v:v<.35?0:v,h:v<1?null:((s.x[2]/RAD)%360+360)%360,a:s.t+rel})}
  return r.every(p=>Number.isFinite(p.x+p.y+p.v))?r:null}
+
+// trajeto comprido: faz em pedacos de 15 min, com folga dos dois lados. Onde o movimento nao ajuda, fica so o GPS
+async function juntaLonga(g,m,respira){const j=await emPedacos(g,m,respira);if(!j)return null;
+ // trava de seguranca: onde a conta se afasta mais de 8 m do GPS (celular mexido, por exemplo), vale o GPS puro
+ const mau=new Uint8Array(g.length);let i=0,n=0;for(let k=0;k<g.length;k++){while(i<j.length-1&&j[i+1].t<=g[k].t)i++;const a=j[i],b=j[i+1]||a,u=b.t>a.t?Math.max(0,Math.min(1,(g[k].t-a.t)/(b.t-a.t))):0;if(Math.hypot(a.x+(b.x-a.x)*u-g[k].x,a.y+(b.y-a.y)*u-g[k].y)>8){n++;for(let q=Math.max(0,k-3);q<=Math.min(g.length-1,k+3);q++)mau[q]=1}}
+ if(!n)return j;if(n>g.length*.4)return null;const o=[];i=0;for(let k=0;k<g.length;k++){const fim=k+1<g.length?g[k+1].t:1/0;while(i<j.length&&j[i].t<g[k].t)i++;if(mau[k])o.push(g[k]);else while(i<j.length&&j[i].t<fim)o.push(j[i++])}return o}
+async function emPedacos(g,m,respira){if(g.length<10||m.length<200)return null;const T=g.at(-1).t;if(T-g[0].t<=2e6)return junta(g,m);const ep=aprende(g,m),rel=relogio(g),J=9e5,F=2e4,o=[];if(!Object.keys(ep).length)return null;let ok=0;
+ for(let t=g[0].t;t<=T;t+=J){const c=(l,a,b)=>l.slice(Math.max(0,antes(l,a)),antes(l,b)+1),q=c(g,t-F,t+J+F),r=q.length>10?junta(q,c(m,t-F+rel-2e3,t+J+F+rel+2e3),ep):null;if(r)ok++;for(const p of r||q)if(p.t>=t&&p.t<t+J)o.push(p);await respira?.()}
+ return ok?o:null}
+
+// ---------- altitude, subida e inclinacao ----------
+const vaiVolta=(l,tau)=>{for(const s of[1,-1]){let y=null,u=0;for(let i=s>0?0:l.length-1;i>=0&&i<l.length;i+=s){const p=l[i];y=y==null?p.v:y+(p.v-y)*(1-Math.exp(-Math.abs(p.t-u)/tau));u=p.t;p.v=y}}return l},meio=l=>[...l].sort((a,b)=>a-b)[l.length>>1];
+// g com al (altitude do GPS, m) e b (pressao do ar, hPa, so em celular com barometro). O GPS erra varios metros na altura, entao so conta subida que passa do erro
+function alturas(g){const com=g.filter(p=>p.al!=null),B=g.filter(p=>p.b>300&&p.b<1100),baro=B.length>30&&B.length>g.length*.8;if(!baro&&(com.length<20||com.length<g.length*.5))return null;let l;
+ if(baro){const h=p=>44330*(1-(p.b/1013.25)**.1903),q=com.filter(p=>p.b>300).map(p=>p.al-h(p)),d=q.length?meio(q):0;l=B.map(p=>({t:p.t,v:h(p)+d,s:p.v}))}
+ else l=com.map((p,i)=>({t:p.t,v:meio(com.slice(Math.max(0,i-2),i+3).map(x=>x.al)),s:p.v}));
+ // parado a altura nao muda: usa a media da parada
+ for(let i=0;i<l.length;i++)if(l[i].s<.5){let k=i,s=0;while(k<l.length&&l[k].s<.5)s+=l[k++].v;for(let j=i;j<k;j++)l[j].v=s/(k-i);i=k}
+ vaiVolta(l,baro?1500:5000);const lim=baro?1.5:5;let d=0,hi=l[0].v,lo=hi,piv=hi,ext=hi,sobe=0,desce=0;
+ for(const{v}of l){if(!d){hi=Math.max(hi,v);lo=Math.min(lo,v);if(v-lo>=lim){d=1;piv=lo;ext=v}else if(hi-v>=lim){d=-1;piv=hi;ext=v}}else if((v-ext)*d>0)ext=v;else if((ext-v)*d>=lim){d>0?sobe+=ext-piv:desce+=piv-ext;piv=ext;ext=v;d=-d}}
+ if(d>0)sobe+=ext-piv;else if(d<0)desce+=piv-ext;return{l,sobe,desce,max:l.reduce((m,p)=>Math.max(m,p.v),-1/0),min:l.reduce((m,p)=>Math.min(m,p.v),1/0),baro}}
+// numa subida o acelerometro sente um pedaco do peso e parece que o carro esta acelerando. O GPS diz quanto disso e verdade
+function tiraRampa(o,g){if(o.length<50)return o;const S=[0];for(const p of o)S.push(S.at(-1)+p.f);const e=[];for(const q of gGps(g)){const i=antes(o,q.a)+1,j=antes(o,q.b)+1;if(j-i>2)e.push({t:q.t,v:(S[j]-S[i])/(j-i)-q.f/G})}if(e.length<10)return o;vaiVolta(e,1e4);let k=0;return o.map(p=>{while(k<e.length-1&&e[k+1].t<=p.t)k++;return{...p,f:p.f-e[k].v}})}
+// moto: na curva ela deita, e o acelerometro deitado junto nao sente a forca de lado. Calcula pela velocidade e pelo giro. r em g, inc em graus, direita positiva
+function inclina(g,m){const rel=relogio(g),deG=()=>gGps(g).map(p=>({t:p.t,r:p.r/G,inc:Math.atan(p.r/G)/RAD}));if(m.length<200||!m.some(p=>p.w))return deG();const par=m.filter(p=>{const i=antes(g,p.t-rel);return i>=0&&g[i].v<.3}).map(p=>p.w),b=par.length>100?meio(par):0,l=[];let k=0;
+ for(const p of m){const t=p.t-rel;while(k<g.length-1&&g[k+1].t<=t)k++;const a=g[k],c=g[k+1];if(t<g[0].t||!c||c.t-a.t>FURO)continue;const v=a.v+(c.v-a.v)*Math.max(0,Math.min(1,(t-a.t)/(c.t-a.t)));l.push({t,v:v<4?0:Math.max(-.9,Math.min(.9,v*(p.w-b)/G))})}
+ return vaiVolta(l,250).map(p=>{const s=Math.asin(p.v);return{t:p.t,r:Math.tan(s),inc:s/RAD}})}
 
 // ---------- trajeto ----------
 function resumo(g,o){let d=0,par=0,furo=0,vm=0;for(let i=1;i<g.length;i++){const a=g[i-1],b=g[i],T=b.t-a.t,n=Math.hypot(b.x-a.x,b.y-a.y);vm=Math.max(vm,b.v);if(T>FURO){furo+=T;d+=n;continue}const v=(a.v+b.v)/2;if(v<.8)par+=T;else d+=v*T/1000}
@@ -170,5 +197,5 @@ function nivel(){let sw=0,up=null,uso=null,e=0,n=0,sx=0,sy=0,q0=0,qu=0;const nor
   le(t,a,parado,rot){const dt=qu?Math.min(.2,(t-qu)/1000):.02;qu=t;if(!up){up=[...a];q0=t}const k=Math.min(1,dt/(parado?1.2:t-q0<2500?1.2:90));up=up.map((x,i)=>x+(a[i]-x)*k);
    if(!uso){if(t-q0<1500)return null;base()}else if(parado){const c=pt(uso,nor(up));if(c<Math.cos(12*RAD)){e++;base()}else if(c<Math.cos(.6*RAD)){const f=e1;uso=nor(up);e1=nor(f.map((x,i)=>x-uso[i]*pt(f,uso)));e2=cr(uso,e1)}}
    sx+=pt(a,e1);sy+=pt(a,e2);if(rot)sw-=pt(rot,uso);n++;if(this.u&&t-this.u<48)return null;const p={t,e,r:sx/n,f:sy/n,w:sw/n*RAD};this.u=t;n=sx=sy=sw=0;return p},u:0}}
-return{RAD,G,local,dif,antes,denso,voltas,melhor,perto,alinha,curvas,aprende,vira,serieG,gGps,gEm,maximos,analisaVoltas,frases,fases,corSetor,giro,periodo,voltasGiro,faseEm,ladoGiro,velGiro,analisaGiro,ligaSom,junta,PS,resumo,eventos,nivel,relogio,FURO}})();
+return{RAD,G,local,dif,antes,denso,voltas,melhor,perto,alinha,curvas,aprende,vira,serieG,gGps,gEm,maximos,analisaVoltas,frases,fases,corSetor,giro,periodo,voltasGiro,faseEm,ladoGiro,velGiro,analisaGiro,ligaSom,junta,juntaLonga,alturas,tiraRampa,inclina,PS,resumo,eventos,nivel,relogio,FURO}})();
 if(typeof module!='undefined')module.exports=PistaCalc;
