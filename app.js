@@ -241,7 +241,7 @@ const descr=c=>(carro().marca=='mitsu'&&MIT[c])||PT[c]||FP[c]||(EN[c]&&!/^ISO\/S
 const SV='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 let via=null,espera=null,resto='',sup=[],proto=0,vivo=false,ocupado=false;
 const PROTO=['','CAN 11 bits, 500k','CAN 29 bits, 500k','CAN 11 bits, 250k','CAN 29 bits, 250k','KWP2000 rápido','ISO 9141-2','KWP2000 lento','J1850 VPW','J1850 PWM'];
-const dados={},hist={};let cont=0,LG=null,PST=null,RK=null,RT=null;
+const dados={},hist={};let cont=0,LG=null,PST=null,RK=null,RT=null,AR=null;
 function msg(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',7000)}
 const ehKart=()=>carro().id=='kart';let ultEst='';function estado(h){ultEst=h;$('est').innerHTML=ehKart()?'<b>Kart</b>, sem leitor: os números vêm do celular':h}
 let fila=Promise.resolve();
@@ -342,12 +342,12 @@ async function acha(){$('denovo').hidden=true;estado('Procurando o protocolo do 
  for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];if(!(ch&&ch==chAnt)){ult=null;lida=false}chAnt=ch;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaDash();PST?.conectou();LG?.escolha();if(ch)setTimeout(()=>reconhece(ch),600);agendaX(1800)}
 
 // ---------- telas ----------
-const TELAS=[['inicio','Início'],['painel','Painel'],['pista','Pista'],['ranking','Ranking'],['roteiro','Roteiro'],['falhas','Falhas'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
+const TELAS=[['inicio','Início'],['painel','Painel'],['pista','Pista'],['ranking','Ranking'],['roteiro','Roteiro'],['arrancada','Arrancada'],['falhas','Falhas'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
 const ICO={inicio:'M3 11.5 12 4l9 7.5M6 10v10h12V10M10 20v-6h4v6',painel:'M4 17a8.5 8.5 0 1 1 16 0M12 14l4-5',pista:'M6 21V4M6 4c4-2 7 2 12 0v9c-5 2-8-2-12 0',falhas:'M12 4 2.5 20h19ZM12 10v4M12 17v.1',sensores:'M2 12h4l3-7 5 14 3-7h5',logs:'M4 20V10M10 20V4M16 20v-7M21 20H3',analise:'M4 5h16v11H11l-5 4v-4H4ZM8 9h8M8 12h5',mitsu:'M12 3l4 7H8ZM8 10l4 7H4ZM16 10l4 7h-8Z'};
-$('nav').innerHTML=TELAS.filter(x=>!['ranking','roteiro'].includes(x[0])).map(([i,n])=>`<button data-t="${i}" class="t-${i}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[i]}"/></svg></i>${n}</button>`).join('');
+$('nav').innerHTML=TELAS.filter(x=>!['ranking','roteiro','arrancada'].includes(x[0])).map(([i,n])=>`<button data-t="${i}" class="t-${i}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[i]}"/></svg></i>${n}</button>`).join('');
 // cada veiculo mostra so as telas que servem para ele
 function soMitsu(){const k=ehKart(),serve=i=>i=='mitsu'?['pajero','outro'].includes(carro().id):!k||['inicio','painel','pista','ranking'].includes(i);for(const b of document.querySelectorAll('#nav button'))b.hidden=!serve(b.dataset.t);document.body.classList.toggle('kart',k);if(!serve(tela))vai('inicio');botoes();estado(ultEst)}
-function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';const mudou=t!=tela;tela=t;if(t!='sensores'&&!xauto)xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.body.dataset.tela=t;sujo=true;if(mudou)$(t).parentElement.scrollTop=0;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();if(t=='pista')PST?.abriu();if(t=='ranking')RK?.abriu();if(t=='roteiro')RT?.abriu();polling()}
+function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';const mudou=t!=tela;tela=t;if(t!='sensores'&&!xauto)xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.body.dataset.tela=t;sujo=true;if(mudou)$(t).parentElement.scrollTop=0;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();if(t=='pista')PST?.abriu();if(t=='ranking')RK?.abriu();if(t=='roteiro')RT?.abriu();if(t=='arrancada')AR?.abriu();polling()}
 $('ini').onclick=e=>{const t=e.target.closest('button')?.dataset.ir;if(!t)return;if(MODOS[t]&&presoNaGravacao(t))return;if(t=='kart')entraKart();if(['kart','track','trajeto','moto','rally'].includes(t)){vai('pista');PST?.abre(t)}else vai(t)};
 // tocar de novo na aba em que ja esta volta para o comeco dela: fecha a gravacao, o log ou a edicao do painel, e sobe a tela
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t,ja=t==tela;vai(t);if(ja){if(t=='pista')PST?.volta();if(t=='logs')LG?.volta();if(t=='painel'&&edita)$('ded').click();$(t).parentElement.scrollTop=0}};
@@ -359,7 +359,7 @@ let LISTA=null;const comLista=()=>LISTA??=fetch('carros.json').then(r=>r.json())
 function rotulo(){const k=ehKart();$('carb').innerHTML=k?'<span>Modo kart</span><b>Sair do kart</b>':`<span>${esc(carro().n)}</span><b>Trocar</b>`}
 function troca(id){if(!CARROS.some(c=>c.id==id))return;$('carro').value=id;$('carro').onchange()}
 // gravando num modo, os outros ficam travados ate parar: senao o aplicativo troca de painel e de carro no meio
-const MODOS={kart:'kart',track:'track day',trajeto:'trajeto',moto:'moto',rally:'rally',roteiro:'roteiro'};
+const MODOS={kart:'kart',track:'track day',trajeto:'trajeto',moto:'moto',rally:'rally',roteiro:'roteiro',arrancada:'arrancada'};
 function presoNaGravacao(novo){const r=RT?.ocupado();if(r){if(novo=='roteiro')return false;pergunta('Roteiro em andamento',`Você está ${r=='mapeando'?'mapeando um caminho':'seguindo um roteiro'}. Para ${novo?'usar outro modo':ehKart()?'sair do kart':'trocar de carro'}, volte para ele e termine primeiro.`,'Voltar para o roteiro','Fechar').then(v=>{if(v){vai('roteiro');RT.volta()}});return true}const m=PST?.gravandoModo();if(m){if(m==novo)return false;pergunta('Gravação em andamento',`O modo ${MODOS[m]} está gravando. Para ${novo?'usar outro modo':ehKart()?'sair do kart':'trocar de carro'}, volte para a gravação e pare primeiro.`,'Voltar para a gravação','Fechar').then(v=>{if(v){vai('pista');PST.abre(m)}});return true}
  if(LG?.gravando()&&(!novo||novo=='kart')){pergunta('Log em andamento',`Pare o log antes de ${novo?'entrar no modo kart':'trocar de carro'}. O que já foi gravado fica salvo.`,'Ir para os Logs','Fechar').then(v=>{if(v)vai('logs')});return true}return false}
 function entraKart(){if(!ehKart()){guarda('carroantes',carro().id);troca('kart')}}
@@ -630,7 +630,7 @@ function listaP(){const tem=l=>[...new Set(l)].filter(p=>sup.includes(p)),dash=l
  if(!rap.length)return o;if(!o.length)return rap;const G=Math.max(1,Math.min(Math.floor((24-o.length)/rap.length),o.length*peso)),l=[];let k=0;
  for(let g=1;g<=G;g++){l.push(...rap);while(k<Math.round(g*o.length/G))l.push(o[k++])}return l}
 setInterval(()=>{if(sobra&&vivo)polling()},3000);
-let tranca=null;async function acesa(){try{const q=(!!via&&via!=demo||PST?.gravando()||RT?.gravando())&&!document.hidden;if(q&&!tranca){tranca=await navigator.wakeLock?.request('screen')??null;tranca?.addEventListener('release',()=>tranca=null)}else if(!q&&tranca)await tranca.release()}catch(e){}}
+let tranca=null;async function acesa(){try{const q=(!!via&&via!=demo||PST?.gravando()||RT?.gravando()||AR?.ocupado())&&!document.hidden;if(q&&!tranca){tranca=await navigator.wakeLock?.request('screen')??null;tranca?.addEventListener('release',()=>tranca=null)}else if(!q&&tranca)await tranca.release()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{acesa();PST?.nota(document.hidden?'tela apagada ou aplicativo atras':'tela acesa')});
 async function polling(){acesa();if(!via||ocupado||espera)return;try{
  if(mlig&&(tela=='mitsu'||mviv||tela=='painel'||tela=='logs'||tela=='analise'&&carro().id=='pajero')){if(tela!='mitsu'){mviv=true;$('mviv').textContent='Parar'}if(vivo){vivo=false;await manda('@S')}if(mviv&&mlig)await manda('@M 17,1A,2A,24,18');return}
@@ -806,6 +806,8 @@ RT=criaRoteiro({$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,polling:()=>pollin
  velCarro:()=>{const d=via&&via!=demo&&dados['0D'];return d&&performance.now()-d.q<3000?d.v/3.6:null},
  sensor:p=>{const i=infoC(p);if(i.n=='?')return null;const d=via&&via!=demo&&dados[p];return[i.n,d&&performance.now()-d.q<8000?nf(d.v,i.d||0)+(i.u?' '+i.u:''):'–']},
  podeLog:()=>!!via&&via!=demo&&sup.length>0,log:q=>q?LG.comeca():LG.gravando()&&LG.para('Você saiu do roteiro. ')});window.ScanRoteiro=RT;
+// uma coisa por vez: roteiro, gravacao e log usam o mesmo servico do celular
+AR=criaArrancada({$,css,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,carro:()=>carro().n,outro:()=>{if(presoNaGravacao('arrancada'))return true;if(LG?.gravando()){msg('Pare o log do carro antes de medir a arrancada.');return true}return false}});{const r=RT.recua;RT.recua=()=>AR.recua()||r()}
 // no Android, o log do carro tambem continua com outro aplicativo na frente. Um servico so: a Pista tem preferencia
 let fLog=false,fNao=false;setInterval(async()=>{const F=window.ScanFundo;if(!F)return;const g=!!LG?.gravando()&&!!via&&via!=demo;if(!g)fNao=false;const quer=g&&!PST?.gravando()&&!RT?.gravando()&&!fNao;
  if(quer&&!fLog){fLog=true;try{await F.comeca({gps:false,som:false,mov:false},{gps(){},mov(){},som(){},audio(){},lote(){},parar(){LG.para('Você parou pela barra. ')}})}catch(e){fLog=false;fNao=true}}
@@ -848,7 +850,7 @@ function quadro(n){requestAnimationFrame(quadro);juntaGraf(n);if(tela=='painel')
   for(const p of sup){const d=dados[p],on=fav.includes(p);const e=$('v'+p);if(!e)continue;e.closest('.s').classList.toggle('off',!on);if(!d)continue;e.textContent=nf(d.v,P[p][5])+' '+P[p][1];$('m'+p).textContent=`mín. ${nf(d.min,P[p][5])}, máx. ${nf(d.max,P[p][5])}`;const c=$('g'+p);if(on&&c.clientWidth){const[g,W,H]=tela2(c),h=hist[p],u=h.at(-1)[0],q=h.filter(x=>x[0]>u-20000).map(x=>x[1]),mi=Math.min(...q),ma=Math.max(...q),k=Math.max(ma-mi,(P[p][3]-P[p][2])*.03);curva(g,h,u,20000,1,W-1,v=>H-4-(v-mi)/k*(H-8),C.ink,1.5)}}}
  if(tela=='mitsu')for(const m of MK){const d=dados['m'+m[0]];if(d)$('mm'+m[0]).textContent=nf(m[3](d.v),m[4])}}
 addEventListener('resize',()=>{sujo=true;giraTela()});
-if(location.hash=='#teste')window.teste={LG,PT:PST,RT,imita(id,ch,l){const v=via,s0=sup,c0=carro.chassi;$('carro').value=id;carro.chassi=ch;via={envia:async()=>{},fecha(){}};sup=l;guardaSens();via=v;sup=s0;carro.chassi=c0;return deCarro()?.l.map(x=>x[0]).join()},D,get pos(){return pos},get gps(){return gpsId},lista,get gh(){return gh},listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
+if(location.hash=='#teste')window.teste={LG,PT:PST,RT,AR,imita(id,ch,l){const v=via,s0=sup,c0=carro.chassi;$('carro').value=id;carro.chassi=ch;via={envia:async()=>{},fecha(){}};sup=l;guardaSens();via=v;sup=s0;carro.chassi=c0;return deCarro()?.l.map(x=>x[0]).join()},D,get pos(){return pos},get gps(){return gpsId},lista,get gh(){return gh},listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
 dashDoVeiculo();soMitsu();mostraHist();mostraFalhas();montaDash();vai('inicio');requestAnimationFrame(quadro);conecta(demo);
 }
 if(location.hostname.endsWith('github.io'))navigator.serviceWorker?.register('sw.js').catch(()=>{});

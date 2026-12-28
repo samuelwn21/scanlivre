@@ -15,6 +15,7 @@ Ele abre em modo demonstração, com um carro simulado. Dá para conhecer tudo s
 - Lê sensores próprios da montadora em alguns carros com rede CAN: câmbio, bateria, freios e detalhes do motor. Só leitura.
 - Gráfico da sonda lambda ao vivo, com avaliação da resposta.
 - Roteiro (planilha de trilha pelo GPS): quem mapeia grava o caminho, marca as referências e manda um arquivo; os outros seguem num mapa inclinado, com a linha do caminho, ou só pelos símbolos e a distância. Funciona sem internet, e dá para guardar antes o mapa de ruas, rios e matas em volta do caminho. Só testado em simulação.
+- Arrancada: 0 a 100, 201 e 402 metros e retomada, juntando o GPS e o acelerômetro do celular (`arrancadacalc.js`). Mostra a margem de erro. Só testado em simulação. Use só em pista fechada ou lugar permitido.
 - Diagnóstico com o Claude: envia falhas, sensores e o relato do motorista, e recebe hipóteses e testes a fazer. Pode acompanhar ao vivo.
 - Modo Mitsubishi antigo (MUT-II), usado numa Pajero Full 2004 3.2 diesel.
 
@@ -157,8 +158,10 @@ O Claude só lê: estado, sensores, falhas e gravações. Não existe pedido de 
 | Contagem sem GPS | não | sim |
 | Moto, rally, altitude e inclinação | não | sim |
 | Roteiro de trilha | não, só o teste parado no celular | sim |
+| Arrancada, 0 a 100 e retomada | não | sim |
 | Sensores de fábrica do Fox 2015 e do Clio 2014 | sim, parte respondeu; alguns valores falta conferir | sim |
-| Sensores de fábrica dentro dos Logs e do trajeto | não | sim |
+| Sensores de fábrica dentro dos Logs | sim, no Clio 2014 | sim |
+| Sensores de fábrica dentro do trajeto | não | sim |
 | Biblioteca de carros, BMW e CAN de 29 bits | não | sim, com respostas gravadas e leitor imitado |
 | Reconhecer o carro pelo chassi | sim, no Clio 2014 | sim |
 | Barra da sonda lambda | não | sim |
