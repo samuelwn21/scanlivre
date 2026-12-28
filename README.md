@@ -128,7 +128,7 @@ Os arquivos `extras.json`, `biblioteca.json` e `carros.json` são a exceção: e
 
 ## Leitores OBD2 comuns
 
-Além da placa ScanLivre, o aplicativo conversa com leitores ELM327 (`elm.js`). No Chrome, só os de Bluetooth de baixa energia (BLE). No aplicativo Android, também os de Bluetooth comum, depois de pareados. São mais lentos que a placa e não fazem o modo Mitsubishi antigo. **Testado em carro com leitor de Bluetooth comum: ASX 2011, Fox 2015 e Clio 2014. Os de baixa energia (BLE), só simulados.**
+Além da placa ScanLivre, o aplicativo conversa com leitores ELM327 (`elm.js`). No Chrome, só os de Bluetooth de baixa energia (BLE). No aplicativo Android, também os de Bluetooth comum, depois de pareados. No computador, os de Bluetooth comum pareados no Windows (só simulado). São mais lentos que a placa e não fazem o modo Mitsubishi antigo. **Testado em carro com leitor de Bluetooth comum: ASX 2011, Fox 2015 e Clio 2014. Os de baixa energia (BLE), só simulados.**
 
 ## Segurança e privacidade
 
