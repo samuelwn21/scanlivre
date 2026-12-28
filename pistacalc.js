@@ -47,13 +47,13 @@ const relogio=g=>g.reduce((s,p)=>Math.min(s,p.a-p.t),1/0);
 // descobre para que lado o celular esta virado: gira a aceleracao dele ate bater com a do GPS. Testa atrasos, porque o GPS demora a responder
 function aprende(g,m){const R=gGps(g),rel=relogio(g),ep={};if(R.length<6||m.length<40)return ep;
  const S=[[0,0]];for(const p of m)S.push([S.at(-1)[0]+p.r,S.at(-1)[1]+p.f]);
- for(const e of new Set(m.map(p=>p.e))){let me=null;for(let at=-200;at<=1400;at+=100){let re=0,im=0,A=0,B=0,n=0;for(const q of R){const i=antes(m,q.a+rel-at)+1,j=antes(m,q.b+rel-at)+1;if(j-i<3||m[i].e!=e||m[j-1].e!=e)continue;const r=(S[j][0]-S[i][0])/(j-i),f=(S[j][1]-S[i][1])/(j-i);A+=r*r+f*f;B+=q.r*q.r+q.f*q.f;re+=r*q.r+f*q.f;im+=f*q.r-r*q.f;if(Math.hypot(q.r,q.f)>.7)n++}
+ for(const e of new Set(m.map(p=>p.e))){let me=null;for(let at=-1000;at<=3500;at+=100){let re=0,im=0,A=0,B=0,n=0;for(const q of R){const i=antes(m,q.a+rel-at)+1,j=antes(m,q.b+rel-at)+1;if(j-i<3||m[i].e!=e||m[j-1].e!=e)continue;const r=(S[j][0]-S[i][0])/(j-i),f=(S[j][1]-S[i][1])/(j-i);A+=r*r+f*f;B+=q.r*q.r+q.f*q.f;re+=r*q.r+f*q.f;im+=f*q.r-r*q.f;if(Math.hypot(q.r,q.f)>.7)n++}
    const c=Math.hypot(re,im)/(Math.sqrt(A*B)||1);if(!me||c>me.c)me={c,n,ang:Math.atan2(im,re),at}}
-  if(me&&me.n>=8&&me.c>.6)ep[e]=me}return ep}
+  if(me&&(!ep.dg||me.n>ep.dg.n))Object.defineProperty(ep,'dg',{value:{c:me.c,n:me.n,at:me.at},configurable:true});if(me&&me.n>=8&&me.c>.6)ep[e]=me}return ep}
 const vira=(p,ang)=>{const c=Math.cos(ang),s=Math.sin(ang);return[(p.r*c+p.f*s)/G,(p.f*c-p.r*s)/G]};
 // serie final em g: r positivo na curva para a direita, f positivo acelerando. No relogio do GPS
 function serieG(g,m){const ep=aprende(g,m),rel=relogio(g);let o=[],bom=0;const at=Object.values(ep)[0]?.at||0;for(const p of m){const e=ep[p.e];if(!e)continue;const[r,f]=vira(p,e.ang);o.push({t:p.t-rel+at,r,f});bom++}
- const fonte=m.length&&bom>m.length*.6?'celular':'gps';if(fonte=='gps')o=gGps(g).map(p=>({t:p.t,r:p.r/G,f:p.f/G}));else o=media(o,3);return{o,fonte}}
+ const fonte=m.length&&bom>m.length*.6?'celular':'gps';if(fonte=='gps'){const z=gGps(g).filter(p=>p.b-p.a>400),m3=(k,i)=>[z[i-1],z[i],z[i+1]].map(p=>(p||z[i])[k]).sort((a,b)=>a-b)[1];o=z.map((p,i)=>({t:p.t,r:m3('r',i)/G,f:m3('f',i)/G}))}else o=media(o,3);return{o,fonte,dg:m.length?{n:m.length,pos:new Set(m.map(p=>p.e)).size,...(ep.dg||{})}:null}}
 function media(o,k){return o.map((p,i)=>{let r=0,f=0,w=0,n=0;for(let j=Math.max(0,i-k);j<=Math.min(o.length-1,i+k);j++)if(Math.abs(o[j].t-p.t)<500){r+=o[j].r;f+=o[j].f;w+=o[j].w||0;n++}return{t:p.t,r:r/n,f:f/n,w:w/n}})}
 function gEm(o,t){const i=antes(o,t),a=o[i],b=o[i+1];if(!a||!b)return a||b||{r:0,f:0};if(b.t-a.t>FURO)return{r:0,f:0};const u=(t-a.t)/(b.t-a.t);return{r:a.r+(b.r-a.r)*u,f:a.f+(b.f-a.f)*u}}
 function maximos(o,a=-1/0,b=1/0){const m={ac:0,fr:0,di:0,es:0};for(const p of o){if(p.t<a||p.t>b)continue;m.ac=Math.max(m.ac,p.f);m.fr=Math.max(m.fr,-p.f);m.di=Math.max(m.di,p.r);m.es=Math.max(m.es,-p.r)}return m}

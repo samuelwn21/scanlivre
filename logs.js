@@ -72,11 +72,13 @@ $('lgl').onclick=e=>{const b=e.target.closest('button');if(b)abreLog(+b.dataset.
 
 // ---------- analise ----------
 let L=null,A=0,B=1,cur=0,vis=[],sujo=false;
-async function abreLog(id){try{const m=(await todos()).find(x=>x.id==id),bl=await mexe('readonly',(l,b)=>b.getAll(faixa(id)));if(!m)return;
- const N=bl.reduce((s,b)=>s+b.t.length,0);if(!N){if(await pergunta('Log vazio','Este log não tem nenhuma leitura. Quer apagar?','Apagar')){await apaga(id);lista()}return}
- const c=m.sens.map(()=>0);for(const b of bl)for(const i of b.s)c[i]++;const sr=m.sens.map((s,i)=>({...s,i,t:new Uint32Array(c[i]),v:new Float32Array(c[i]),k:0}));
+async function carrega(id){const m=(await todos()).find(x=>x.id==id),bl=await mexe('readonly',(l,b)=>b.getAll(faixa(id)));if(!m)return null;
+ const N=bl.reduce((s,b)=>s+b.t.length,0);if(!N)return{m,N}; const c=m.sens.map(()=>0);for(const b of bl)for(const i of b.s)c[i]++;const sr=m.sens.map((s,i)=>({...s,i,t:new Uint32Array(c[i]),v:new Float32Array(c[i]),k:0}));
  const pausas=[];let u=0,fim=0;for(const b of bl)for(let j=0;j<b.t.length;j++){const s=sr[b.s[j]],t=b.t[j];s.t[s.k]=t;s.v[s.k++]=b.v[j];if(t-u>2500)pausas.push([u,t]);u=t;fim=t}
- m.dur=Math.max(m.dur||0,fim);if(m.dur-fim>2500)pausas.push([fim,m.dur]);L={m,sr:sr.filter(s=>s.k),pausas,dur:Math.max(200,m.dur)};A=0;B=L.dur;cur=0;
+ m.dur=Math.max(m.dur||0,fim);if(m.dur-fim>2500)pausas.push([fim,m.dur]);// marcha: conta feita com a rotacao e a velocidade do proprio log
+ {const r=sr.find(s=>s.p=='0C'),v=sr.find(s=>s.p=='0D'),R=X.marchas(m.cid||m.carro),par=s=>Array.from(s.t,(t,i)=>[t,s.v[i]]);if(R&&r?.k>5&&v?.k>5&&!sr.some(s=>s.p=='cambio')){const l=Marchas.serie(R,par(r),par(v));if(l.some(x=>x[1]))sr.push({...X.info('cambio'),p:'cambio',i:sr.length,t:Uint32Array.from(l,x=>x[0]),v:Float32Array.from(l,x=>x[1]),k:l.length})}}
+ return{m,N,L:{m,sr:sr.filter(s=>s.k),pausas,dur:Math.max(200,m.dur)}}}
+async function abreLog(id){try{const z=await carrega(id);if(!z)return;const{m,N}=z;if(!N){if(await pergunta('Log vazio','Este log não tem nenhuma leitura. Quer apagar?','Apagar')){await apaga(id);lista()}return}L=z.L;A=0;B=L.dur;cur=0;
  const pref=pega('logvis',null),ord=['0C','0D','14','24','34','m17','05','0B','11','06','07','42'],r=s=>{const i=ord.indexOf(s.p);return i<0?99:i};L.sr.sort((a,b)=>r(a)-r(b)||a.i-b.i);vis=L.sr.filter(s=>pref?.includes(s.p)).map(s=>s.p);if(!vis.length)vis=L.sr.slice(0,6).map(s=>s.p);
  $('lgp').hidden=true;$('lgv').hidden=false;$('lgn').value=m.nome;$('lgd').textContent=`${m.carro}${m.demo?', demonstração com números simulados':''}. ${new Date(m.ini).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'medium'})}. ${tempo(m.dur)}, ${N.toLocaleString('pt-BR')} leituras, ${nf(N/L.dur*1000,0)} por segundo.${m.fim?'':' A gravação foi interrompida; está aqui o que deu tempo de salvar.'}`;
  $('lgc3').hidden=!navigator.canShare?.({files:[new File(['a'],'a.csv',{type:'text/csv'})]});monta();mostraIa();document.querySelector('main').scrollTop=0}catch(e){console.error(e);msg('Não consegui abrir este log.')}}
@@ -132,7 +134,7 @@ segundo é o tempo do log, ou null. No máximo 3 em bem e 4 em olhar.
 
 DADOS:
 `,ar=(v,d=1)=>Number.isFinite(v)?+v.toFixed(d):null;
-function pacote(){const m=L.m,S=L.sr.slice(0,24),n=90,ps=(B-A)/(n-1),lin=[];for(let i=0;i<n;i++){const t=A+ps*i;lin.push([ar(t/1000,1),...S.map(s=>{const v=noPonto(s,t);return v==null?null:ar(v,Math.max(s.d,1))})])}
+function pacote(n=90){const m=L.m,S=L.sr.slice(0,24),ps=(B-A)/(n-1),lin=[];for(let i=0;i<n;i++){const t=A+ps*i;lin.push([ar(t/1000,1),...S.map(s=>{const v=noPonto(s,t);return v==null?null:ar(v,Math.max(s.d,1))})])}
  return{carro:m.carro,simulado:!!m.demo,duracao_do_log_s:ar(L.dur/1000,0),trecho_s:[ar(A/1000,1),ar(B/1000,1)],resumo:S.map(s=>{const r=conta(s,A,B);return r?{sensor:s.n,unidade:s.u,min:ar(r.mi,2),max:ar(r.ma,2),media:ar(r.me,2),leituras:r.n}:null}).filter(Boolean),marcas_da_pessoa:m.marcas.slice(0,30).map(x=>({segundo:ar(x.t/1000,1),texto:x.x})),pausas_sem_leitura_s:L.pausas.slice(0,20).map(([a,b])=>[ar(a/1000,0),ar(b/1000,0)]),valores:{colunas:['segundo',...S.map(s=>s.n)],linhas:lin}}}
 function leIa(t){let j;try{j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}catch(e){throw Error('A resposta veio incompleta. Tente de novo.')}const x=v=>typeof v=='string'?v.slice(0,700):'',l=(v,n)=>(Array.isArray(v)?v:[]).slice(0,n).map(i=>({o:x(i?.onde),s:Number.isFinite(i?.segundo)?i.segundo:null,t:x(i?.texto),k:x(i?.como)}));return{resumo:x(j.resumo),bem:l(j.bem,3),olhar:l(j.olhar,4),foco:x(j.foco)}}
 let iaOc=false;function mostraIa(t){if(!L)return;const e=$('lgia'),a=L.m.ia,li=l=>l.map(z=>`<li>${z.o?z.s!=null?`<button data-s="${+z.s}">${esc(z.o)}</button><br>`:`<strong>${esc(z.o)}</strong><br>`:''}${esc(z.t)}${z.k?`<br><strong>Confira:</strong> ${esc(z.k)}`:''}</li>`).join('');
@@ -141,7 +143,10 @@ $('lgia').onclick=e=>{const b=e.target.closest('button');if(!b||!L)return;if(b.d
 async function pedeIa(){if(iaOc)return;if(!X.temIa()){X.ligaIa();return}iaOc=true;const eu=L;mostraIa('O Claude está olhando os dados.');try{const t=await X.chama(REGRA+JSON.stringify(pacote()));iaOc=false;if(L!=eu)return;L.m.ia=leIa(t);grava();mostraIa()}catch(e){iaOc=false;if(L==eu)mostraIa();msg(e.code=='not_granted'?'O uso do Claude não foi autorizado.':e.message||'Não consegui analisar.')}}
 
 // ---------- arquivo ----------
-$('lgc4').onclick=()=>X.baixaTexto('ScanLivre '+L.m.nome,X.semJson(REGRA,'Diga em poucas palavras o que está normal, o que chamou atenção e como conferir cada ponto, e termine com uma única coisa para eu fazer agora.')+'\nDADOS:\n'+JSON.stringify(pacote()));
+// no arquivo cabe mais detalhe: uma linha a cada 0,2 s nos logs curtos
+const nArq=()=>Math.max(60,Math.min(600,Math.round((B-A)/200)+1)),paraIa=()=>['ScanLivre '+L.m.nome,X.semJson(REGRA,'Diga em poucas palavras o que está normal, o que chamou atenção e como conferir cada ponto, e termine com uma única coisa para eu fazer agora.')+'\nDADOS:\n'+JSON.stringify(pacote(nArq()))];
+$('lgc4').onclick=()=>X.baixaTexto(...paraIa());
+X.varios($('lgl'),async id=>{const z=await carrega(id);if(!z?.N)return null;const v=[L,A,B];[L,A,B]=[z.L,0,z.L.dur];try{return X.arqTexto(...paraIa())}finally{[L,A,B]=v}});
 const cel=t=>{t=String(t).replace(/[;"\s]+/g,' ').trim();return/^[=+\-@\t]/.test(t)?"'"+t:t},vir=(v,d)=>String(+v.toFixed(d)).replace('.',',');
 const cab=m=>`#ScanLivre;1;${cel(m.nome)};${cel(m.carro)};${new Date(m.ini).toISOString()};${m.demo?'demonstracao':'carro'};${Math.round(m.dur)}`;
 function exato(){const l=[];L.sr.forEach(s=>{for(let i=0;i<s.k;i++)l.push([s.t[i],s.p,cel(s.n),vir(s.v[i],4),cel(s.u)])});for(const m of L.m.marcas)l.push([m.t,'marca',cel(m.x),'','']);l.sort((a,b)=>a[0]-b[0]);return[cab(L.m),'tempo_s;codigo;sensor;valor;unidade',...l.map(x=>[vir(x[0]/1000,3),...x.slice(1)].join(';'))].join('\r\n')}

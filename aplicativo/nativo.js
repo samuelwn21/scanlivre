@@ -30,8 +30,8 @@ async function requestDevice(op){try{await(pronto??=BleClient.initialize({androi
 const Bt=registerPlugin('SerialBt');let ouve=[];
 const serial={async lista(){return(await Bt.lista()).aparelhos},async abre(endereco,dados,caiu){for(const o of ouve)await o.remove();ouve=[await Bt.addListener('dados',e=>dados(e.t)),await Bt.addListener('caiu',()=>caiu())];await Bt.abre({endereco})},async envia(t){await Bt.envia({t})},fecha(){cv++;Bt.fecha().catch(()=>{})},
  // leitura continua feita pelo Android (Ciclo.java): segue com o Waze na frente ou a tela apagada. A pagina busca os lotes quando acorda
- ciclo:{async comeca(lista,cb){const eu=++cv;let recebi=0,indo=null,dif=null;for(const o of cOuve)await o.remove();
-   const busca=()=>indo??=(async()=>{try{for(let v=0;v<50;v++){const a=performance.now(),l=await Bt.pegaCiclo({recebi}),b=performance.now();if(eu!=cv)return;if(dif==null||b-a<60)dif=(a+b)/2-l.agora;if(!l.tem)break;cb(l.texto.split('\n').filter(Boolean).map(x=>{const[t,c,...r]=x.split(';');return[+t+dif,c,r.join(';').replace(/\|/g,'\r')]}));recebi=l.n}}catch(e){}})().finally(()=>indo=null);
+ ciclo:{async comeca(lista,cb){const eu=++cv,re=relogio();let recebi=0,indo=null;for(const o of cOuve)await o.remove();
+   const busca=()=>indo??=(async()=>{try{for(let v=0;v<50;v++){const a=performance.now(),l=await Bt.pegaCiclo({recebi}),b=performance.now();if(eu!=cv)return;re.poe(a,l.agora,b);const dif=re.dif;if(!l.tem)break;cb(l.texto.split('\n').filter(Boolean).map(x=>{const[t,c,...r]=x.split(';');return[+t+dif,c,r.join(';').replace(/\|/g,'\r')]}));recebi=l.n}}catch(e){}})().finally(()=>indo=null);
    cOuve=[await Bt.addListener('ciclo',()=>busca())];serial.ciclo.busca=busca;if(eu!=cv)return;await Bt.cicla({lista:lista.join(',')})},
   async para(){const eu=cv,q=serial.ciclo.busca;await Bt.paraCiclo();if(eu!=cv)return;await q?.();await q?.();cv++;serial.ciclo.busca=null}}};let cv=0,cOuve=[];
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)serial.ciclo.busca?.()});
@@ -40,8 +40,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)serial.cic
 // O servico junta os dados e avisa; aqui busca os lotes. O relogio dele e acertado com o da pagina, que nao conta igual quando o celular dorme.
 const Fu=registerPlugin('Fundo');let fo=[],vez=0;
 const deB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),wav=n=>{const b=new DataView(new ArrayBuffer(44)),t=(p,s)=>[...s].forEach((c,i)=>b.setUint8(p+i,c.charCodeAt(0)));t(0,'RIFF');b.setUint32(4,36+n,true);t(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);t(36,'data');b.setUint32(40,n,true);return b.buffer};
-const fundo={async comeca(op,cb){const eu=++vez;if(fo.length)await Fu.para().catch(()=>{});await fundo.larga();let recebi=0,indo=false,dif=null,wa=false;const acerta=async()=>{const a=performance.now(),{agora}=await Fu.hora(),b=performance.now();if(b-a<60){const d=(a+b)/2-agora;dif=dif==null||Math.abs(d-dif)>150?d:dif+(d-dif)*.05}};
-  const busca=async()=>{if(indo||eu!=vez)return;indo=true;try{for(let v=0;v<200;v++){const l=await Fu.pega({recebi});if(!l.tem||eu!=vez)break;if(dif==null)dif=performance.now()-(l.somT||0);
+// diferenca entre o relogio do Android e o da pagina. Vale a ida e volta mais rapida que ja houve: com o leitor ligado a ponte atrasa, e uma medida ruim nao pode estragar a boa.
+// Depois de acertado so muda se um dos dois pulou de verdade, como quando o celular dorme
+const relogio=()=>({dif:null,erro:1/0,saltos:0,n:0,poe(a,h,b){const d=(a+b)/2-h,e=(b-a)/2;this.n++;if(this.dif==null||e<this.erro&&this.n<=14){this.dif=d;this.erro=e}else if(Math.abs(d-this.dif)>e+this.erro+120){this.dif=d;this.erro=e;this.saltos++}}});
+const fundo={async comeca(op,cb){const eu=++vez;if(fo.length)await Fu.para().catch(()=>{});await fundo.larga();let recebi=0,indo=false,wa=false;const re=relogio(),acerta=async()=>{const a=performance.now(),{agora}=await Fu.hora();re.poe(a,agora,performance.now())};fundo.relogio=re;
+  const busca=async()=>{if(indo||eu!=vez)return;indo=true;try{for(let v=0;v<200;v++){const l=await Fu.pega({recebi});if(!l.tem||eu!=vez)break;if(re.dif==null)await acerta();const dif=re.dif;
      for(const x of l.gps.split(';')){if(!x)continue;const q=x.split(',');cb.gps({ts:+q[0],a:+q[1]+dif,la:+q[2],lo:+q[3],v:q[4]===''?null:+q[4],h:q[5]===''?null:+q[5],ac:+q[6],al:q[7]?+q[7]:null,b:q[8]?+q[8]:null})}
      for(const x of l.mov.split(';')){if(!x)continue;const q=x.split(',').map(Number);cb.mov(q[0]+dif,[q[1],q[2],q[3]],q.length>4?[q[4],q[5],q[6]]:null)}
      if(l.som){const b=deB64(l.som),i=new Int16Array(b.buffer,0,b.length>>1);cb.som(l.somT+dif,Float32Array.from(i,v=>v/32768))}
@@ -49,7 +52,7 @@ const fundo={async comeca(op,cb){const eu=++vez;if(fo.length)await Fu.para().cat
      recebi=l.n;cb.lote()}}catch(e){}indo=false};
   let vivo,grave;const comecou=new Promise((ok,no)=>{vivo=ok;grave=no});comecou.catch(()=>{});
   fo=[await Fu.addListener('lote',()=>{vivo();busca()}),await Fu.addListener('parar',async()=>{await busca();cb.parar()}),await Fu.addListener('falha',e=>{if(e.grave){grave(Error(e.m));return}const m=document.querySelector('#msg');if(m){m.textContent=e.m;m.style.display='block';setTimeout(()=>m.style.display='none',7000)}})];
-  let r;try{r=await Fu.comeca(op);const to=setTimeout(()=>grave(Error('O serviço não respondeu.')),5000);try{await comecou}finally{clearTimeout(to)}}catch(e){fundo.para();throw e}for(let i=0;i<4;i++)await acerta();const tm=setInterval(()=>{if(eu!=vez)clearInterval(tm);else{acerta();busca()}},15000);fundo.busca=busca;return r},
+  let r;try{r=await Fu.comeca(op);const to=setTimeout(()=>grave(Error('O serviço não respondeu.')),5000);try{await comecou}finally{clearTimeout(to)}}catch(e){fundo.para();throw e}for(let i=0;i<6||re.erro>30&&i<14;i++)await acerta();const tm=setInterval(()=>{if(eu!=vez)clearInterval(tm);else{acerta();busca()}},15000);fundo.busca=busca;return r},
  async larga(){for(const o of fo)await o.remove();fo=[]},para(){if(!fo.length)return;vez++;Fu.para().catch(()=>{});fundo.larga()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)fundo.busca?.()});
 
@@ -62,14 +65,15 @@ const tela={async request(){await KeepAwake.keepAwake();const t=new EventTarget(
 
 // ---------- arquivos: baixar e compartilhar abrem a janela de enviar do Android ----------
 const base64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>no(r.error);r.readAsDataURL(b)});
-async function envia(b,nome){const{uri}=await Filesystem.writeFile({path:nome,data:await base64(b),directory:Directory.Cache});try{await Share.share({title:nome,files:[uri]})}catch(e){if(!/cancel/i.test(e?.message||''))throw e;throw new DOMException('','AbortError')}}
+async function envia(b,nome){return enviaVarios([[b,nome]])}
+async function enviaVarios(l){const files=[];for(const[b,nome]of l)files.push((await Filesystem.writeFile({path:nome,data:await base64(b),directory:Directory.Cache})).uri);try{await Share.share({title:l.length>1?l.length+' arquivos do ScanLivre':l[0][1],files})}catch(e){if(!/cancel/i.test(e?.message||''))throw e;throw new DOMException('','AbortError')}}
 const clica=HTMLAnchorElement.prototype.click;
 
 export function instala(){
  document.documentElement.dataset.app='android';
  poe(navigator,'bluetooth',{requestDevice});poe(navigator,'wakeLock',tela);poe(window,'ScanSerial',serial);poe(window,'ScanFundo',fundo);
  poe(window,'SpeechSynthesisUtterance',Fala);poe(window,'speechSynthesis',voz);
- poe(navigator,'canShare',d=>!!d?.files?.length);poe(navigator,'share',async d=>{if(!d.files?.length){try{await Share.share({text:d.text})}catch(e){if(/cancel/i.test(e?.message||''))throw new DOMException('','AbortError');throw e}return}const f=d.files[0];await envia(f,f.name)});
+ poe(navigator,'canShare',d=>!!d?.files?.length);poe(navigator,'share',async d=>{if(!d.files?.length){try{await Share.share({text:d.text})}catch(e){if(/cancel/i.test(e?.message||''))throw new DOMException('','AbortError');throw e}return}await enviaVarios([...d.files].map(f=>[f,f.name]))});
  HTMLAnchorElement.prototype.click=function(){if(this.download&&this.href.startsWith('blob:')){const n=this.download;fetch(this.href).then(r=>r.blob()).then(b=>envia(b,n)).catch(()=>{});return}clica.call(this)};
  SystemBars.setStyle({style:SystemBarsStyle.Dark}).catch(()=>{});
  // botao voltar: fecha janela, sai da tela da corrida, volta ao inicio e so entao sai do aplicativo
