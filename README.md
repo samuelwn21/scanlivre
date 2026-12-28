@@ -24,10 +24,10 @@ Ele abre em modo demonstração, com um carro simulado. Dá para conhecer tudo s
 |---|---|---|
 | MUT-II (Mitsubishi) | 7, com o 1 no terra | Funcionou na Pajero, com o circuito de transistores |
 | ISO 9141-2 e KWP2000 | 7 | Passou no simulador, falta testar em carro |
-| CAN 11 e 29 bits, 250k e 500k | 6 e 14 | Passou no simulador, falta testar em carro |
+| CAN 11 e 29 bits, 250k e 500k | 6 e 14 | Na placa, passou no simulador e falta testar em carro. Com leitor ELM327, funcionou em CAN de 11 bits |
 | J1850 VPW (Chrysler e GM antigos) | 2 | Passou no simulador, falta montar e testar |
 
-O Bluetooth compilou, mas ainda não foi testado num ESP32. **É um projeto em desenvolvimento.**
+O Bluetooth da placa conectou no aplicativo pelo Chrome do computador, ainda sem ler um carro. **É um projeto em desenvolvimento.**
 
 ## Como montar
 
@@ -101,7 +101,7 @@ O que mais falta é teste em carro. Abra uma issue com modelo, ano, motor, proto
 | Carro no aplicativo | De onde vêm os dados |
 |---|---|
 | Nivus, Polo, T-Cross, Golf, Audi A3 novo, Grand Cherokee nova | Do próprio modelo |
-| Mitsubishi ASX e Outlander Sport 2.0 | Do próprio modelo (leituras de 2011, 2012, 2020 e 2021). A conta da temperatura do CVT vem do projeto [shlyahten/CVT](https://github.com/shlyahten/CVT) e bateu com um carro frio. Códigos próprios traduzidos dos manuais de oficina. Painel, ar-condicionado e pneus só com leitor ELM327, porque o programa 11 da placa não escuta esses endereços. |
+| Mitsubishi ASX e Outlander Sport 2.0 | Do próprio modelo (leituras de 2011, 2012, 2020 e 2021). A conta da temperatura do CVT vem do projeto [shlyahten/CVT](https://github.com/shlyahten/CVT) e bateu com um carro frio. Códigos próprios traduzidos dos manuais de oficina. Painel, ar-condicionado e pneus só com leitor ELM327, porque o programa da placa ainda não escuta esses endereços. |
 | Fox 2015 | Tentativa, com dados de Polo, T-Cross e Nivus |
 | Clio 2014 | Tentativa, com dados do Clio europeu |
 | Peugeot 2008 THP | Tentativa, com dados do 2008 de 2021 |
@@ -128,7 +128,7 @@ Os arquivos `extras.json`, `biblioteca.json` e `carros.json` são a exceção: e
 
 ## Leitores OBD2 comuns
 
-Além da placa ScanLivre, o aplicativo conversa com leitores ELM327 (`elm.js`). No Chrome, só os de Bluetooth de baixa energia (BLE). No aplicativo Android, também os de Bluetooth comum, depois de pareados. São mais lentos que a placa e não fazem o modo Mitsubishi antigo. **Testado só com leitores simulados.**
+Além da placa ScanLivre, o aplicativo conversa com leitores ELM327 (`elm.js`). No Chrome, só os de Bluetooth de baixa energia (BLE). No aplicativo Android, também os de Bluetooth comum, depois de pareados. São mais lentos que a placa e não fazem o modo Mitsubishi antigo. **Testado em carro com leitor de Bluetooth comum: ASX 2011, Fox 2015 e Clio 2014. Os de baixa energia (BLE), só simulados.**
 
 ## Segurança e privacidade
 
@@ -156,6 +156,7 @@ O Claude só lê: estado, sensores, falhas e gravações. Não existe pedido de 
 | Voltas, setores e fases da bateria | não | sim |
 | Contagem sem GPS | não | sim |
 | Moto, rally, altitude e inclinação | não | sim |
+| Roteiro de trilha | não, só o teste parado no celular | sim |
 | Sensores de fábrica do Fox 2015 e do Clio 2014 | sim, parte respondeu; alguns valores falta conferir | sim |
 | Sensores de fábrica dentro dos Logs e do trajeto | não | sim |
 | Biblioteca de carros, BMW e CAN de 29 bits | não | sim, com respostas gravadas e leitor imitado |
