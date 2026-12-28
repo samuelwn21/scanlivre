@@ -343,7 +343,7 @@ $('nav').innerHTML=TELAS.filter(x=>x[0]!='ranking').map(([i,n])=>`<button data-t
 // cada veiculo mostra so as telas que servem para ele
 function soMitsu(){const k=ehKart(),serve=i=>i=='mitsu'?['pajero','outro'].includes(carro().id):!k||['inicio','painel','pista','ranking'].includes(i);for(const b of document.querySelectorAll('#nav button'))b.hidden=!serve(b.dataset.t);document.body.classList.toggle('kart',k);if(!serve(tela))vai('inicio');botoes();estado(ultEst)}
 function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';const mudou=t!=tela;tela=t;if(t!='sensores')xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.body.dataset.tela=t;sujo=true;if(mudou)$(t).parentElement.scrollTop=0;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();if(t=='pista')PST?.abriu();if(t=='ranking')RK?.abriu();polling()}
-$('ini').onclick=e=>{const t=e.target.closest('button')?.dataset.ir;if(!t)return;if(t=='kart')entraKart();if(['kart','track','trajeto','moto','rally'].includes(t)){vai('pista');PST?.abre(t)}else vai(t)};
+$('ini').onclick=e=>{const t=e.target.closest('button')?.dataset.ir;if(!t)return;if(MODOS[t]&&presoNaGravacao(t))return;if(t=='kart')entraKart();if(['kart','track','trajeto','moto','rally'].includes(t)){vai('pista');PST?.abre(t)}else vai(t)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)};
 const carro=()=>CARROS.find(c=>c.id==$('carro').value)||CARROS[0];
 // carro da biblioteca escolhido antes: ja entra na lista, sem esperar o arquivo
@@ -352,8 +352,12 @@ const opcoes=()=>{const v=$('carro').value;$('carro').innerHTML=CARROS.map(c=>`<
 let LISTA=null;const comLista=()=>LISTA??=fetch('carros.json').then(r=>r.json()).then(l=>{for(const x of l)if(!CARROS.some(c=>c.id==x[0]))CARROS.push({...daBib(x),x});else CARROS.find(c=>c.id==x[0]).x=x;opcoes()}).catch(()=>{LISTA=null});comLista();
 function rotulo(){const k=ehKart();$('carb').innerHTML=k?'<span>Modo kart</span><b>Sair do kart</b>':`<span>${esc(carro().n)}</span><b>Trocar</b>`}
 function troca(id){if(!CARROS.some(c=>c.id==id))return;$('carro').value=id;$('carro').onchange()}
+// gravando num modo, os outros ficam travados ate parar: senao o aplicativo troca de painel e de carro no meio
+const MODOS={kart:'kart',track:'track day',trajeto:'trajeto',moto:'moto',rally:'rally'};
+function presoNaGravacao(novo){const m=PST?.gravandoModo();if(m){if(m==novo)return false;pergunta('Gravação em andamento',`O modo ${MODOS[m]} está gravando. Para ${novo?'usar outro modo':ehKart()?'sair do kart':'trocar de carro'}, volte para a gravação e pare primeiro.`,'Voltar para a gravação','Fechar').then(v=>{if(v){vai('pista');PST.abre(m)}});return true}
+ if(LG?.gravando()&&(!novo||novo=='kart')){pergunta('Log em andamento',`Pare o log antes de ${novo?'entrar no modo kart':'trocar de carro'}. O que já foi gravado fica salvo.`,'Ir para os Logs','Fechar').then(v=>{if(v)vai('logs')});return true}return false}
 function entraKart(){if(!ehKart()){guarda('carroantes',carro().id);troca('kart')}}
-$('carb').onclick=()=>{if(!ehKart()){escolheCarro();return}if(PST?.gravando()){msg('Pare a gravação antes de sair do modo kart.');return}const a=pega('carroantes','fox');troca(CARROS.some(c=>c.id==a&&a!='kart')?a:'fox');vai('inicio')};
+$('carb').onclick=()=>{if(presoNaGravacao(''))return;if(!ehKart()){escolheCarro();return}const a=pega('carroantes','fox');troca(CARROS.some(c=>c.id==a&&a!='kart')?a:'fox');vai('inicio')};
 // ---------- buscador de carro ----------
 const semAc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),APEL={vw:'volkswagen',chevrolet:'gm chevy',mercedesbenz:'mercedes',ram:'dodge ram'};let ecCh='';
 async function escolheCarro(o={}){ecCh=o.chassi||'';await comLista();$('ect').textContent=o.titulo||'Qual é o carro?';$('ecp').textContent=o.texto||'';$('ecp').hidden=!o.texto;$('ecq').value=o.busca||'';listaCarros();$('ecd').showModal();$('ect').focus({preventScroll:true});$('ecl').scrollTop=0}
