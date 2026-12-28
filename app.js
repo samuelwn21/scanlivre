@@ -453,7 +453,9 @@ const caixa=$('dash');let edita=false,selW=null,desfaz=[],lado='d',vis=[],c3=nul
 const pe=()=>caixa.clientHeight>caixa.clientWidth*1.05,atual=()=>D.l[D.q][lado];
 const formaCarro=()=>({asx:'suv',nivus:'suv',cherokee:'suv',pajero:'suv',p2008:'suv',tcross:'suv',gcherokee:'suv',a3novo:'seda',kart:'kart'})[carro().id]||(c=>/Tracker|Equinox|Trailblazer|Kicks|Frontier|Duster|RAV4|SW4|Hilux|Cross|Tiguan|Taos|Touareg|Amarok|Transporter| Q\d| X\d|Compass|Cherokee|Wrangler|[HC]R V|Kona|Tucson|Santa Fe|Sportage|Sorento|Stonic|Soul|Niro|Forester|EcoSport|Territory|Transit|Bronco|Ranger|Maverick|F 150|Edge|RAM|L200|Outlander|Countryman|Macan|Cayenne|Rover|Journey|3008|Sc.nic|500X|Fastback|Atto|UX/.test(c.n)?'suv':/Corolla|Civic|Jetta|Virtus|Cruze|Sentra|Versa|Elantra|Cerato|Camry|Accord|Fusion|Passat|A[456]$|S.rie [345]|Classe|Lancer|City|Altima|Sonata|Azera|Prius|WRX/.test(c.n)?'seda':'hatch')(carro());
 const listaDash=()=>[...new Set(atual().flatMap(w=>w.t=='carro'?['0D']:w.t=='mapa'?[]:deps(w.s)))].filter(p=>sup.includes(p));
-function montaDash(){lado=pe()?'p':'d';const d=D.l[D.q];caixa.classList.toggle('noite',!!d.noite);caixa.classList.toggle('ed',edita);
+// com a janela de ajuste aberta, o teclado encolhe a tela: nao e o celular que deitou
+const ladoJa=()=>$('edw').open?lado:pe()?'p':'d';
+function montaDash(){lado=ladoJa();const d=D.l[D.q];caixa.classList.toggle('noite',!!d.noite);caixa.classList.toggle('ed',edita);
  $('dqual').innerHTML=Object.entries(D.l).filter(([i])=>/^m\d/.test(i)||(i=='kart')==ehKart()).map(([i,x])=>`<option value="${i}">${esc(x.n)}</option>`).join('')+'<option value="+">+ Novo dash</option>';$('dqual').value=D.q;$('dqual').disabled=edita;$('db').classList.toggle('ed',edita);$('painel').classList.toggle('ed',edita);document.body.classList.toggle('edt',edita);
  for(const v of vis)if(!fig(v.w))v.e.remove();
  const l=atual();if(selW&&!l.includes(selW))selW=null;vis=l.map(w=>{let e=w.t=='carro'?c3m:w.t=='mapa'?mpE:null;if(!e){e=document.createElement('div');e.className='w'+(w.t=='carro'?' car':w.t=='mapa'?' mapa':'');e.innerHTML=(w.t=='mapa'?'<div class="mi"></div>':'<canvas></canvas>')+'<i class="al"></i>'}if(w.t=='carro')c3m=e;else if(w.t=='mapa')mpE=e;else caixa.insertBefore(e,$('dvz'));e.tabIndex=edita?0:-1;const v={w,e,c:e.firstChild,m:null,k:''};poeW(v);return v});
@@ -485,7 +487,7 @@ $('dres').onclick=async()=>{const p=PRONTOS[D.q];if(!await pergunta(p?'Voltar es
 $('dmais').onclick=()=>{if(atual().length>=40){msg('No máximo 40 mostradores por dash.');return}guardaPasso();const usados=atual().map(w=>w.s),s=['0C','0D','05','42','0B','11','0F','0E',...sup].find(p=>!usados.includes(p)&&temSensor(p))||'0C';
  let w=mo('num',s,8,9,lado=='p'?10:6,lado=='p'?4:6,{c:'azul',n:1});fora:for(let y=0;y<=24-w.h;y++)for(let x=0;x<=24-w.w;x++)if(!atual().some(o=>!fig(o)&&x<o.x+o.w&&o.x<x+w.w&&y<o.y+o.h&&o.y<y+w.h)){w.x=x;w.y=y;break fora}
  atual().push(w);selW=w;novoW=w;mudou();abreW()};
-let novoW=null;$('edw').addEventListener('close',()=>novoW=null);
+let novoW=null;$('edw').addEventListener('close',()=>{novoW=null;setTimeout(()=>giraTela(),400)});
 const cheia=t=>t=='mapa'?map(0,0,24,24):car(0,0,24,lado=='p'?11:24);for(const[i,t]of[['edk','carro'],['edm','mapa']])$(i).onclick=()=>{const l=atual();if(novoW)l.splice(l.indexOf(novoW),1);else guardaPasso();const outro=t=='mapa'&&l.some(w=>w.t=='carro');selW=outro?map(0,lado=='p'?16:14,lado=='p'?12:8,lado=='p'?8:10):cheia(t);l.unshift(selW);novoW=null;mudou();abreW()};
 $('edr').onclick=()=>{const l=atual();if(novoW)l.splice(l.indexOf(novoW),1);else guardaPasso();selW=lado=='p'?mo('radar','ruas',0,3,9,6,{z:'auto',n:1}):mo('radar','ruas',8,3,5,7,{z:'auto',n:1});l.push(selW);novoW=null;mudou();abreW()};
 $('dfu').onchange=()=>{const v=$('dfu').value;if(v=='ambos')return;guardaPasso();const l=atual().filter(w=>!fig(w));if(v)l.unshift(cheia(v));D.l[D.q][lado]=l;selW=null;mudou()};
@@ -514,7 +516,9 @@ let arr=null,seg0;caixa.addEventListener('pointerdown',e=>{if(e.target.closest('
 caixa.addEventListener('pointermove',e=>{if(!arr)return;const dx=e.clientX-arr.x0,dy=e.clientY-arr.y0;if(Math.hypot(dx,dy)>8)clearTimeout(seg0);if(!edita){if(arr.gira&&e.buttons){c3?.gira?.(e.clientX-arr.x);arr.x=e.clientX}else if(arr.pan&&e.buttons&&Math.hypot(dx,dy)>8){mp?.arrasta?.(e.clientX-arr.x,e.clientY-arr.y);arr.x=e.clientX;arr.y=e.clientY}return}
  if(!arr.foi&&Math.hypot(dx,dy)<8)return;arr.foi=true;const w=arr.v.w,o=arr.o,gx=Math.round(dx/caixa.clientWidth*24),gy=Math.round(dy/caixa.clientHeight*24);
  if(arr.tam){w.w=Math.max(2,Math.min(24-w.x,o.w+gx));w.h=Math.max(2,Math.min(24-w.y,o.h+gy))}else{w.x=Math.max(0,Math.min(24-w.w,o.x+gx));w.y=Math.max(0,Math.min(24-w.h,o.y+gy))}poeW(arr.v);arr.v.W=arr.v.e.clientWidth;arr.v.H=arr.v.e.clientHeight;arr.v.k=''});
-const solta=e=>{clearTimeout(seg0);const a=arr;arr=null;if(!a||!edita||!a.v)return;if(a.foi){if(JSON.stringify(atual())!=a.antes){desfaz.push(a.antes);$('ddes').disabled=false}salvaDash()}else if(a.ja&&e.type=='pointerup')abreW()};
+// a janela so abre no fim do toque. Antes, abria ao soltar o dedo e o mesmo toque acertava o que estivesse embaixo dele na janela
+let abreT=0;const abreJa=()=>{clearTimeout(abreT);abreT=0;if(edita&&selW&&!$('edw').open)abreW()};caixa.addEventListener('click',()=>{if(abreT)abreJa()});
+const solta=e=>{clearTimeout(seg0);const a=arr;arr=null;if(!a||!edita||!a.v)return;if(a.foi){if(JSON.stringify(atual())!=a.antes){desfaz.push(a.antes);$('ddes').disabled=false}salvaDash()}else if(a.ja&&e.type=='pointerup'){clearTimeout(abreT);abreT=setTimeout(abreJa,350)}};
 caixa.addEventListener('pointerup',solta);caixa.addEventListener('pointercancel',solta);caixa.addEventListener('contextmenu',e=>e.preventDefault());
 caixa.addEventListener('keydown',e=>{if(!edita)return;const v=vis.find(x=>x.e==e.target);if(!v)return;const w=v.w,k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];selW=w;vis.forEach(poeW);
  if(e.key=='Enter'){e.preventDefault();abreW()}else if(k){e.preventDefault();guardaPasso();if(e.shiftKey){w.w=Math.max(2,Math.min(24-w.x,w.w+k[0]));w.h=Math.max(2,Math.min(24-w.y,w.h+k[1]))}else{w.x=Math.max(0,Math.min(24-w.w,w.x+k[0]));w.y=Math.max(0,Math.min(24-w.h,w.y+k[1]))}poeW(v);medeDash();salvaDash()}});
@@ -524,7 +528,7 @@ function sairCheio(){document.body.classList.remove('cheio');if(document.fullscr
 $('dch').onclick=()=>{cheio(true);document.documentElement.requestFullscreen?.().catch(()=>{})};$('dsai').onclick=()=>{saiu=true;sairCheio();giraTela()};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){saiu=true;document.body.classList.remove('cheio');giraTela()}});
 function giraTela(){if(tela!='painel')return;const baixo=innerWidth>innerHeight&&innerHeight<500;if(baixo!=eraD){eraD=baixo;saiu=false}if(baixo&&!saiu&&!edita&&!document.body.classList.contains('cheio')){document.body.classList.add('cheio');mexeu=performance.now()}
- if((pe()?'p':'d')!=lado){selW=null;desfaz=[];if($('edw').open)$('edw').close();montaDash();polling()}else medeDash()}
+ if(ladoJa()!=lado){selW=null;desfaz=[];if($('edw').open)$('edw').close();montaDash();polling()}else medeDash()}
 // desenho dos mostradores
 let K={};function coresDash(){const f=n=>{const e=document.createElement('i');e.style.color=`var(${n})`;caixa.append(e);const c=getComputedStyle(e).color;e.remove();return c};K={ink:f('--ink'),dim:f('--dim'),line:f('--line'),card:f('--card'),noite:caixa.classList.contains('noite'),mapa:vis.some(v=>v.w.t=='mapa')};caixa.coresOk=true}
 new MutationObserver(()=>caixa.coresOk=false).observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>caixa.coresOk=false);

@@ -5,6 +5,21 @@ const VOLTA=40075016,RAD=Math.PI/180,ANG=45*RAD,CO=Math.cos(ANG),SE=Math.sin(ANG
 const COR={claro:{fundo:'#f4f0e3',ceu:'#dfe9ee',urbano:'#e6dfd6',lavoura:'#efe8c6',mato:'#dbeab9',areia:'#f3e2ab',rocha:'#d2ccc3',brejo:'#c3dfcf',mata:'#aed492',agua:'#7cbde6',rio:'#5aa9db',casa:'#bfa994',borda:'#8f8371',tom:['#ffffff','#fff1b0','#ffd67a','#ffab58'],terra:'#ecc995',chao:'#8d4d1c',letra:'#1d2329',halo:'#ffffffe6',ida:'#0b5cff',feito:'#7c8792',beira:'#ffffff',seta:'#ffffff'},
  escuro:{fundo:'#171c1b',ceu:'#0b0d0f',urbano:'#22262a',lavoura:'#23251c',mato:'#20301f',areia:'#3a3526',rocha:'#2c2e30',brejo:'#1c312c',mata:'#173a20',agua:'#17506e',rio:'#2475a0',casa:'#4a4038',borda:'#060809',tom:['#69727a','#8b8a70','#b0924f','#c98444'],terra:'#8a6a42',chao:'#c98a4f',letra:'#f1f4f6',halo:'#0b0d0fe0',ida:'#2ff0d0',feito:'#7d8894',beira:'#04211d',seta:'#04211d'}};
 
+// o que cobre um lugar do mapa. es: metros por pixel. mx, my: metade da largura e da altura, em metros
+export function pedacosDe(la,lo,es,mx,my){const a=la*RAD;let z=es<5?14:es<40?12:es<170?10:es<700?8:6,T,cx,cy,rx,ry;for(;;z-=2){const n=2**z;T=VOLTA*Math.cos(a)/n;cx=(lo+180)/360*n;cy=(1-Math.asinh(Math.tan(a))/Math.PI)/2*n;rx=mx/T;ry=my/T;if((2*rx+1)*(2*ry+1)<=40||z<=2)break}
+ const vis=perto(cx,cy,rx,ry,z),tot=(Math.floor(cx+rx)-Math.floor(cx-rx)+1)*(Math.floor(cy+ry)-Math.floor(cy-ry)+1);return{vis,falta:tot-vis.length,T,cx,cy}}
+export function nomesDe(vis,cx,cy,T,X0,Y0){const o=[];for(const[tx,ty,d]of vis)for(const w of rico(d).nomes){if(w.x<0||w.y<0||w.x>=d.ext||w.y>=d.ext)continue;o.push({n:w.n,c:w.c,x:X0+(tx+w.x/d.ext-cx)*T,y:Y0-(ty+w.y/d.ext-cy)*T})}return o}
+export const CORES=COR,CREDITO='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
+export{semRede};
+// matas, rios, ruas e casas, com o norte em cima. k: pixels do desenho por pixel da tela
+export function pintaChao(g,w,h,k,es,C,vis,cx,cy,T){g.setTransform(1,0,0,1,0,0);g.fillStyle=C.fundo;g.fillRect(0,0,w,h);
+ const px=T/es*k,com=fn=>{for(const[tx,ty,d]of vis){const e=px/d.ext;g.setTransform(e,0,0,e,w/2+(tx-cx)*px,h/2+(ty-cy)*px);g.save();g.beginPath();g.rect(0,0,d.ext,d.ext);g.clip();fn(rico(d),e/k);g.restore()}},gr=Math.max(.55,Math.min(2.6,1.5/Math.sqrt(es))),L=[5,6.5,8.5,10];g.lineJoin=g.lineCap='round';
+ com(R=>{for(const c of CHAO){g.fillStyle=C[c];g.fill(R.chao[c],'evenodd')}g.fillStyle=C.agua;g.fill(R.agua,'evenodd')});
+ com((R,e)=>{g.strokeStyle=C.rio;g.lineWidth=2.2*gr/e;g.stroke(R.corrego);g.lineWidth=5*gr/e;g.stroke(R.rio)});if(es<4)com(R=>{g.fillStyle=C.casa;g.fill(R.casa,'evenodd')});
+ com((R,e)=>{g.strokeStyle=C.borda;if(es<9){g.lineWidth=(5*gr+2)/e;g.stroke(R.terra)}R.ruas.forEach((r,i)=>{if(es>9&&!i)return;g.lineWidth=(L[i]*gr+2)/e;g.stroke(r)})});
+ com((R,e)=>{if(es<9){g.strokeStyle=C.terra;g.lineWidth=5*gr/e;g.stroke(R.terra)}R.ruas.forEach((r,i)=>{if(es>9&&!i)return;g.strokeStyle=C.tom[i];g.lineWidth=L[i]*gr/e;g.stroke(r)});
+  if(es<9){g.strokeStyle=C.chao;g.lineCap='butt';g.setLineDash([9*gr/e,4*gr/e]);g.lineWidth=2.6*gr/e;g.stroke(R.chaoB);if(es<5){g.setLineDash([4*gr/e,3.5*gr/e]);g.lineWidth=1.8*gr/e;g.stroke(R.trilha)}g.setLineDash([]);g.lineCap='round'}})}
+
 export function cria(el,o){
  el.innerHTML='<div class="gc"><canvas></canvas></div><canvas class="gl"></canvas><p class="ga" role="status"></p><p class="gk"></p>';
  const[cx,folha,aviso,cred]=el.children,chao=cx.firstChild;let vivo=true,ant=0,pin=0,ang=null,pos=null,fator=o.fator||1,esc=null,solto=null,cen=null,desenho=null,chave='',refaz=0,ultimo=0;const imgs=new Map();
@@ -22,15 +37,8 @@ export function cria(el,o){
   if(cobre&&!(D.falta&&q-D.q>500))return;if(D&&q-D.q<120)return;
   const x=cantos.reduce((s,p)=>s+p.x,0)/4,y=cantos.reduce((s,p)=>s+p.y,0)/4,r=Math.max(...cantos.map(p=>Math.hypot(p.x-x,p.y-y))),m=(cobre?D.m:r*1.18),X0=cobre?D.x:x,Y0=cobre?D.y:y,es=cobre?D.esc:esc,N=2*m/es,k=Math.min(devicePixelRatio||1,2048/N),n=Math.max(2,Math.round(N*k));
   const C=COR[cor],g=chao.getContext('2d');let falta=0,vis=[];let T=0,cxx=0,cyy=0;
-  if(o.mapaOn()){const[la,lo]=o.la(X0,Y0),a=la*RAD,z=es<5?14:12,nn=2**z;T=VOLTA*Math.cos(a)/nn;cxx=(lo+180)/360*nn;cyy=(1-Math.asinh(Math.tan(a))/Math.PI)/2*nn;const rq=m/T;if((2*rq+1)**2<=36){vis=perto(cxx,cyy,rq,rq,z);let tot=0;for(let j=Math.floor(cyy-rq);j<=Math.floor(cyy+rq);j++)tot+=Math.floor(cxx+rq)-Math.floor(cxx-rq)+1;falta=tot-vis.length;const id=vis.map(v=>v[0]+'/'+v[1]).join();if(cobre&&id==D.id){D.q=q;return}vis.id=id}}
-  if(chao.width!=n){chao.width=chao.height=n}g.setTransform(1,0,0,1,0,0);g.fillStyle=C.fundo;g.fillRect(0,0,n,n);
-  const px=T/es*k,com=fn=>{for(const[tx,ty,d]of vis){const e=px/d.ext;g.setTransform(e,0,0,e,n/2+(tx-cxx)*px,n/2+(ty-cyy)*px);g.save();g.beginPath();g.rect(0,0,d.ext,d.ext);g.clip();fn(rico(d),e/k);g.restore()}},gr=Math.max(.55,Math.min(2.6,1.5/Math.sqrt(es)));g.lineJoin=g.lineCap='round';
-  com(R=>{for(const c of CHAO){g.fillStyle=C[c];g.fill(R.chao[c],'evenodd')}g.fillStyle=C.agua;g.fill(R.agua,'evenodd')});
-  com((R,e)=>{g.strokeStyle=C.rio;g.lineWidth=2.2*gr/e;g.stroke(R.corrego);g.lineWidth=5*gr/e;g.stroke(R.rio)});if(es<4)com(R=>{g.fillStyle=C.casa;g.fill(R.casa,'evenodd')});
-  com((R,e)=>{g.strokeStyle=C.borda;const L=[5,6.5,8.5,10];if(es<9){g.lineWidth=(5*gr+2)/e;g.stroke(R.terra)}R.ruas.forEach((r,i)=>{if(es>9&&!i)return;g.lineWidth=(L[i]*gr+2)/e;g.stroke(r)})});
-  com((R,e)=>{const L=[5,6.5,8.5,10];if(es<9){g.strokeStyle=C.terra;g.lineWidth=5*gr/e;g.stroke(R.terra)}R.ruas.forEach((r,i)=>{if(es>9&&!i)return;g.strokeStyle=C.tom[i];g.lineWidth=L[i]*gr/e;g.stroke(r)});
-   if(es<9){g.strokeStyle=C.chao;g.lineCap='butt';g.setLineDash([9*gr/e,4*gr/e]);g.lineWidth=2.6*gr/e;g.stroke(R.chaoB);if(es<5){g.setLineDash([4*gr/e,3.5*gr/e]);g.lineWidth=1.8*gr/e;g.stroke(R.trilha)}g.setLineDash([]);g.lineCap='round'}});
-  const nomes=[];for(const[tx,ty,d]of vis)for(const w of rico(d).nomes){if(w.x<0||w.y<0||w.x>=d.ext||w.y>=d.ext)continue;nomes.push({n:w.n,c:w.c,x:X0+(tx+w.x/d.ext-cxx)*T,y:Y0-(ty+w.y/d.ext-cyy)*T})}
+  if(o.mapaOn()){const P=pedacosDe(...o.la(X0,Y0),es,m,m);vis=P.vis;falta=P.falta;T=P.T;cxx=P.cx;cyy=P.cy;const id=vis.map(v=>v[0]+'/'+v[1]).join();if(cobre&&id==D.id){D.q=q;return}vis.id=id}
+  if(chao.width!=n){chao.width=chao.height=n}pintaChao(g,n,n,k,es,C,vis,cxx,cyy,T);const nomes=nomesDe(vis,cxx,cyy,T,X0,Y0);
   chao.style.width=chao.style.height=N+'px';desenho={x:X0,y:Y0,m,esc:es,N,cor,v:o.mapaOn(),falta,q,id:vis.id,nomes,tem:vis.length};refaz++}
 
  function pinta(t,e,cor){const C=COR[cor],r=devicePixelRatio||1,W=t.W,H=t.H;if(folha.width!=Math.round(W*r)||folha.height!=Math.round(H*r)){folha.width=Math.round(W*r);folha.height=Math.round(H*r)}const g=folha.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);g.lineJoin=g.lineCap='round';
@@ -65,7 +73,7 @@ export function cria(el,o){
   const rumo=e.rumo??e.h;if(!solto&&rumo!=null){ang??=rumo;ang=(ang+lisa(ang,rumo)*Math.min(1,dt*2.6)+360)%360}ang??=0;cen=solto||pos;
   const cor=o.cor();fundo(t,q,cor);const k=[t.W,t.H,cor,refaz,ang.toFixed(1),(cen.x/esc).toFixed(0),(cen.y/esc).toFixed(0),(pos.x/esc).toFixed(0),(pos.y/esc).toFixed(0),esc.toPrecision(3),e.d?.toFixed(0),e.h?.toFixed(0),e.fora,e.mudo,e.alvo?.d].join();if(k!=chave){chave=k;pinta(t,{...e,x:e.x==null?null:pos.x,y:pos.y},cor)}
   const a=o.mapaOn()&&desenho&&!desenho.tem?semRede()?'Sem internet e sem mapa guardado. Siga pela linha.':'Carregando o mapa':'';if(aviso.textContent!=a)aviso.textContent=a;
-  const c=o.mapaOn()?'<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>':'';if(cred.dataset.c!=c){cred.dataset.c=c;cred.innerHTML=c}cred.className='gk '+cor;aviso.className='ga '+cor}
+  const c=o.mapaOn()?CREDITO:'';if(cred.dataset.c!=c){cred.dataset.c=c;cred.innerHTML=c}cred.className='gk '+cor;aviso.className='ga '+cor}
  const zoom=k=>{fator=Math.max(.3,Math.min(40,fator*k));ultimo=performance.now();o.guardaFator?.(fator)},larga=()=>{if(!solto){solto={x:cen.x,y:cen.y};o.solto?.(true)}ultimo=performance.now()};
  // dedos: um arrasta, dois aproximam
  const D=new Map();let mov=0;folha.onpointerdown=e=>{folha.setPointerCapture?.(e.pointerId);if(!D.size)mov=0;D.set(e.pointerId,[e.offsetX,e.offsetY])};
