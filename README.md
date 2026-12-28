@@ -105,7 +105,7 @@ O que mais falta é teste em carro. Abra uma issue com modelo, ano, motor, proto
 | Clio 2014 | Tentativa, com dados do Clio europeu |
 | Peugeot 2008 THP | Tentativa, com dados do 2008 de 2021 |
 
-Só entraram os sensores em que a conta bate com uma leitura real gravada na OBDb. O ScanLivre ainda não testou nenhum deles em carro. Audi A3 2001, Grand Cherokee 2002 e Pajero não têm dados desse tipo.
+Só entraram os sensores em que a conta bate com uma leitura real gravada na OBDb. No Fox 2015 e no Clio 2014, parte já respondeu em carro. Audi A3 2001, Grand Cherokee 2002 e Pajero não têm dados desse tipo.
 
 **Biblioteca de carros.** Além desses, o buscador tem mais 126 modelos vindos da OBDb (`carros.json` e `biblioteca.json`, montados por `biblioteca/importa.py`). Só entra pedido de leitura (serviços 21 e 22), com resposta gravada de carro real e valor que faz sentido. **Nenhum foi testado pelo ScanLivre.** BMW, Mini, alguns Toyota, Honda, Fiat, Jeep e RAM precisam de leitor ELM327, porque a placa ainda não faz esse tipo de pergunta. Se você testar um, abra uma issue contando.
 
@@ -155,12 +155,14 @@ O Claude só lê: estado, sensores, falhas e gravações. Não existe pedido de 
 | Voltas, setores e fases da bateria | não | sim |
 | Contagem sem GPS | não | sim |
 | Moto, rally, altitude e inclinação | não | sim |
+| Sensores de fábrica do Fox 2015 e do Clio 2014 | sim, parte respondeu; alguns valores falta conferir | sim |
+| Sensores de fábrica dentro dos Logs e do trajeto | não | sim |
 | Biblioteca de carros, BMW e CAN de 29 bits | não | sim, com respostas gravadas e leitor imitado |
-| Reconhecer o carro pelo chassi | não | sim |
+| Reconhecer o carro pelo chassi | sim, no Clio 2014 | sim |
 | Barra da sonda lambda | não | sim |
 | Som do motor | não | sim, com som gerado |
 | Gravação com a tela apagada | não | sim, com o serviço do Android imitado |
-| Leitores ELM327 comuns | sim, em ASX 2011 e Fox 2015: sensores comuns | sim |
+| Leitores ELM327 comuns | sim, em ASX 2011, Fox 2015 e Clio 2014 | sim |
 | Sensores do carro com outro aplicativo na frente (Bluetooth comum) | não | sim |
 | Cabo USB | não | sim |
 | Ranking | não se aplica | sim |

@@ -140,20 +140,21 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
 .s label{display:grid;place-items:center;height:44px}.s input{width:22px;height:22px;accent-color:var(--ac)}
 .s p{line-height:1.25}.s small{color:var(--dim);font-size:13px}.s canvas{width:90px;height:34px}.s strong{text-align:right;font-size:20px;font-weight:500}
 .s.off strong,.s.off canvas{opacity:.35}
-#sba{margin-top:16px}#sba p{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}#sba strong{font-size:20px;font-weight:600}#sba>div{position:relative;height:14px;margin:7px 0 9px;border-radius:7px;background:linear-gradient(90deg,#2f8dff,#54b8d8 30%,#22b45e 43% 57%,#f0b400 70%,#e8391f)}#sba i{position:absolute;top:-5px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);transition:left .25s}#sba .dim{display:block;font-size:14px}@media(prefers-reduced-motion:reduce){#sba i{transition:none}}
+#xfa{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:11px 14px;border-radius:10px;background:color-mix(in oklab,var(--tom) 18%,var(--card));border-left:4px solid var(--tom);line-height:1.35}#xfa[hidden]{display:none}#xfa button{flex:none}#sba{margin-top:16px}#sba p{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}#sba strong{font-size:20px;font-weight:600}#sba>div{position:relative;height:14px;margin:7px 0 9px;border-radius:7px;background:linear-gradient(90deg,#2f8dff,#54b8d8 30%,#22b45e 43% 57%,#f0b400 70%,#e8391f)}#sba i{position:absolute;top:-5px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);transition:left .25s}#sba .dim{display:block;font-size:14px}@media(prefers-reduced-motion:reduce){#sba i{transition:none}}
 #grande{width:100%;height:220px;display:block;background:var(--card);margin-top:14px}
 .xx{list-style:none;padding:0;margin:0 0 14px}.xx li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}.xx strong{white-space:nowrap;font-weight:500}
 #sensores .dim a{color:inherit}
 @media(max-width:480px){.s{grid-template-columns:40px minmax(0,1fr) 96px}.s canvas{display:none}}
 </style>
  <h2>Sensores um a um</h2>
+ <div id="xfa" hidden><p id="xft" role="status"></p><button id="xfb"></button></div>
  <p class="dim" style="margin:6px 0 14px">Marque os que quer acompanhar, até 12. Quanto menos sensores, mais rápida a leitura. Toque no nome para ver o gráfico.</p>
  <div class="row"><button id="grav">Gravar</button><button id="csv">Ver logs</button><button id="irs" hidden>Testar a sonda lambda</button><span id="taxa" class="dim num"></span></div>
  <div id="sba" hidden><p><span>Pobre</span><strong id="sbt" role="status"></strong><span>Rica</span></p><div><i id="sbi"></i></div><p class="dim" id="sbl"></p></div>
  <canvas id="grande" role="img" aria-label="Gráfico do sensor escolhido"></canvas><p id="gnome" class="dim" style="font-size:14px"></p>
  <div id="lbd" hidden><p id="ver" role="status"></p><div id="lst"></div><p class="dim" style="font-size:14px;max-width:68ch;margin-top:8px">Teste com o motor quente e a uns 2.5 rpm. A sonda antes do catalisador deve oscilar. A de depois deve ficar quase parada.</p></div>
  <div id="ls"></div>
- <h2 style="margin-top:30px">Sensores da montadora</h2>
+ <h2 id="xh" style="margin-top:30px">Sensores de fábrica</h2>
  <p class="dim" id="xs" style="max-width:66ch;margin-top:6px"></p>
  <div class="row" style="margin:12px 0"><button id="xb">Procurar no carro</button><button id="xd" hidden>Baixar as respostas</button></div>
  <div id="xl"></div>

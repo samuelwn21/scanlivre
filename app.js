@@ -11,7 +11,7 @@ const CARROS=[
  {id:'fox',n:'VW Fox 2015 1.6 MSI',nota:'Usa a rede CAN. Falhas, sensores e lambda funcionam pelo OBD2 padrão. As leituras próprias da Volkswagen ainda são uma tentativa: vieram do Polo, do T-Cross e do Nivus.'},
  {id:'nivus',n:'VW Nivus 2021',nota:'Usa a rede CAN. Falhas e sensores do motor funcionam pelo OBD2 padrão. Na tela Sensores tem também os próprios da Volkswagen, com câmbio, freios e bateria.'},
  {id:'a3',n:'Audi A3 8L 2001',nota:'Usa a linha K, que é mais lenta. Se não conectar aqui, o motivo provável é a central só falar o protocolo antigo da Volkswagen, que é a próxima etapa.'},
- {id:'clio',n:'Renault Clio 2014',nota:'Provavelmente usa a linha K, que é mais lenta. A lambda aparece com poucas leituras por segundo. O leitor descobre o protocolo sozinho.'},
+ {id:'clio',n:'Renault Clio 2014',nota:'Usa a rede CAN (testado num carro). Neste carro o avanço da ignição aparece com número errado: não use esse valor.'},
  {id:'p2008',n:'Peugeot 2008 THP',nota:'Deve usar a rede CAN. Falhas, sensores e lambda funcionam pelo OBD2 padrão.'},
  {id:'cherokee',n:'Grand Cherokee 2002 V8 4.7',nota:'Deve usar o J1850, no pino 2 do OBD. Precisa da plaquinha J1850 ligada na placa principal. Olhe se a tomada do carro tem contato no pino 2.'},
  {id:'pajero',n:'Pajero Full 2004 diesel',nota:'Não fala OBD2 padrão. Use a tela Mitsu.'},
@@ -24,7 +24,7 @@ const CARROS=[
  {id:'outro',n:'Outro carro',nota:'O leitor procura o protocolo sozinho. Vale para a maioria dos carros com OBD2 padrão.'}];
 
 // marca de cada um, para o buscador e para conferir com o chassi. "ok" = os sensores comuns ja foram lidos num carro desses
-for(const[i,m]of Object.entries({fox:'VW',nivus:'VW',polo:'VW',tcross:'VW',golf:'VW',a3:'Audi',a3novo:'Audi',clio:'Renault',p2008:'Peugeot',cherokee:'Jeep',gcherokee:'Jeep',pajero:'Mitsubishi',asx:'Mitsubishi'}))CARROS.find(c=>c.id==i).m=m;for(const i of['fox','asx'])CARROS.find(c=>c.id==i).ok=1;
+for(const[i,m]of Object.entries({fox:'VW',nivus:'VW',polo:'VW',tcross:'VW',golf:'VW',a3:'Audi',a3novo:'Audi',clio:'Renault',p2008:'Peugeot',cherokee:'Jeep',gcherokee:'Jeep',pajero:'Mitsubishi',asx:'Mitsubishi'}))CARROS.find(c=>c.id==i).m=m;for(const i of['fox','asx','clio'])CARROS.find(c=>c.id==i).ok=1;
 const daBib=([id,m,n,a,b,q,j])=>({id,m,n:m+' '+n,lib:1,a,b,q,j,nota:`Veio da biblioteca aberta OBDb, com ${q} sensores próprios e leituras gravadas ${a==b?'em '+a:`de ${a} a ${b}`}. O ScanLivre ainda não testou neste carro.${j=='n'?'':' Os sensores próprios só funcionam com leitor ELM327.'}`});
 
 // ---------- sensores ----------
@@ -256,6 +256,7 @@ for(const o of[P,dados,hist])Object.setPrototypeOf(o,null);
 function chega(txt){resto+=txt;if(resto.length>65536)resto=resto.slice(-4096);let i;while((i=resto.indexOf('\n'))>=0){const l=resto.slice(0,i).replace(/\r$/,'');resto=resto.slice(i+1);if(l)linha(l)}}
 function linha(l){
  if(l.startsWith('@V ')){const[,t,p,h]=l.split(' ');if(!P[p]||!h)return;const a=h.match(/../g).map(x=>parseInt(x,16));const v=P[p][4](a);if(!Number.isFinite(v))return;ponto(p,+t,v);return}
+ if(l.startsWith('@W ')){leW(l);return}
  if(l.startsWith('@M ')){const[,t,p,v]=l.split(' ');ponto('m'+p,+t,+v);return}
  if(l[0]!='@')log(l);
  if(/^Modo Mitsubishi.*(LIGADO|DESLIGADO)|^Modo Mitsubishi: /.test(l))mitsu(/: LIGADO|LIGADO:/.test(l)&&!/DESLIGADO/.test(l));
@@ -334,7 +335,7 @@ async function acha(){$('denovo').hidden=true;estado('Procurando o protocolo do 
  const ok=l=>l.startsWith('@C ');let L;if(carro().id=='cherokee')try{L=await pede('@C 8',ok,15000)}catch(e){estado('Sem resposta pelo J1850. Tentando os outros protocolos.')}L??=await pede('@C',ok,90000);const[,p,s]=L.at(-1).split(' ');proto=+p;sup=(s||'').split(',').filter(x=>P[x]||x=='1D');mapa4=sup.includes('1D');sup=sup.filter(x=>P[x]);
  let ch='';try{ch=(await pede('@I',l=>l.startsWith('@I'),4000)).at(-1).slice(3).trim()}catch(e){}
  carro.chassi=ch;estado(`<b>${via==demo?'Demonstração':'Conectado'}</b> por ${esc(PROTO[proto])}, ${sup.length} sensores${ch&&via!=demo?', chassi '+esc(ch):''}`);
- for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];if(!(ch&&ch==chAnt)){ult=null;lida=false}chAnt=ch;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaDash();PST?.conectou();LG?.escolha();if(ch)setTimeout(()=>reconhece(ch),600)}
+ for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];if(!(ch&&ch==chAnt)){ult=null;lida=false}chAnt=ch;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaDash();PST?.conectou();LG?.escolha();if(ch)setTimeout(()=>reconhece(ch),600);agendaX(1800)}
 
 // ---------- telas ----------
 const TELAS=[['inicio','Início'],['painel','Painel'],['pista','Pista'],['ranking','Ranking'],['falhas','Falhas'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
@@ -342,9 +343,10 @@ const ICO={inicio:'M3 11.5 12 4l9 7.5M6 10v10h12V10M10 20v-6h4v6',painel:'M4 17a
 $('nav').innerHTML=TELAS.filter(x=>x[0]!='ranking').map(([i,n])=>`<button data-t="${i}" class="t-${i}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[i]}"/></svg></i>${n}</button>`).join('');
 // cada veiculo mostra so as telas que servem para ele
 function soMitsu(){const k=ehKart(),serve=i=>i=='mitsu'?['pajero','outro'].includes(carro().id):!k||['inicio','painel','pista','ranking'].includes(i);for(const b of document.querySelectorAll('#nav button'))b.hidden=!serve(b.dataset.t);document.body.classList.toggle('kart',k);if(!serve(tela))vai('inicio');botoes();estado(ultEst)}
-function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';const mudou=t!=tela;tela=t;if(t!='sensores')xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.body.dataset.tela=t;sujo=true;if(mudou)$(t).parentElement.scrollTop=0;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();if(t=='pista')PST?.abriu();if(t=='ranking')RK?.abriu();polling()}
+function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';const mudou=t!=tela;tela=t;if(t!='sensores'&&!xauto)xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.body.dataset.tela=t;sujo=true;if(mudou)$(t).parentElement.scrollTop=0;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();if(t=='pista')PST?.abriu();if(t=='ranking')RK?.abriu();polling()}
 $('ini').onclick=e=>{const t=e.target.closest('button')?.dataset.ir;if(!t)return;if(MODOS[t]&&presoNaGravacao(t))return;if(t=='kart')entraKart();if(['kart','track','trajeto','moto','rally'].includes(t)){vai('pista');PST?.abre(t)}else vai(t)};
-$('nav').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)};
+// tocar de novo na aba em que ja esta volta para o comeco dela: fecha a gravacao, o log ou a edicao do painel, e sobe a tela
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t,ja=t==tela;vai(t);if(ja){if(t=='pista')PST?.volta();if(t=='logs')LG?.volta();if(t=='painel'&&edita)$('ded').click();$(t).parentElement.scrollTop=0}};
 const carro=()=>CARROS.find(c=>c.id==$('carro').value)||CARROS[0];
 // carro da biblioteca escolhido antes: ja entra na lista, sem esperar o arquivo
 {const g=pega('carrobib',null);if(Array.isArray(g)&&g.length==7&&/^b_[a-z0-9]+$/.test(g[0]))CARROS.push(daBib(g))}
@@ -377,7 +379,7 @@ async function reconhece(ch){if(via==demo||!/^[A-HJ-NPR-Z0-9]{17}$/i.test(ch)||e
  if(jaVi.has(ch)||LG?.gravando()||PST?.gravando()||document.querySelector('dialog[open]'))return;jaVi.add(ch);const m=marcaDe(ch);if(!m)return;const a=anoDe(ch),q=m+(a?' '+a:'');
  if(carro().m==m){if(await pergunta('Parece um '+q,`É o ${carro().n}? Se for, da próxima vez eu escolho sozinho. O chassi fica só neste aparelho.`,'É este','Escolher outro')){lembra(ch,carro().id);return}}
  escolheCarro({chassi:ch,titulo:'Parece um '+q,texto:'Qual é o modelo? Da próxima vez eu escolho sozinho. O chassi fica só neste aparelho.',busca:m})}
-$('carro').onchange=()=>{LG?.para('Você trocou de carro. ');guarda('carro',carro().id);if(!ehKart()){if(carro().x)guarda('carrobib',carro().x);guarda('carusados',[carro().id,...pega('carusados',[]).filter(x=>x!=carro().id)].slice(0,6))}rotulo();if(ehKart()){esquece()}if(ehKart()&&via&&via!=demo)manda('@Q').catch(()=>{}).finally(()=>{caiu();conecta(demo)});dashDoVeiculo();salvaDash();montaDash();PST?.conectou();if(tela=='pista')PST?.abriu();$('nota').textContent=carro().nota;soMitsu();xvai=false;xv={};mostraX();ult=null;lida=false;mostraFalhas();mostraHist();botoes()};$('nota').textContent=carro().nota;rotulo();
+$('carro').onchange=()=>{LG?.para('Você trocou de carro. ');guarda('carro',carro().id);if(!ehKart()){if(carro().x)guarda('carrobib',carro().x);guarda('carusados',[carro().id,...pega('carusados',[]).filter(x=>x!=carro().id)].slice(0,6))}rotulo();if(ehKart()){esquece()}if(ehKart()&&via&&via!=demo)manda('@Q').catch(()=>{}).finally(()=>{caiu();conecta(demo)});dashDoVeiculo();salvaDash();montaDash();PST?.conectou();if(tela=='pista')PST?.abriu();$('nota').textContent=carro().nota;soMitsu();xvai=false;xv={};mostraX();ult=null;lida=false;fav=favDe();montaSens();mostraFalhas();mostraHist();botoes();agendaX(900)};$('nota').textContent=carro().nota;rotulo();
 $('ligar').onclick=()=>{if(ehKart()){vai('pista');PST?.abre('kart');return}if(via&&via!=demo){esquece();manda('@Q').catch(()=>{}).finally(()=>caiu())}else{if(!navigator.bluetooth&&!window.ScanSerial&&!navigator.serial){if(via==demo)caiu();msg('Este navegador não tem Bluetooth para páginas. Use o Chrome no Android ou no computador. A demonstração continua.');conecta(demo)}else escolheLeitor()}};
 let mlig=false,mviv=false;$('denovo').onclick=()=>{tent=0;religa()};
 function botoes(){const c=!!sup.length&&!!via&&!ocupado;$('lerf').disabled=!c;$('apagar').disabled=!c||!lida;$('copiar').disabled=!ult;$('mmodo').disabled=!via||ocupado;for(const i of['mproc','mfal','mviv'])$(i).disabled=!via||!mlig||ocupado;$('ligar').disabled=ocupado;if(via==demo)$('ligar').textContent='Conectar';if(ehKart()){$('ligar').textContent='Correr';$('ligar').disabled=false}}
@@ -414,7 +416,7 @@ let kSim=null,kQ=-1,kR=null;function kd(){const q=performance.now();if(q-kQ<25)r
 function kdJa(q){const v=PST?.vivo();if(v)return v;if(pos)return{v:pos.v};if(!ehKart())return null;const e=kSim??=(()=>{const e=PistaExemplo.gera('volta');e.V=PistaCalc.analisaVoltas(e.g,e.linha,[],'gps').l.filter(x=>x.al).slice(-7);e.L=PistaCalc.voltas(e.g,e.linha);return e})(),L=e.V,t=L[1].a+q%(L.at(-1).b-L[1].a),em=t=>e.A[Math.max(0,PistaCalc.antes(e.A,t))];let r=0,f=0;for(let i=-4;i<5;i++){const p=em(t+i*45);r+=p.r;f+=p.f}
  let n=1;while(L[n].b<=t)n++;const at=L[n],fe=L.slice(0,n),b=fe.reduce((a,x)=>x.ms<a.ms?x:a),u=fe.at(-1),tl=t-at.a;let i=0;while(i<at.al.length-1&&at.al[i+1].t<=tl)i++;const mb=k=>Math.min(...fe.map(x=>x.st[k])),fim=[];let s=0;for(const z of at.st)fim.push(s+=z);
  return{v:em(t).v,r:r/88.3,f:f/88.3,t:tl,n:n+1,best:b.ms,ult:u.ms,dl:at.al[i].t-b.al[i].t,ref:true,set:at.st.map((z,k)=>tl>=fim[k]?{ms:z,cor:PistaCalc.corSetor(z,mb(k),u.st[k])}:{ms:u.st[k],cor:PistaCalc.corSetor(u.st[k],mb(k),fe.at(-2)?.st[k]),velho:1}),ideal:at.st.reduce((s,_,k)=>s+mb(k),0),sim:true}}
-const sinfo=p=>VS[p]?{n:VS[p][0],u:VS[p][1],a:VS[p][2],b:VS[p][3],d:VS[p][4]}:p[0]=='m'?(m=>({n:m[1],u:m[2],a:0,b:p=='m17'?6000:p=='m1A'?16:255,d:m[4]}))(MK.find(m=>m[0]==p.slice(1))||['','?','',0,0]):P[p]?{n:nome(p),u:P[p][1],a:P[p][2],b:P[p][3],d:P[p][5]}:{n:'?',u:'',a:0,b:1,d:0};
+const sinfo=p=>p[0]=='x'?XI[p]||{n:'Sensor de fábrica',u:'',a:0,b:100,d:1}:VS[p]?{n:VS[p][0],u:VS[p][1],a:VS[p][2],b:VS[p][3],d:VS[p][4]}:p[0]=='m'?(m=>({n:m[1],u:m[2],a:0,b:p=='m17'?6000:p=='m1A'?16:255,d:m[4]}))(MK.find(m=>m[0]==p.slice(1))||['','?','',0,0]):P[p]?{n:nome(p)+(p=='0E'&&carro().id=='clio'?' (conferir)':''),u:P[p][1],a:P[p][2],b:P[p][3],d:P[p][5]}:{n:'?',u:'',a:0,b:1,d:0};
 const deps=p=>VS[p]?VS[p][5]:[p],valor=p=>VS[p]?VS[p][6]():cru(p),parado=p=>DOKART.includes(p)?false:p=='gps'?!pos||performance.now()-pos.q>5000:p!='hora'&&(p=='kml'||p=='turbo'?['0D','0B'].filter(x=>deps(p).includes(x)):deps(p)).some(velho);
 const temSensor=p=>DOKART.includes(p)||p=='hora'||p=='ruas'||p=='gps'&&!!navigator.geolocation||p!='gps'&&(mlig?!!IGUAL[p]||p[0]=='m':p=='kml'?sup.includes('0D')&&(sup.includes('5E')||sup.includes('10')):p=='turbo'?sup.includes('0B'):deps(p).every(x=>sup.includes(x)));
 const mo=(t,s,x,y,w,h,o)=>({t,s,x,y,w,h,c:'azul',...o}),car=(x,y,w,h)=>({t:'carro',x,y,w,h,f:'',c3:'#c8ccd2',cam:'auto'}),map=(x,y,w,h)=>({t:'mapa',x,y,w,h,z:'auto',o:'carro',e:'escuro'}),Q={ac:110},B={ab:11.8};
@@ -583,10 +585,11 @@ let antD=0,vivoC=0,ambF=-1,ambD=0;function quadroDash(n){const dt=Math.min(.2,(n
   const k=w.t=='setor'?JSON.stringify(kd()?.set?.map(q=>q&&[Math.round(q.ms/100),q.cor,q.velho])):w.t=='delta'?Math.round((kd()?.dl??1e6)/100)+'|'+kd()?.ref:(w.s=='hora'?Math.floor(Date.now()/60000):v.m)+'|'+som+'|'+(w.t=='graf'?v.hq:'');if(k!=v.k&&v.W){v.k=k;pinta(v,w.s=='hora'?0:v.m,som)}}}
 document.fonts?.ready.then(()=>medeDash());
 
-let fav=pega('fav',['0C','05','06','07','0B','11','14','42']),foco='0C';
+// marcados na tela Sensores: um conjunto por carro
+const favDe=()=>{const q=pega('favs',{})[carro().id];return Array.isArray(q)?q:['0C','05','06','07','0B','11','14','42']},guardaFav=()=>guarda('favs',{...pega('favs',{}),[carro().id]:fav});let fav=favDe(),foco='0C';
 function montaSens(){$('ls').innerHTML=sup.map(p=>`<div class="s" data-p="${p}"><label><input type="checkbox" id="c${p}" ${fav.includes(p)?'checked':''} aria-label="Acompanhar ${esc(nome(p))}"></label><p><button style="border:0;background:none;padding:0;min-height:44px;text-align:left;font-weight:500">${esc(nome(p))}</button><br><small class="num" id="m${p}"></small></p><canvas id="g${p}"></canvas><strong class="num" id="v${p}">–</strong></div>`).join('')}
-$('ls').onchange=e=>{const p=e.target.closest('.s').dataset.p,at=sup.filter(x=>$('c'+x).checked);if(at.length>12){e.target.checked=false;msg('No máximo 12 sensores ao mesmo tempo.');return}fav=at;guarda('fav',fav);if(e.target.checked)foco=p;polling()};
-$('ls').onclick=e=>{const b=e.target.closest('button');if(!b)return;foco=b.closest('.s').dataset.p;if(!$('c'+foco).checked&&sup.filter(x=>$('c'+x).checked).length<12){$('c'+foco).checked=true;fav.push(foco);guarda('fav',fav);polling()}sujo=true;polling();$('grande').scrollIntoView({block:'center'})};
+$('ls').onchange=e=>{const p=e.target.closest('.s').dataset.p,at=sup.filter(x=>$('c'+x).checked);if(at.length>12){e.target.checked=false;msg('No máximo 12 sensores ao mesmo tempo.');return}fav=at;guardaFav();if(e.target.checked)foco=p;polling()};
+$('ls').onclick=e=>{const b=e.target.closest('button');if(!b)return;foco=b.closest('.s').dataset.p;if(!$('c'+foco).checked&&sup.filter(x=>$('c'+x).checked).length<12){$('c'+foco).checked=true;fav.push(foco);guardaFav();polling()}sujo=true;polling();$('grande').scrollIntoView({block:'center'})};
 function sondas(){return sup.filter(p=>P[p][6])}
 const sonda=()=>{const s=sondas();return s.includes(foco)?foco:s[0]||''};
 function montaSondas(){$('irs').hidden=!sondas().length}
@@ -596,7 +599,9 @@ $('irs').onclick=()=>{const s=sondas(),i=s.indexOf(foco);foco=s[(i+1)%s.length];
 // O leitor le uma lista de ate 24 pedidos, em volta. O que esta na tela entra mais vezes;
 // o resto (dash, sensores marcados e sonda) continua sendo lido em segundo plano.
 let giro=0,sobra=false;
-function lista(){const tem=l=>[...new Set(l)].filter(p=>sup.includes(p)),dash=listaDash(),favs=sup.filter(p=>fav.includes(p)).slice(0,12),so=sonda();
+// junto com os comuns vao os de fabrica escolhidos nos Logs ou no trajeto
+function lista(){const l=listaP(),x=pedX();if(!x.length)return l;if(l.length+x.length>90)l.length=90-x.length;const c={};let G=1;for(const p of l)G=Math.max(G,c[p]=(c[p]||0)+1);const o=[];l.forEach((p,i)=>{if(i%Math.ceil(l.length/G)==0&&o.length+x.length<90)o.push(...x);o.push(p)});return l.length?o:x}
+function listaP(){const tem=l=>[...new Set(l)].filter(p=>sup.includes(p)),dash=listaDash(),favs=sup.filter(p=>fav.includes(p)).slice(0,12),so=sonda();
  const lg=(LG?.sensores()||[]).filter(p=>sup.includes(p)),pp=(PST?.sensores()||[]).filter(p=>sup.includes(p));
  // na tela Logs le so os escolhidos: assim cada um e lido mais vezes
  if(tela=='logs'&&!pp.length&&LG){const l=LG.vai().filter(p=>sup.includes(p));if(l.length&&l.length<=24)return l}
@@ -618,31 +623,47 @@ async function polling(){acesa();if(!via||ocupado||espera)return;try{
  if(mlig&&(tela=='mitsu'||mviv||tela=='painel'||tela=='logs'||tela=='analise'&&carro().id=='pajero')){if(tela!='mitsu'){mviv=true;$('mviv').textContent='Parar'}if(vivo){vivo=false;await manda('@S')}if(mviv&&mlig)await manda('@M 17,1A,2A,24,18');return}
  if(mviv){mviv=false;$('mviv').textContent='Ao vivo';await manda('@S')}if(!sup.length)return;const l=lista();if(l.length){vivo=true;await manda('@L '+l.join(','))}else if(vivo){vivo=false;await manda('@S')}}catch(e){msg(e.message)}}
 // ---------- sensores da montadora (OBDb): so leitura, um pedido por vez ----------
-let xcru=[];let XT=null,xv={},xvai=false,xq=0;fetch('extras.json').then(r=>r.json()).then(j=>{XT=j;mostraX()}).catch(()=>{});
+let xcru=[];let XT=null,xv={},xvai=false,xq=0;fetch('extras.json').then(r=>r.json()).then(j=>{XT=j;mostraX();agendaX(900)}).catch(()=>{});
 // a biblioteca grande so e carregada quando a pessoa escolhe um carro dela
-let BIB=null,bibOc=null;const xcar=()=>{const c=carro();if(!c.lib)return XT?.carros[c.id];if(!BIB)bibOc??=fetch('biblioteca.json').then(r=>r.json()).then(j=>{BIB=j.carros;mostraX()}).catch(()=>{bibOc=null});return BIB?.[c.id]};
+let BIB=null,bibOc=null;const xcar=()=>{const c=carro();if(!c.lib)return XT?.carros[c.id];if(!BIB)bibOc??=fetch('biblioteca.json').then(r=>r.json()).then(j=>{BIB=j.carros;mostraX();agendaX(900)}).catch(()=>{bibOc=null});return BIB?.[c.id]};
 // 29 bits e endereco estendido so pelo leitor ELM. E o pedido tem que ser do mesmo tipo de rede que o carro usa
 const comum=()=>via==elm||via==spp,xda=x=>{const lg=x[0].startsWith('DA');if(lg!=[2,4].includes(proto))return false;return comum()||!lg&&x[0][3]!=':'&&parseInt(x[1],16)>=0x600};
 // mesma conta da OBDb: bits do mais para o menos significativo, a nao ser com byte baixo primeiro
 function xconta(b,[,,,bit,n,fl,k,s,mi,ma]){if(bit+n>b.length*8)return null;let v=0n;if(fl&2){for(const x of b.slice(bit>>3,(bit>>3)+(n+7>>3)).reverse())v=v<<8n|BigInt(x)}else{for(const x of b)v=v<<8n|BigInt(x);v>>=BigInt(b.length*8-bit-n)}
  v&=(1n<<BigInt(n))-1n;if(fl&1&&v>>BigInt(n-1))v-=1n<<BigInt(n);v=Number(v);let x=Array.isArray(k)?k.reduceRight((t,c)=>t*v+c,0)+s:v*k+s;if(fl&4&&(x<mi||x>ma))return null;if(mi!=null)x=Math.max(mi,x);if(ma!=null)x=Math.min(ma,x);return x}
+// ---------- sensores de fabrica que ja responderam neste carro: entram nos Logs, no trajeto, no rally e no track day ----------
+const xid=x=>'x'+x[0].replace(':','')+x[2]+'b'+x[3],xkey=()=>carro().id+'|'+(via&&via!=demo&&carro.chassi||''),FXU={'%':[0,100,1],'°C':[0,120,1],V:[0,15,2],mV:[0,1000,0],bar:[0,10,1],kPa:[0,200,0],psi:[0,50,1],rpm:[0,6000,0],'km/h':[0,200,0],W:[0,2000,0],Nm:[0,200,1],'N·m':[0,200,1],'°':[-10,50,1],L:[0,60,0],km:[0,300000,0],A:[-50,50,1],'L/h':[0,30,1]};
+var XI={},xmarca='',xauto=false,tX=null;
+function xmapa(){const c=xcar(),k=carro().id+!!c;if(k==xmarca)return;xmarca=k;XI={};c?.itens.forEach((x,i)=>{const u=x[11]=='liga'||x[11]=='sim'?'':x[11],f=FXU[u]||[0,100,1];XI[xid(x)]={n:x[10].replace(' de fábrica','')+(x[13]?' (fábrica, conferir)':' (fábrica)'),u,a:f[0],b:f[1],d:f[2],i,x}})}
+const achados=()=>pega('xachou',{})[xkey()]||null,supX=()=>{if(!comum()||!sup.length)return[];xmapa();return(achados()?.ok||[]).filter(p=>XI[p]&&XI[p].x[13]!=1)};
+function pedX(){if(!comum())return[];const p=[...new Set([...(LG?.sensores()||[]),...(PST?.sensores()||[]),...(tela=='logs'?LG?.vai()||[]:[])])].filter(p=>p[0]=='x');if(!p.length)return[];xmapa();const n=achados()?.n||{};return[...new Set(p.filter(p=>XI[p]).map(p=>{const x=XI[p].x,k=x[0]+'>'+x[1]+'>'+x[2];return k+(n[k]<=(x[2].length==6?4:5)?'!':'')}))]}
+function leW(l){const[,t,k,h]=l.split(' ');if(!h)return;xmapa();const c=xcar(),b=(h.match(/../g)||[]).map(x=>parseInt(x,16));c?.itens.forEach((x,i)=>{if(x[0]+'>'+x[1]+'>'+x[2]!=k)return;const v=xconta(b,x);if(v!=null){xv[i]=v;xq=Date.now();ponto(xid(x),+t,v)}})}
+// na primeira vez que liga neste carro, pergunta se quer procurar. Quem diz nao tem o botao na tela Sensores
+const xnao=()=>pega('xnao',[]).includes(xkey());
+function agendaX(ms){clearTimeout(tX);tX=setTimeout(async()=>{if(!comum()||!sup.length||ehKart()||!xcar()||achados()||xnao())return;if(ocupado||document.querySelector('dialog[open]')){agendaX(1500);return}if(LG?.gravando()||PST?.gravando()){agendaX(5000);return}
+ const k0=xkey();if(!await pergunta('Procurar os sensores de fábrica?',`O ${carro().n} pode ter sensores próprios da montadora, além dos comuns. A busca leva de 20 segundos a um minuto e só lê o carro. O resultado fica guardado para as próximas vezes.`,'Procurar','Agora não')){guarda('xnao',[...pega('xnao',[]),k0].slice(-30));mostraX();msg('Tudo bem. Se mudar de ideia, o botão fica na tela Sensores.');return}
+ if(xkey()!=k0||!via||ocupado){agendaX(1500);return}
+ tarefa(async()=>{xauto=true;try{await leX()}finally{xauto=false;xvai=false;const a=achados();mostraX();PST?.conectou();LG?.escolha();if(a&&via)msg(a.ok.length?`Achei ${a.ok.length} sensores de fábrica. Já dá para escolher nos Logs e no Trajeto.`:'Nenhum sensor de fábrica respondeu neste carro. Os comuns continuam funcionando.');else if(via)agendaX(5000)}})},ms)}
 const xtxt=(x,v)=>x[11]=='liga'?(v?'ligado':'desligado'):x[11]=='sim'?(v?'sim':'não'):null;
 const xcasas=v=>Number.isInteger(+v.toFixed(3))?0:Math.abs(v)<10?2:1;
-function mostraX(t){const c=xcar();$('xd').hidden=!xcru.length;for(const i of['xb','xl','xc'])$(i).hidden=!c;$('xb').textContent=xvai?'Parar':'Procurar no carro';
+function mostraX(t){const c=xcar();$('xd').hidden=!xcru.length;for(const i of['xb','xl','xc'])$(i).hidden=!c;xmapa();{const a=achados(),n=supX().length;$('xb').textContent=xauto?'Procurando':xvai?'Parar':a?'Procurar de novo':'Procurar no carro';$('xb').disabled=xauto;$('xfa').hidden=!c||!via||via==demo;$('xfb').hidden=xauto||xvai;$('xft').textContent=xauto||xvai?t||'Procurando os sensores de fábrica.':n?`${n} sensores de fábrica neste carro. Escolha quais gravar nos Logs ou no Trajeto.`:a?.ok.length?`${a.ok.length} sensores de fábrica responderam, mas com valor a conferir.`:a?'Nenhum sensor de fábrica respondeu neste carro.':'Falta procurar os sensores de fábrica deste carro.';$('xfb').textContent=n?'Ver':'Procurar'}
  $('xs').textContent=t||(!c?'Ainda não há sensores próprios para este carro na base. Os do OBD2 padrão continuam acima.':(c.tipo=='lib'?`A biblioteca tem ${c.itens.length} sensores próprios do ${c.origem}, tirados de leituras gravadas em carro real. O ScanLivre ainda não testou: compare com o painel do carro antes de confiar.`:c.tipo=='mesmo'?`A base tem ${c.itens.length} sensores próprios, conferidos com leituras reais (${c.origem}). Nem todo carro responde a todos.`:`A base tem ${c.itens.length} sensores de carro parecido: ${c.origem}. É uma tentativa: o seu pode não responder, ou o valor pode estar errado.`)+(via&&via!=demo?'':' Precisa do leitor ligado no carro.'));
  if(!c)return;const g={};c.itens.forEach((x,i)=>{if(i in xv)(g[x[0]]??=[]).push([x,xv[i]])});
  $('xl').innerHTML=Object.entries(g).map(([h,l])=>`<h3>${esc(c.centrais?.[h]||(c.tipo=='lib'?'':XT.centrais[h])||'Central '+h)}</h3><ul class="xx">${l.map(([x,v])=>`<li><span>${esc(x[10])}</span><strong class="num">${xtxt(x,v)??`${nf(v,xcasas(v))} <small>${esc(x[11])}</small>`}</strong></li>`).join('')}</ul>`).join('')}
-async function leX(){const c=xcar(),ped=new Map();c.itens.forEach((x,i)=>{const k=x[0]+' '+x[1]+' '+x[2];if(!xda(x))return;ped.set(k,[...ped.get(k)||[],i])});if(!ped.size)throw Error(comum()?'Os sensores próprios deste carro usam outro tipo de rede. Veja se escolheu o carro certo.':'Neste carro, os sensores próprios só funcionam com leitor ELM327.');let vivos=[...ped.keys()],n=0;xv={};xcru=[];xelm=[];const cruIni=Date.now(),ja={};xvai=true;mostraX('Procurando.');if(vivo){vivo=false;await manda('@S')}
+async function leX(){const c=xcar(),ped=new Map();c.itens.forEach((x,i)=>{const k=x[0]+' '+x[1]+' '+x[2];if(!xda(x))return;ped.set(k,[...ped.get(k)||[],i])});if(!ped.size)throw Error(comum()?'Os sensores próprios deste carro usam outro tipo de rede. Veja se escolheu o carro certo.':'Neste carro, os sensores próprios só funcionam com leitor ELM327.');let vivos=[...ped.keys()],n=0;xv={};xcru=[];xelm=[];const cruIni=Date.now(),ja={},chave=xkey(),tam={};xvai=true;mostraX('Procurando.');if(vivo){vivo=false;await manda('@S')}
  const mudas={},ok={},fora=new Set();
- for(let volta=0;xvai&&vivos.length;volta++){const bons=[];
-  for(const k of vivos){if(!xvai)break;const h=k.split(' ')[0];if(fora.has(h))continue;
+ for(let volta=0;xvai&&(vivos.length||!volta);volta++){const bons=[];
+  for(const k of vivos){if(xauto&&(LG?.gravando()||PST?.gravando()))xvai=false;if(!xvai)break;const h=k.split(' ')[0];if(fora.has(h))continue;
    let l;try{l=(await pede('@X '+k,l=>l.startsWith('@X '),45000)).at(-1)}catch(e){if(!via||!/a tempo/.test(e.message))throw e;l='@X mudo'}n++;if(ja[k]!=l&&xcru.length<20000){ja[k]=l;xcru.push(((Date.now()-cruIni)/1000).toFixed(1)+';'+k+';'+l.slice(3))}
-   if(l.startsWith('@X ok ')){const b=(l.slice(6).match(/../g)||[]).map(x=>parseInt(x,16));let u=0;for(const i of ped.get(k)){const v=xconta(b,c.itens[i]);if(v!=null){xv[i]=v;u=1}}ok[h]=1;if(u)bons.push(k)}
-   else if(l=='@X mudo'){if(volta)bons.push(k);else if(!ok[h]&&(mudas[h]=(mudas[h]||0)+1)>=3)fora.add(h)}else ok[h]=1;
+   if(l.startsWith('@X ok ')){const b=(l.slice(6).match(/../g)||[]).map(x=>parseInt(x,16));tam[k.replaceAll(' ','>')]=b.length;let u=0;for(const i of ped.get(k)){const v=xconta(b,c.itens[i]);if(v!=null){xv[i]=v;u=1}}ok[h]=1;if(u)bons.push(k)}
+   else if(l=='@X mudo'){if(volta)bons.push(k);else if(!ok[h]&&(mudas[h]=(mudas[h]||0)+1)>=(xauto?2:3))fora.add(h)}else ok[h]=1;
    if(!volta&&n%5==0)mostraX(`Procurando: ${n} de ${ped.size}. Achei ${Object.keys(xv).length}.`)}
+  if(xvai&&!volta){const g=pega('xachou',{});delete g[chave];g[chave]={q:Date.now(),ok:Object.keys(xv).map(i=>xid(c.itens[i])),n:tam};const ks=Object.keys(g);if(ks.length>20)delete g[ks[0]];guarda('xachou',g)}
+  if(xauto){xvai=false;return}
   if(xvai){vivos=bons;xq=Date.now();mostraX(`${Object.keys(xv).length} de ${c.itens.length} sensores responderam. Atualizando sem parar.`)}}}
 // respostas como vieram do carro, para conferir as contas depois. Sem chassi e sem lugar
 $('xd').onclick=()=>baixaTexto('ScanLivre respostas '+carro().n+' '+new Date().toLocaleString('pt-BR').replace(/[/:,]+/g,'-'),['ScanLivre, respostas da montadora, busca 3',carro().n,'Leitor: '+(via==elm?'ELM BLE':via==spp?'ELM Bluetooth comum':'placa ou desligado'),'Protocolo: '+(PROTO[proto]||''),'','Últimos valores:',...Object.entries(xv).map(([i,v])=>{const x=xcar()?.itens[i];return x?`${x[10]}: ${xtxt(x,v)??+v.toFixed(3)+' '+x[11]}`:''}),'','segundos;central resposta pedido;resposta',...xcru,'','Conversa com o leitor:',...xelm].join('\r\n'));
+$('xfb').onclick=()=>{if(supX().length)$('xh').scrollIntoView({block:'start'});else $('xb').click()};
 $('xb').onclick=()=>{if(xvai){xvai=false;return}if(!via||via==demo||!sup.length){msg('Ligue o leitor no carro primeiro. A demonstração não tem estes sensores.');return}
  tarefa(async()=>{try{await leX()}finally{xvai=false;const n=Object.keys(xv).length;mostraX(!via?null:n?`${n} de ${xcar().itens.length} sensores responderam. Leitura parada.`:'Nenhum sensor da montadora respondeu. Toque em Baixar as respostas: o arquivo mostra o motivo.')}})};
 async function tarefa(f){if(ocupado)return;ocupado=true;botoes();try{await f()}catch(e){msg(e.message)}ocupado=false;botoes();polling()}
@@ -747,12 +768,12 @@ $('mviv').onclick=()=>{mviv=!mviv;$('mviv').textContent=mviv?'Parar':'Ao vivo';i
 
 // ---------- gravacao ----------
 $('csv').onclick=()=>vai('logs');
-LG=criaLogs({chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),ligaIa:()=>{vai('analise');$('cfg').open=true;msg('Ligue o Claude neste aparelho primeiro. Depois volte em Logs.')},polling:()=>polling(),sup:()=>via&&!mlig?sup:[],taxa:()=>taxaN,$,esc,nf,msg,pergunta,guarda,pega,tela2,hist,cores:()=>C,carro,demo:()=>via==demo,lendo:()=>!!via&&(sup.length>0||mlig),
+LG=criaLogs({chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),ligaIa:()=>{vai('analise');$('cfg').open=true;msg('Ligue o Claude neste aparelho primeiro. Depois volte em Logs.')},polling:()=>polling(),sup:()=>via&&!mlig?[...sup,...supX()]:[],taxa:()=>taxaN,$,esc,nf,msg,pergunta,guarda,pega,tela2,hist,cores:()=>C,carro,demo:()=>via==demo,lendo:()=>!!via&&(sup.length>0||mlig),
  info:p=>sinfo(p),valor:(p,v)=>p[0]=='m'?(MK.find(m=>'m'+m[0]==p)?.[3](v)??v):v,
  vaiGravar:()=>mlig?MK.map(m=>'m'+m[0]):[...new Set([...listaDash(),...sup.filter(p=>fav.includes(p)).slice(0,12),sonda()])].filter(p=>sup.includes(p)),redesenha:()=>{sujo=true}});
 
 RK=criaRanking({$,esc,nf,msg,pergunta,guarda,pega});
-PST=criaPista({ranking:r=>RK.adiciona(r),$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,corViva,chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),ligaIa:()=>{vai('analise');$('cfg').open=true;msg('Ligue o Claude neste aparelho primeiro. Depois volte em Pista.')},polling:()=>polling(),info:p=>sinfo(p),sup:()=>via&&via!=demo&&!mlig?sup:[],kart:()=>ehKart(),cores:()=>({...C,escuro:(C.card.match(/\d+/g)||[255])[0]<128})});
+PST=criaPista({ranking:r=>RK.adiciona(r),$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,corViva,chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),ligaIa:()=>{vai('analise');$('cfg').open=true;msg('Ligue o Claude neste aparelho primeiro. Depois volte em Pista.')},polling:()=>polling(),info:p=>sinfo(p),sup:()=>via&&via!=demo&&!mlig?[...sup,...supX()]:[],carro:()=>carro().id,kart:()=>ehKart(),cores:()=>({...C,escuro:(C.card.match(/\d+/g)||[255])[0]<128})});
 // no Android, o log do carro tambem continua com outro aplicativo na frente. Um servico so: a Pista tem preferencia
 let fLog=false,fNao=false;setInterval(async()=>{const F=window.ScanFundo;if(!F)return;const g=!!LG?.gravando()&&!!via&&via!=demo;if(!g)fNao=false;const quer=g&&!PST?.gravando()&&!fNao;
  if(quer&&!fLog){fLog=true;try{await F.comeca({gps:false,som:false,mov:false},{gps(){},mov(){},som(){},audio(){},lote(){},parar(){LG.para('Você parou pela barra. ')}})}catch(e){fLog=false;fNao=true}}

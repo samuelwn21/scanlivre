@@ -162,7 +162,7 @@ public class SerialBt extends Plugin {
         BluetoothSocket s = ligado;
         String l = call.getString("lista", "");
         String[] q = l.split(",");
-        boolean ok = s != null && ciclo == null && q.length <= 64;
+        boolean ok = s != null && ciclo == null && q.length <= 120;
         for (String c : q) ok &= Ciclo.serve(c);
         if (!ok) {
             call.reject("Não consegui começar a leitura.");

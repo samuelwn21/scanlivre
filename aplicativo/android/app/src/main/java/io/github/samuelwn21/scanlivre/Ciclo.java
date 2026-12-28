@@ -6,7 +6,7 @@ import java.util.Map;
 
 /**
  * Pergunta os sensores ao leitor ELM327 sem parar, fora da pagina. Assim a leitura continua com outro aplicativo na frente
- * ou com a tela apagada, quando o Android poe a pagina para dormir. So repete os pedidos de leitura (modo 01) que recebeu.
+ * ou com a tela apagada, quando o Android poe a pagina para dormir. So repete os pedidos de leitura que recebeu (modo 01, e 21 ou 22 da montadora).
  * As respostas ficam numa fila, com a hora, ate a pagina buscar.
  */
 class Ciclo extends Thread {
@@ -44,7 +44,18 @@ class Ciclo extends Thread {
     }
 
     static boolean serve(String c) {
-        return c != null && c.matches("01[0-9A-F]{2}1?");
+        return c != null && (c.matches("(01[0-9A-F]{2}|21[0-9A-F]{2}|22[0-9A-F]{4})1?") || ajuste(c));
+    }
+
+    // ajustes do leitor para trocar de central no meio da volta. Nao vao para o carro
+    static boolean ajuste(String c) {
+        return c.matches("AT(SH([0-9A-F]{3}|[0-9A-F]{6})|CRA([0-9A-F]{3}|[0-9A-F]{8})|CEA([0-9A-F]{2})?|CP18|AT[01]|AR)");
+    }
+
+    // comeco da resposta certa: 41 para 01, 61 para 21, 62 para 22, e o mesmo codigo do pedido
+    static String certa(String c) {
+        int n = c.startsWith("22") ? 6 : 4;
+        return (char) (c.charAt(0) + 4) + c.substring(1, n);
     }
 
     void recebe(String t) {
@@ -94,6 +105,14 @@ class Ciclo extends Thread {
                 boolean fez = false;
                 for (String c : lista) {
                     if (!vai) break;
+                    if (ajuste(c)) {
+                        limpa();
+                        porta.envia(c + "\r");
+                        String a = espera(1500);
+                        double q = porta.agora();
+                        guarda(Math.round(q * 10) / 10.0 + ";" + c + ";" + (a == null ? "" : "OK") + "\n", q);
+                        continue;
+                    }
                     int f = falhas.getOrDefault(c, 0);
                     // sensor mudo descansa 8 s e tenta de novo
                     if (f >= 5 && porta.agora() < volta.getOrDefault(c, 0.0)) continue;
@@ -109,7 +128,7 @@ class Ciclo extends Thread {
                         r = "";
                     }
                     String x = r.replace("\0", "").replace('\r', '|').replace('\n', '|').replace(";", "");
-                    if (x.replace(" ", "").contains("41" + c.substring(2, 4))) falhas.put(c, 0);
+                    if (x.replace(" ", "").contains(certa(c))) falhas.put(c, 0);
                     else {
                         falhas.put(c, f + 1);
                         volta.put(c, t + 8000);
