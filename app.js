@@ -772,12 +772,26 @@ LG=criaLogs({chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),
  info:p=>sinfo(p),valor:(p,v)=>p[0]=='m'?(MK.find(m=>'m'+m[0]==p)?.[3](v)??v):v,
  vaiGravar:()=>mlig?MK.map(m=>'m'+m[0]):[...new Set([...listaDash(),...sup.filter(p=>fav.includes(p)).slice(0,12),sonda()])].filter(p=>sup.includes(p)),redesenha:()=>{sujo=true}});
 
+// ---------- sensores que cada carro ja respondeu: ficam guardados, para escolher mesmo longe do carro ----------
+// parc: lista incompleta, montada com os logs antigos. Some quando o carro conecta de novo
+const deCarro=()=>pega('carsens',{})[carro().id]||null,poeSens=(id,q)=>{const g=pega('carsens',{});delete g[id];g[id]=q;const k=Object.keys(g);if(k.length>20)delete g[k[0]];guarda('carsens',g)};
+const supC=()=>{const l=via&&via!=demo&&!mlig?[...sup,...supX()]:[];return l.length?l:(deCarro()?.l||[]).map(x=>x[0])};
+const infoC=p=>{const i=sinfo(p),g=p[0]=='x'&&!XI[p]&&deCarro()?.l.find(x=>x[0]==p);return g?{...i,n:g[1],u:g[2]}:i};
+function guardaSens(){if(!via||via==demo||mlig||!sup.length||ehKart())return;
+ // com chassi, so guarda depois de saber que carro e: senao os sensores de um iriam para o outro
+ const ch=String(carro.chassi||'').toUpperCase();if(/^[A-HJ-NPR-Z0-9]{17}$/.test(ch)&&pega('chassis',{})[ch]!=carro().id)return;
+ const l=[...sup,...supX()].map(p=>{const i=sinfo(p);return[p,i.n,i.u]}),a=deCarro();if(a&&!a.parc&&JSON.stringify(a.l)==JSON.stringify(l))return;
+ // a busca de fabrica pode nao ter sido feita nesta conexao: nao perde o que ja se sabia
+ const x=a?a.l.filter(q=>q[0][0]=='x'&&!l.some(z=>z[0]==q[0])):[];if(a&&!a.parc&&x.length&&JSON.stringify(a.l)==JSON.stringify([...l,...x]))return;poeSens(carro().id,{l:[...l,...x]})}
+setInterval(guardaSens,4000);
+setTimeout(async()=>{try{const g=pega('carsens',{}),n={};for(const m of await LG.teste.todos())if(!m.demo&&m.cid&&!g[m.cid])for(const x of m.sens||[])if(/^([0-9A-F]{2}$|x)/.test(x.p)&&!(n[m.cid]??=[]).some(q=>q[0]==x.p))n[m.cid].push([x.p,x.n,x.u]);for(const id in n)poeSens(id,{l:n[id],parc:1});if(Object.keys(n).length)PST.conectou()}catch(e){}},1500);
+
 RK=criaRanking({$,esc,nf,msg,pergunta,guarda,pega});
-PST=criaPista({outro:()=>{const r=RT?.ocupado();if(r)presoNaGravacao('trajeto');return!!r},ranking:r=>RK.adiciona(r),$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,corViva,chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),ligaIa:()=>{vai('analise');$('cfg').open=true;msg('Ligue o Claude neste aparelho primeiro. Depois volte em Pista.')},polling:()=>polling(),info:p=>sinfo(p),sup:()=>via&&via!=demo&&!mlig?[...sup,...supX()]:[],carro:()=>carro().id,kart:()=>ehKart(),cores:()=>({...C,escuro:(C.card.match(/\d+/g)||[255])[0]<128})});
-RT=criaRoteiro({$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,polling:()=>polling(),info:p=>sinfo(p),sup:()=>via&&via!=demo&&!mlig?[...sup,...supX()]:[],
- outro:()=>PST?.gravandoModo()?presoNaGravacao('roteiro'):false,gravacoes:()=>PST.caminhos(),caminho:id=>PST.caminho(id),
+PST=criaPista({outro:()=>{const r=RT?.ocupado();if(r)presoNaGravacao('trajeto');return!!r},ranking:r=>RK.adiciona(r),$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,corViva,chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),ligaIa:()=>{vai('analise');$('cfg').open=true;msg('Ligue o Claude neste aparelho primeiro. Depois volte em Pista.')},polling:()=>polling(),info:p=>infoC(p),supC,soParte:()=>deCarro()?.parc?1:deCarro()?0:2,sup:()=>via&&via!=demo&&!mlig?[...sup,...supX()]:[],carro:()=>carro().id,kart:()=>ehKart(),cores:()=>({...C,escuro:(C.card.match(/\d+/g)||[255])[0]<128})});
+RT=criaRoteiro({$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,polling:()=>polling(),info:p=>infoC(p),supC,sup:()=>via&&via!=demo&&!mlig?[...sup,...supX()]:[],
+ outro:()=>PST?.gravandoModo()?presoNaGravacao('roteiro'):false,gravacoes:()=>PST.caminhos(),caminho:id=>PST.caminho(id),gravador:(t,n)=>PST.gravador(t,n),abreGravacao:(id,t)=>{vai('pista');PST.abreGravacao(id,t)},
  velCarro:()=>{const d=via&&via!=demo&&dados['0D'];return d&&performance.now()-d.q<3000?d.v/3.6:null},
- sensor:p=>{const i=sinfo(p);if(i.n=='?')return null;const d=via&&via!=demo&&dados[p];return[i.n,d&&performance.now()-d.q<8000?nf(d.v,i.d||0)+(i.u?' '+i.u:''):'–']},
+ sensor:p=>{const i=infoC(p);if(i.n=='?')return null;const d=via&&via!=demo&&dados[p];return[i.n,d&&performance.now()-d.q<8000?nf(d.v,i.d||0)+(i.u?' '+i.u:''):'–']},
  podeLog:()=>!!via&&via!=demo&&sup.length>0,log:q=>q?LG.comeca():LG.gravando()&&LG.para('Você saiu do roteiro. ')});window.ScanRoteiro=RT;
 // no Android, o log do carro tambem continua com outro aplicativo na frente. Um servico so: a Pista tem preferencia
 let fLog=false,fNao=false;setInterval(async()=>{const F=window.ScanFundo;if(!F)return;const g=!!LG?.gravando()&&!!via&&via!=demo;if(!g)fNao=false;const quer=g&&!PST?.gravando()&&!RT?.gravando()&&!fNao;
@@ -819,7 +833,7 @@ function quadro(n){requestAnimationFrame(quadro);juntaGraf(n);if(tela=='painel')
   for(const p of sup){const d=dados[p],on=fav.includes(p);const e=$('v'+p);if(!e)continue;e.closest('.s').classList.toggle('off',!on);if(!d)continue;e.textContent=nf(d.v,P[p][5])+' '+P[p][1];$('m'+p).textContent=`mín. ${nf(d.min,P[p][5])}, máx. ${nf(d.max,P[p][5])}`;const c=$('g'+p);if(on&&c.clientWidth){const[g,W,H]=tela2(c),h=hist[p],u=h.at(-1)[0],q=h.filter(x=>x[0]>u-20000).map(x=>x[1]),mi=Math.min(...q),ma=Math.max(...q),k=Math.max(ma-mi,(P[p][3]-P[p][2])*.03);curva(g,h,u,20000,1,W-1,v=>H-4-(v-mi)/k*(H-8),C.ink,1.5)}}}
  if(tela=='mitsu')for(const m of MK){const d=dados['m'+m[0]];if(d)$('mm'+m[0]).textContent=nf(m[3](d.v),m[4])}}
 addEventListener('resize',()=>{sujo=true;giraTela()});
-if(location.hash=='#teste')window.teste={LG,PT:PST,RT,D,get pos(){return pos},get gps(){return gpsId},lista,get gh(){return gh},listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
+if(location.hash=='#teste')window.teste={LG,PT:PST,RT,imita(id,ch,l){const v=via,s0=sup,c0=carro.chassi;$('carro').value=id;carro.chassi=ch;via={envia:async()=>{},fecha(){}};sup=l;guardaSens();via=v;sup=s0;carro.chassi=c0;return deCarro()?.l.map(x=>x[0]).join()},D,get pos(){return pos},get gps(){return gpsId},lista,get gh(){return gh},listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
 dashDoVeiculo();soMitsu();mostraHist();mostraFalhas();montaDash();vai('inicio');requestAnimationFrame(quadro);conecta(demo);
 }
 if(location.hostname.endsWith('github.io'))navigator.serviceWorker?.register('sw.js').catch(()=>{});

@@ -35,7 +35,10 @@ const trechos=r=>r.tr?.length?r.tr:[{n:'Trecho 1',a:0,b:r.l.at(-1).d}],vao=(p,q)
 function fatia(r,a,b){const L=r.l,m=[em(L,a),...L.filter(p=>p.d>a+.05&&p.d<b-.05),em(L,b)].map(p=>({x:dec(p.x),y:dec(p.y)}));return{l:mede(m),p:r.p.filter(p=>p.d>=a-.05&&p.d<=b+.05).map(p=>({...clona(p),d:Math.max(0,p.d-a)}))}}
 // emenda os pedacos, na ordem. Cada um vira um trecho, a nao ser que junto diga que continua o anterior
 function emenda(l){let L=[],p=[],tr=[];for(const q of l){const u=L.at(-1),g=u?vao(u,q.l[0]):0,o=u?u.d+g:0;tr.push({n:q.n,a:o,b:o+q.l.at(-1).d,...(q.k!=null?{k:q.k}:{})});p.push(...q.p.map(x=>({...clona(x),d:o+x.d})));L=mede([...L,...(u&&g<.05?q.l.slice(1):q.l)])}return{l:L,p:ordena(p),tr}}
-function pedacos(r){return trechos(r).map((t,i)=>({n:t.n,k:i,...fatia(r,t.a,t.b)}))}
+// a referencia que fica bem na emenda vai so com o trecho que comeca nela
+function pedacos(r){const l=trechos(r);return l.map((t,i)=>{const q=fatia(r,t.a,t.b),u=l[i+1];if(u&&u.a-t.b<.1)q.p=q.p.filter(p=>p.d<t.b-t.a-.05);return{n:t.n,k:i,...q}})}
+// divide nos pontos de zeramento: cada um vira o comeco de um trecho
+function separa(r){const o=[];for(const t of trechos(r)){let a=t.a;for(const p of r.p)if(p.s=='zera'&&p.d>a+20&&p.d<t.b-20){o.push({n:t.n,a,b:p.d});a=p.d}o.push({n:t.n,a,b:t.b})}const v=new Set;return o.map((t,i)=>{const pad=/^Trecho \d+$/.test(t.n)||v.has(t.n);v.add(t.n);return{...t,n:pad?'Trecho '+(i+1):t.n}})}
 // o fim de um trecho e o comeco do outro sao a mesma referencia, mas o GPS de cada dia erra um pouco: tira a sobra
 function apara(A,B){const f=A.l.at(-1),c=passagens(B.l,f,30).find(q=>q.d<60);if(!c||c.d<1||c.d>B.l.at(-1).d-20)return B;const q=fatia(B,c.d,B.l.at(-1).d);return{...B,l:q.l,p:[...B.p.filter(p=>p.d<c.d).map(p=>({...p,d:0})),...q.p.filter(p=>p.d>0)]}}
 function monta(l){const o=[];for(const q of l)o.push(o.length?apara(o.at(-1),q):q);return emenda(o)}
@@ -99,7 +102,7 @@ function dePontos(nome,pts,marcas){const o=pts[0],k=K.local(...o),L=linha(pts.ma
 // ---------- exemplo: trilha inventada, que cruza ela mesma e volta por um trecho ao lado ----------
 function exemplo(){const P=[[0,0],[60,140],[40,300],[150,420],[330,430],[470,330],[640,340],[720,480],[650,640],[470,700],[300,620],[250,450],[300,250],[430,140],[620,120],[800,200],[900,360],[1080,420],[1200,340],[1210,180],[1120,80],[960,60],[840,-40],[660,-60],[440,-30],[200,-60]],c=[],em=i=>P[Math.max(0,Math.min(P.length-1,i))];
  for(let i=0;i<P.length-1;i++){const[a,b,q,e]=[em(i-1),em(i),em(i+1),em(i+2)];for(let u=0;u<1;u+=.05){const f=k=>.5*(2*b[k]+(q[k]-a[k])*u+(2*a[k]-5*b[k]+4*q[k]-e[k])*u*u+(3*b[k]-a[k]-3*q[k]+e[k])*u*u*u);c.push({x:f(0),y:f(1),t:c.length})}}
- const L=linha(c),T=L.at(-1).d,l=[[.04,'porteira','Porteira azul, feche ao passar'],[.115,'dir','Depois do bambu'],[.2,'ponte','Ponte de madeira'],[.29,'esq','Casa abandonada na esquina'],[.36,'buraco','Vala do lado direito'],[.435,'bife',''],[.5,'opcoes',''],[.575,'agua','Riacho raso'],[.65,'parada','Lanche no galpão'],[.735,'dir','Pinheiro grande'],[.8,'atoleiro','Passe pela esquerda'],[.875,'descida','Vá em primeira marcha'],[.94,'casa','Casa azul à esquerda']];
+ const L=linha(c),T=L.at(-1).d,l=[[.04,'porteira','Porteira azul, feche ao passar'],[.115,'dir','Depois do bambu'],[.2,'ponte','Ponte de madeira'],[.29,'esq','Casa abandonada na esquina'],[.36,'buraco','Vala do lado direito'],[.435,'bife',''],[.5,'opcoes',''],[.575,'agua','Riacho raso'],[.65,'parada','Lanche no galpão'],[.69,'zera','Placa do sítio'],[.735,'dir','Pinheiro grande'],[.8,'atoleiro','Passe pela esquerda'],[.875,'descida','Vá em primeira marcha'],[.94,'casa','Casa azul à esquerda']];
  return{nome:'Trilha de exemplo',o:[-25.5,-49.1],vm:7,l:L,p:l.map(([f,s,x])=>({d:dec(T*f),s,x,...(s=='opcoes'?{o:{e:'Estrada para a cidade',r:'Trilha tranquila',d:'Trilha pesada',g:'r'}}:{})}))}}
-return{TIPOS,trechos,vaos,junta,ordemTr,semTr,corta,beco,mede,linha,naHora,em,vira,passagens,distancia,segue,proximos,para,de,dePontos,ordena,exemplo,limpa,saidas}})();
+return{TIPOS,trechos,separa,vaos,junta,ordemTr,semTr,corta,beco,mede,linha,naHora,em,vira,passagens,distancia,segue,proximos,para,de,dePontos,ordena,exemplo,limpa,saidas}})();
 if(typeof module!='undefined')module.exports=RoteiroCalc;
