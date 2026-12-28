@@ -16,17 +16,17 @@ function criaElm(manda,sai,anota=()=>{},nat=null){
  const PRO={1:9,2:8,3:6,4:7,5:5,6:1,7:2,8:3,9:4};
  async function padrao(){if(cab){cab=false;for(const c of['ATFCSM0','ATST32','ATAT1',...(est?['ATCEA']:[]),'ATCRA','ATAR',...('79'.includes(pr)?['ATCP18','ATSHDB33F1']:['ATSH7DF'])])await cmd(c).catch(()=>{});est=false}}
  // aponta para uma central. Leitor barato nao entende todos os ajustes, entao ha tres jeitos; o que funcionar fica valendo para aquela central
- const jeito={},falhou={};let modelo='';
+ const jeito={},falhou={};let modelo='',surdo=false;
  async function central(tx,rx,j){if(cab==tx+rx+j)return;cab='indo';const c=async q=>{let r='';try{r=(await cmd(q)).replace(/[\r\n]+/g,' ').trim()}catch(e){r='sem resposta'}anota(q+' -> '+r);return r};
   if(j==2)await c('ATSP'+pr);
   // 29 bits (Fiat, Honda, Jeep): o comeco do endereco vai a parte. BMW, Mini e Toyota: a central vai no primeiro byte da mensagem
-  const longo=tx.startsWith('DA'),ex=tx[3]==':'?tx.slice(4):'';let ps=tx,pr0=rx;if(longo){await c('ATCP18');pr0='18'+rx}else if(ex)ps=tx.slice(0,3);if(ex||est){if(!/OK/i.test(await c('ATCEA'+ex))&&ex)anota('este leitor nao entende o endereco estendido');est=!!ex}await c('ATSH'+ps);
-  // 0: filtro e fluxo ajustados; 1: so o filtro; 2: tudo no automatico e com mais espera
-  if(j<2)await c('ATCRA'+pr0);else{await c('ATCRA');await c('ATAR')}
+  const longo=tx.startsWith('DA'),ex=tx[3]==':'?tx.slice(4):'';let ps=tx,pr0=rx;if(longo){await c('ATCP18');pr0='18'+rx}else if(ex)ps=tx.slice(0,3);if(ex||est){if(!/OK/i.test(await c('ATCEA'+ex))&&ex)anota('este leitor nao entende o endereco estendido');est=!!ex}if(j<3)await c('ATSH'+ps);
+  // 0: filtro e fluxo ajustados; 1: so o filtro; 2: tudo no automatico e com mais espera; 3: endereco por ultimo, porque ha copia que o esquece ao mudar o filtro
+  if(j!=2)await c('ATCRA'+pr0);else{await c('ATCRA');await c('ATAR')}
   if(j==0){if(/OK/i.test(await c('ATFCSH'+(longo?'18'+tx:ps)))&&/OK/i.test(await c('ATFCSD'+ex+'300000')))await c('ATFCSM1')}else await c('ATFCSM0');
   // sem o tempo automatico: ele aprende com as respostas rapidas do motor e desiste cedo demais das outras centrais
-  await c('ATAT0');await c(j==2?'ATSTFF':'ATST64');cab=tx+rx+j}
- async function conecta(arg){sup=new Set();um=true;cab=false;let v='';try{v=await cmd('ATZ',4000)}catch(e){try{v=await cmd('ATI',2500)}catch(e){sai('@E o leitor nao respondeu');return}}
+  await c('ATAT0');await c(j==2?'ATSTFF':'ATST64');if(j==3)await c('ATSH'+ps);cab=tx+rx+j}
+ async function conecta(arg){sup=new Set();surdo=false;um=true;cab=false;let v='';try{v=await cmd('ATZ',4000)}catch(e){try{v=await cmd('ATI',2500)}catch(e){sai('@E o leitor nao respondeu');return}}
   for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT1'])try{await cmd(c)}catch(e){}
   try{await cmd(arg=='8'?'ATSP2':'ATSP0');const r=await obd('0100',arg=='8'?8000:25000);if(!r.m.some(a=>a[0]==0x41&&a[1]==0)){sai('@E nenhum protocolo OBD2 respondeu');return}
    pr=(await cmd('ATDPN')).replace(/[^0-9A-C]/gi,'').slice(-1).toUpperCase()||'0';let ms=r.m;for(let b=0;b<=0x40;b+=32){if(b){if(!sup.has(hex(b)))break;ms=(await obd('01'+hex(b),5000)).m}for(const a of ms)if(a[0]==0x41&&a[1]==b)for(let i=0;i<32;i++)if((a[2+(i>>3)]||0)>>(7-i%8)&1)sup.add(hex(b+i+1))}
@@ -43,7 +43,7 @@ function criaElm(manda,sai,anota=()=>{},nat=null){
  function sequencia(L){const lg='79'.includes(pr),base=lg?'DA10F1>DAF110':'7E0>7E8',std=p=>({c:'01'+p,p,u:1}),x=L.filter(p=>p.includes('>'));if(!x.length||!can())return L.filter(p=>sup.has(p)).map(std);
   const it=s=>{const u=s.endsWith('!'),k=u?s.slice(0,-1):s,[tx,rx,q]=k.split('>');return bomX(tx,rx,q)?{c:q,k,g:tx+'>'+rx,u}:null},gr=new Map([[base,[]]]),ja=new Set();
   for(const p of L)if(!p.includes('>')){if(sup.has(p))gr.get(base).push(std(p))}else{const e=it(p);if(!e)continue;if(e.g==base)gr.get(base).push(e);else if(!ja.has(e.k)){ja.add(e.k);if(!gr.has(e.g))gr.set(e.g,[]);gr.get(e.g).push(e)}}
-  const ext=[...gr.keys()].some(g=>g[3]==':'),o=[];for(const[g,l]of gr){if(!l.length)continue;const[tx,rx]=g.split('>'),long=tx.startsWith('DA'),ex=tx[3]==':'?tx.slice(4):'';if(long)o.push({c:'ATCP18'});if(ext)o.push({c:'ATCEA'+ex});o.push({c:'ATSH'+(ex?tx.slice(0,3):tx)},{c:jeito[tx+rx]==2?'ATAR':'ATCRA'+(long?'18':'')+rx},{c:g==base?'ATAT1':'ATAT0'},...l)}if(ext)est=true;cab='volta';return o}
+  const ext=[...gr.keys()].some(g=>g[3]==':'),o=[];for(const[g,l]of gr){if(!l.length)continue;const[tx,rx]=g.split('>'),long=tx.startsWith('DA'),ex=tx[3]==':'?tx.slice(4):'';if(long)o.push({c:'ATCP18'});if(ext)o.push({c:'ATCEA'+ex});{const a=[{c:'ATSH'+(ex?tx.slice(0,3):tx)},{c:jeito[tx+rx]==2?'ATAR':'ATCRA'+(long?'18':'')+rx},{c:g==base?'ATAT1':'ATAT0'}];if(jeito[tx+rx]==3)a.push(a.shift());o.push(...a,...l)}}if(ext)est=true;cab='volta';return o}
  // resposta certa vira linha para o aplicativo
  function le(e,m,t){if(e.p){const a=m.find(a=>a[0]==0x41&&a[1]==parseInt(e.p,16)&&a.length>2);if(a)sai(`@V ${Math.round(t)} ${e.p} ${a.slice(2,8).map(hex).join('')}`);return!!a}
   const n=e.c.length/2,a=m.find(a=>a[0]==parseInt(e.c.slice(0,2),16)+0x40&&a.slice(1,n).map(hex).join('')==e.c.slice(2)&&a.length>n);if(a)sai(`@W ${Math.round(t)} ${e.k} ${a.slice(n).map(hex).join('')}`);return!!a}
@@ -63,12 +63,14 @@ function criaElm(manda,sai,anota=()=>{},nat=null){
   if(!modelo){try{modelo=(await cmd('ATI')).replace(/[\r\n]+/g,' ').trim()||'?'}catch(e){modelo='?'}anota('leitor: '+modelo+', protocolo '+pr)}
   const[tx,rx,q]=m.slice(1).map(x=>x.toUpperCase()),n=q.length/2,h=tx+rx;let nao=null;
   // enquanto a central nao tiver respondido nenhuma vez, tenta os outros jeitos nos dois primeiros pedidos
-  for(const j of h in jeito?[jeito[h]]:(falhou[h]||0)<2?[0,1,2]:[0]){let r;try{await central(tx,rx,j);r=await obd(q,3000)}catch(e){anota(q+' -> sem resposta');cab='indo';continue}
+  for(const j of h in jeito?[jeito[h]]:surdo?[]:(falhou[h]||0)<2?[0,1,2,3]:[0]){let r;try{await central(tx,rx,j);r=await obd(q,3000)}catch(e){anota(q+' -> sem resposta');cab='indo';continue}
    anota(tx+' '+q+' -> '+r.t.replace(/[\r\n]+/g,' ').trim());const a=r.m.find(a=>a[0]==parseInt(q.slice(0,2),16)+0x40&&a.slice(1,n).map(hex).join('')==q.slice(2));
    if(a){jeito[h]=j;sai('@X ok '+a.slice(n).map(hex).join(''));return}if(r.nao){jeito[h]=j;nao=r.nao;break}}
   if(!(h in jeito)){falhou[h]=(falhou[h]||0)+1;
    // pergunta padrao na mesma central: mostra se o problema e o endereco ou o pedido da montadora
-   if(falhou[h]==1)try{const r=await cmd('0100',3000);anota(tx+' 0100 (controle) -> '+r.replace(/[\r\n]+/g,' ').trim())}catch(e){cab='indo';anota(tx+' 0100 (controle) -> sem resposta')}}sai(nao?'@X nao '+hex(nao[2]||0):'@X mudo')}
+   if(falhou[h]==1)try{const r=await cmd('0100',3000);anota(tx+' 0100 (controle) -> '+r.replace(/[\r\n]+/g,' ').trim());
+    // com o endereco de uma central so, duas respostas querem dizer que a pergunta saiu para todas
+    if(!lg&&msgs(r).filter(a=>a[0]==0x41&&a[1]==0).length>1){surdo=true;anota('este leitor diz OK, mas nao troca de central')}}catch(e){cab='indo';anota(tx+' 0100 (controle) -> sem resposta')}}sai(nao?'@X nao '+hex(nao[2]||0):surdo?'@X surdo':'@X mudo')}
  async function faz(t){const c=t[1],a=t.slice(2).trim();if(t[0]!='@'){sai('Este leitor comum não faz o modo Mitsubishi. Use a placa ScanLivre.');sai('@E este leitor nao faz o modo Mitsubishi');return}
   if(!'CQS'.includes(c)&&!sup.size){sai('@E conecte primeiro');return}
   if(c=='C')await conecta(a);else if(c=='L')vivo(a.split(',').map(x=>x.trim().toUpperCase()));else if(c=='F')await falhas();else if(c=='A')await apaga(a);else if(c=='I')await chassi();else if(c=='X')await extra(a);else if(c=='S')sai('@S');else if(c=='Q'){try{await cmd('ATPC',1500)}catch(e){}sai('@Q')}else sai('@E este leitor nao faz o modo Mitsubishi')}

@@ -20,10 +20,41 @@ function le(buf){const b=new Uint8Array(buf),txt=new TextDecoder();let i=0;
 // ponto do meio da rua, direcao dela ali e comprimento
 function rotulo(n,g,l){let t=0;const c=l.slice(1).map((p,i)=>{const d=Math.hypot(p[0]-l[i][0],p[1]-l[i][1]);t+=d;return d});let k=0,m=t/2;while(k<c.length-1&&m>c[k])m-=c[k++];const a=l[k],b=l[k+1],f=c[k]?m/c[k]:0;return{n:n.slice(0,60),g,x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,a:Math.atan2(b[1]-a[1],b[0]-a[0]),t}}
 
+// ---------- mapa completo: mata, rio, lavoura, casa, estrada de chao e trilha. Lido so quando a tela do roteiro pede ----------
+const TERRA={wood:'mata',grass:'mato',farmland:'lavoura',wetland:'brejo',sand:'areia',rock:'rocha',residential:'urbano',commercial:'urbano',industrial:'urbano',retail:'urbano',suburb:'urbano',neighbourhood:'urbano',quarry:'rocha',pitch:'mato',park:'mato'};
+export const CHAO=['urbano','lavoura','mato','areia','rocha','brejo','mata'];
+export function rico(d){if(d.R)return d.R;const b=new Uint8Array(d.b||0),txt=new TextDecoder();let i=0;const num=()=>{let r=0,m=1,x;do{x=b[i++];r+=(x&127)*m;m*=128}while(x&128);return r},cada=(fim,f)=>{while(i<fim){const k=num(),t=k&7;if(t==2){const n=num(),e=i+n;f(k>>>3,e);i=e}else if(t==0)f(k>>>3,-1,num());else i+=t==1?8:4}};
+ const N=()=>new Path2D(),R={chao:Object.fromEntries(CHAO.map(k=>[k,N()])),agua:N(),rio:N(),corrego:N(),casa:N(),ruas:[N(),N(),N(),N()],terra:N(),chaoB:N(),trilha:N(),nomes:[]};
+ try{cada(b.length,(c,fim)=>{if(c!=3)return;const ini=i;let nome='';cada(fim,(c,e)=>{if(c==1)nome=txt.decode(b.subarray(i,e))});if(!['landcover','landuse','water','waterway','transportation','building','place','mountain_peak'].includes(nome))return;
+  const ch=[],va=[],fe=[];i=ini;cada(fim,(c,e)=>{if(c==2)fe.push([i,e]);else if(c==3)ch.push(txt.decode(b.subarray(i,e)));else if(c==4){let s='';cada(e,(c,x)=>{if(c==1)s=txt.decode(b.subarray(i,x))});va.push(s)}});
+  for(const[a,z]of fe){i=a;const at={};let tipo=0,g0=0,g1=0;cada(z,(c,e,v)=>{if(c==2){while(i<e){const k=ch[num()],q=num();if(k=='class'||k=='name'||k=='surface'||k=='intermittent')at[k]=va[q]}}else if(c==3)tipo=v;else if(c==4){g0=i;g1=e}});const cl=at.class;let p=null;
+   if(nome=='place'||nome=='mountain_peak'){if(tipo!=1||!at.name)continue}
+   else if(nome=='landcover'||nome=='landuse'){if(tipo!=3||!(cl in TERRA))continue;p=R.chao[TERRA[cl]]}
+   else if(nome=='water'){if(tipo!=3||cl=='swimming_pool')continue;p=R.agua}
+   else if(nome=='waterway'){if(tipo!=2)continue;p=cl=='river'||cl=='canal'?R.rio:R.corrego}
+   else if(nome=='building'){if(tipo!=3)continue;p=R.casa}
+   else{if(tipo!=2)continue;p=cl=='path'?R.trilha:cl=='track'?R.chaoB:cl=='service'||cl in GRUPO?(at.surface=='unpaved'?R.terra:R.ruas[GRUPO[cl]||0]):null;if(!p)continue}
+   i=g0;let x=0,y=0;const zz=()=>{const n=num();return n%2?-(n+1)/2:n/2};
+   if(!p){num();x=zz();y=zz();R.nomes.push({n:at.name.slice(0,40),x,y,c:nome=='place'?cl:'pico'});continue}
+   while(i<g1){const h=num(),op=h&7;if(op==7){p.closePath();continue}for(let n=h>>>3;n>0;n--){x+=zz();y+=zz();op==1?p.moveTo(x,y):p.lineTo(x,y)}}}})}catch(e){}
+ return d.R=R}
+
+// ---------- mapa guardado no aparelho, para usar sem sinal ----------
+// So entra aqui o que a pessoa mandou guardar. Regras do OpenFreeMap para uso sem internet: ate 4 pedidos juntos, 3.000 pedacos e 50 MB por vez
+const CX='scanlivre-mapa',CH='https://mapa.scanlivre.invalid/',caixa=async()=>{try{return globalThis.caches?await caches.open(CX):null}catch(e){return null}};
+const modelo=()=>molde??=fetch(SERVICO,{referrerPolicy:'origin'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>j.tiles[0]).catch(e=>{molde=null;throw e});
+async function daRede(x,y,z){const u=(await modelo()).replace('{z}',z).replace('{x}',x).replace('{y}',y),r=await fetch(u,{referrerPolicy:'origin'});if(r.status==404||r.status==204)return new ArrayBuffer(0);if(!r.ok)throw 0;return r.arrayBuffer()}
+// quais pedacos cobrem o caminho. l: pontos {la,lo}. De perto (14) e de longe (12)
+export function pedacos(l){const o=new Map();for(const{la,lo}of l){const a=la*Math.PI/180;for(const[z,m]of[[14,1300],[12,5000]]){const n=2**z,t=VOLTA*Math.cos(a)/n,X=(lo+180)/360*n,Y=(1-Math.asinh(Math.tan(a))/Math.PI)/2*n,q=m/t;for(let y=Math.floor(Y-q);y<=Math.floor(Y+q);y++)for(let x=Math.floor(X-q);x<=Math.floor(X+q);x++)if(y>=0&&y<n)o.set(z+'/'+x+'/'+y,[x,y,z])}}return[...o.values()]}
+export async function faltam(l){const c=await caixa();if(!c)return null;const t=new Set((await c.keys()).map(r=>r.url));return l.filter(([x,y,z])=>!t.has(CH+z+'/'+x+'/'+y))}
+export async function guarda(l,anda=()=>{},parou=()=>false){const c=await caixa();if(!c)throw Error('sem lugar');await modelo();const f=(await faltam(l)).slice(0,3000),tot=f.length;let i=0,ok=0,by=0,mal=0;
+ await Promise.all([0,1,2,3].map(async()=>{while(i<f.length&&by<48e6&&mal<6&&!parou()){const[x,y,z]=f[i++];try{const b=await daRede(x,y,z);await c.put(CH+z+'/'+x+'/'+y,new Response(b));by+=b.byteLength;ok++;mal=0}catch(e){mal++}anda(ok,tot)}}));return{ok,falta:(await faltam(l)).length}}
+export async function esquece(){try{await caches.delete(CX)}catch(e){}}
+
 const tijolos=new Map();let molde=null,erro=false;
 async function busca(k,x,y,z){const t={q:performance.now()};tijolos.set(k,t);
- try{molde??=fetch(SERVICO).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>j.tiles[0]);const u=(await molde).replace('{z}',z).replace('{x}',x).replace('{y}',y),r=await fetch(u);if(r.status==404||r.status==204){t.d=null;return}if(!r.ok)throw 0;Object.assign(t,{d:le(await r.arrayBuffer())});erro=false}
- catch(e){molde=null;erro=true;setTimeout(()=>tijolos.delete(k),8000)}
+ try{const c=await caixa(),g=c&&await c.match(CH+z+'/'+x+'/'+y),b=g?await g.arrayBuffer():await daRede(x,y,z);if(!b.byteLength){t.d=null;if(!g)erro=false;return}Object.assign(t,{d:Object.assign(le(b),{b})});if(!g)erro=false}
+ catch(e){erro=true;setTimeout(()=>tijolos.delete(k),8000)}
  while(tijolos.size>48)tijolos.delete(tijolos.keys().next().value)}
 
 // pedacos do mapa em volta de (cx,cy), em unidades de tijolo. Pede os que faltam

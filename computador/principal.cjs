@@ -7,6 +7,7 @@ let jan=null,escolhe=null;
 const daPagina=e=>jan&&e.sender===jan.webContents&&e.senderFrame===jan.webContents.mainFrame&&e.senderFrame.url.startsWith(CASA);
 app.on('second-instance',()=>{if(jan){if(jan.isMinimized())jan.restore();jan.focus()}});
 app.on('web-contents-created',(_,w)=>{w.setWindowOpenHandler(({url})=>{if(/^https:\/\//.test(url))shell.openExternal(url);return{action:'deny'}});w.on('will-navigate',(e,u)=>{if(!u.startsWith(CASA))e.preventDefault()});w.on('will-attach-webview',e=>e.preventDefault())});
+app.userAgentFallback=app.userAgentFallback+' ScanLivre (github.com/samuelwn21/scanlivre)';
 app.whenReady().then(async()=>{
  // so entrega arquivos da pasta www
  protocol.handle('scanlivre',r=>{const u=new URL(r.url),f=path.normalize(path.join(WWW,decodeURIComponent(u.pathname=='/'?'/index.html':u.pathname)));if(u.host!='app'||!f.startsWith(WWW+path.sep)||!fs.existsSync(f))return new Response('',{status:404});return rede.fetch(url.pathToFileURL(f).toString())});

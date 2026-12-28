@@ -2,5 +2,6 @@
  "appId": "io.github.samuelwn21.scanlivre",
  "appName": "ScanLivre",
  "webDir": "www",
+ "appendUserAgent": "ScanLivre (github.com/samuelwn21/scanlivre)",
  "backgroundColor": "#0c1016"
 }

@@ -14,7 +14,7 @@ Ele abre em modo demonstração, com um carro simulado. Dá para conhecer tudo s
 - Mostra sensores um a um, com gráfico, mínimo, máximo e gravação.
 - Lê sensores próprios da montadora em alguns carros com rede CAN: câmbio, bateria, freios e detalhes do motor. Só leitura.
 - Gráfico da sonda lambda ao vivo, com avaliação da resposta.
-- Roteiro (planilha de trilha pelo GPS): quem mapeia grava o caminho, marca as referências e manda um arquivo; os outros seguem os símbolos e a distância, sem internet. Só testado em simulação.
+- Roteiro (planilha de trilha pelo GPS): quem mapeia grava o caminho, marca as referências e manda um arquivo; os outros seguem num mapa inclinado, com a linha do caminho, ou só pelos símbolos e a distância. Funciona sem internet, e dá para guardar antes o mapa de ruas, rios e matas em volta do caminho. Só testado em simulação.
 - Diagnóstico com o Claude: envia falhas, sensores e o relato do motorista, e recebe hipóteses e testes a fazer. Pode acompanhar ao vivo.
 - Modo Mitsubishi antigo (MUT-II), usado numa Pajero Full 2004 3.2 diesel.
 
@@ -52,7 +52,7 @@ O botão **Correr de kart** liga o modo kart. O aplicativo muda todo: painel com
 
 O mapa é opcional e só mostra onde o carro está, sem rota. Usa o GPS e a internet do aparelho. Ele gira com o carro, com as mesmas ruas do mapinha redondo e os nomes sempre em pé. Também dá para deixar o norte em cima: aí as imagens são do [OpenStreetMap](https://www.openstreetmap.org/copyright), cujo servidor recebe a região vista na tela. O servidor gratuito não dá garantia e não serve para muita gente: para uso maior, troque o endereço no começo de `mapa.js`.
 
-O mapinha redondo (`minimapa.js`) desenha só as ruas e gira com o carro. As ruas vêm do [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), dados do [OpenStreetMap](https://www.openstreetmap.org/copyright), sem chave e sem garantia.
+O mapinha redondo (`minimapa.js`) desenha só as ruas e gira com o carro. As ruas vêm do [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), dados do [OpenStreetMap](https://www.openstreetmap.org/copyright), sem chave e sem garantia. O mapa inclinado do roteiro (`guia.js`) usa a mesma fonte.
 
 O carro 3D é desenho próprio (`carro3d.js`) e usa a biblioteca [three.js](https://threejs.org), licença MIT (`three.module.min.js`).
 
