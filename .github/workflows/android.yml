@@ -31,7 +31,7 @@ jobs:
       - run: npm run monta
       - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
         working-directory: aplicativo/android
-      - run: mkdir -p ../saida && cp android/app/build/outputs/apk/debug/app-debug.apk "../saida/ScanLivre-teste-0.1.${GITHUB_RUN_NUMBER}.apk"
+      - run: mkdir -p ../saida && cp android/app/build/outputs/apk/debug/app-debug.apk "../saida/ScanLivre-teste-0.2.${GITHUB_RUN_NUMBER}.apk"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ScanLivre-teste
