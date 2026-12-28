@@ -74,6 +74,6 @@ export function instala(){
  SystemBars.setStyle({style:SystemBarsStyle.Dark}).catch(()=>{});
  // botao voltar: fecha janela, sai da tela da corrida, volta ao inicio e so entao sai do aplicativo
  App.addListener('backButton',()=>{const d=document.querySelector('dialog[open]'),q=s=>{const e=document.querySelector(s);return e&&e.offsetParent!==null&&!e.hidden?e:null};if(d){d.dispatchEvent(new Event('cancel'));d.close();return}
-  if(document.querySelector('#ptx.on')){document.querySelector('#ptvo').click();return}if(document.body.classList.contains('cheio')){document.querySelector('#dsai').click();return}
+  if(window.ScanRoteiro?.recua())return;if(document.querySelector('#ptx.on')){document.querySelector('#ptvo').click();return}if(document.body.classList.contains('cheio')){document.querySelector('#dsai').click();return}
   const v=q('#ptb')||q('#lgb');if(v){v.click();return}if(document.body.dataset.tela!='inicio')document.querySelector('[data-t=inicio]').click();else App.minimizeApp()})}
 if(Capacitor.isNativePlatform())instala();

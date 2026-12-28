@@ -241,7 +241,7 @@ const descr=c=>(carro().marca=='mitsu'&&MIT[c])||PT[c]||FP[c]||(EN[c]&&!/^ISO\/S
 const SV='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 let via=null,espera=null,resto='',sup=[],proto=0,vivo=false,ocupado=false;
 const PROTO=['','CAN 11 bits, 500k','CAN 29 bits, 500k','CAN 11 bits, 250k','CAN 29 bits, 250k','KWP2000 rápido','ISO 9141-2','KWP2000 lento','J1850 VPW','J1850 PWM'];
-const dados={},hist={};let cont=0,LG=null,PST=null,RK=null;
+const dados={},hist={};let cont=0,LG=null,PST=null,RK=null,RT=null;
 function msg(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',7000)}
 const ehKart=()=>carro().id=='kart';let ultEst='';function estado(h){ultEst=h;$('est').innerHTML=ehKart()?'<b>Kart</b>, sem leitor: os números vêm do celular':h}
 let fila=Promise.resolve();
@@ -264,7 +264,7 @@ function linha(l){
 // Enquanto a pessoa quiser o leitor ligado, uma falha nao encerra nada: tenta de novo sozinho, cada vez com mais intervalo.
 // "quer" e o leitor que ela escolheu; some quando ela desconecta ou escolhe outro.
 let quer=null,tent=0,tTent=null;
-function depois(f){clearTimeout(tTent);if(!quer||!PST?.gravando()&&tent>=15)return false;tTent=setTimeout(f,[3,5,10,20][Math.min(tent++,3)]*1000);return true}
+function depois(f){clearTimeout(tTent);if(!quer||!PST?.gravando()&&!RT?.gravando()&&tent>=15)return false;tTent=setTimeout(f,[3,5,10,20][Math.min(tent++,3)]*1000);return true}
 function esquece(){quer=null;tent=0;clearTimeout(tTent)}
 function religa(auto){const eu=via;return tarefa(async()=>{try{await acha();tent=0;PST?.nota('carro respondeu de novo')}catch(e){if(via!=eu)return;sup=[];const vai=depois(()=>{if(via==eu)ocupado?depois(()=>religa(true)):religa(true)});estado('<b>Leitor conectado</b>, mas o carro não respondeu.'+(vai?' Tentando de novo.':''));$('denovo').hidden=false;PST?.nota('carro nao respondeu');if(auto!==true)throw e}})}
 async function reabre(){const q=quer;if(!q||via&&via!=demo)return;if(ocupado){depois(reabre);return}ocupado=true;botoes();try{estado('A conexão caiu. Ligando de novo no leitor.');await q.volta();if(quer!=q){q.fecha();throw Error('desistiu')}via=q;resto='';$('ligar').textContent='Desconectar';PST?.nota('bluetooth voltou')}catch(e){ocupado=false;botoes();if(quer==q&&!via)estado('A conexão com o leitor caiu.'+(depois(reabre)?' Tentando de novo.':' Toque em Conectar.'));return}
@@ -338,12 +338,12 @@ async function acha(){$('denovo').hidden=true;estado('Procurando o protocolo do 
  for(const k in hist)delete hist[k];for(const k in dados)delete dados[k];if(!(ch&&ch==chAnt)){ult=null;lida=false}chAnt=ch;xv={};mostraX();mostraFalhas();montaSens();montaSondas();montaDash();PST?.conectou();LG?.escolha();if(ch)setTimeout(()=>reconhece(ch),600);agendaX(1800)}
 
 // ---------- telas ----------
-const TELAS=[['inicio','Início'],['painel','Painel'],['pista','Pista'],['ranking','Ranking'],['falhas','Falhas'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
+const TELAS=[['inicio','Início'],['painel','Painel'],['pista','Pista'],['ranking','Ranking'],['roteiro','Roteiro'],['falhas','Falhas'],['sensores','Sensores'],['logs','Logs'],['analise','Claude'],['mitsu','Mitsu']];let tela='painel',sujo=true;
 const ICO={inicio:'M3 11.5 12 4l9 7.5M6 10v10h12V10M10 20v-6h4v6',painel:'M4 17a8.5 8.5 0 1 1 16 0M12 14l4-5',pista:'M6 21V4M6 4c4-2 7 2 12 0v9c-5 2-8-2-12 0',falhas:'M12 4 2.5 20h19ZM12 10v4M12 17v.1',sensores:'M2 12h4l3-7 5 14 3-7h5',logs:'M4 20V10M10 20V4M16 20v-7M21 20H3',analise:'M4 5h16v11H11l-5 4v-4H4ZM8 9h8M8 12h5',mitsu:'M12 3l4 7H8ZM8 10l4 7H4ZM16 10l4 7h-8Z'};
-$('nav').innerHTML=TELAS.filter(x=>x[0]!='ranking').map(([i,n])=>`<button data-t="${i}" class="t-${i}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[i]}"/></svg></i>${n}</button>`).join('');
+$('nav').innerHTML=TELAS.filter(x=>!['ranking','roteiro'].includes(x[0])).map(([i,n])=>`<button data-t="${i}" class="t-${i}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[i]}"/></svg></i>${n}</button>`).join('');
 // cada veiculo mostra so as telas que servem para ele
 function soMitsu(){const k=ehKart(),serve=i=>i=='mitsu'?['pajero','outro'].includes(carro().id):!k||['inicio','painel','pista','ranking'].includes(i);for(const b of document.querySelectorAll('#nav button'))b.hidden=!serve(b.dataset.t);document.body.classList.toggle('kart',k);if(!serve(tela))vai('inicio');botoes();estado(ultEst)}
-function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';const mudou=t!=tela;tela=t;if(t!='sensores'&&!xauto)xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.body.dataset.tela=t;sujo=true;if(mudou)$(t).parentElement.scrollTop=0;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();if(t=='pista')PST?.abriu();if(t=='ranking')RK?.abriu();polling()}
+function vai(t){if(!TELAS.some(x=>x[0]==t))t='painel';const mudou=t!=tela;tela=t;if(t!='sensores'&&!xauto)xvai=false;$('msg').style.display='none';if(t!='analise'&&typeof iaVivo!='undefined'&&iaVivo)paraIa();TELAS.forEach(([i])=>$(i).classList.toggle('on',i==t));document.querySelectorAll('#nav button').forEach(b=>b.dataset.t==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.body.dataset.tela=t;sujo=true;if(mudou)$(t).parentElement.scrollTop=0;if(t!='painel')sairCheio();else giraTela();ligaGps();if(t=='logs')LG?.abriu();if(t=='pista')PST?.abriu();if(t=='ranking')RK?.abriu();if(t=='roteiro')RT?.abriu();polling()}
 $('ini').onclick=e=>{const t=e.target.closest('button')?.dataset.ir;if(!t)return;if(MODOS[t]&&presoNaGravacao(t))return;if(t=='kart')entraKart();if(['kart','track','trajeto','moto','rally'].includes(t)){vai('pista');PST?.abre(t)}else vai(t)};
 // tocar de novo na aba em que ja esta volta para o comeco dela: fecha a gravacao, o log ou a edicao do painel, e sobe a tela
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t,ja=t==tela;vai(t);if(ja){if(t=='pista')PST?.volta();if(t=='logs')LG?.volta();if(t=='painel'&&edita)$('ded').click();$(t).parentElement.scrollTop=0}};
@@ -355,8 +355,8 @@ let LISTA=null;const comLista=()=>LISTA??=fetch('carros.json').then(r=>r.json())
 function rotulo(){const k=ehKart();$('carb').innerHTML=k?'<span>Modo kart</span><b>Sair do kart</b>':`<span>${esc(carro().n)}</span><b>Trocar</b>`}
 function troca(id){if(!CARROS.some(c=>c.id==id))return;$('carro').value=id;$('carro').onchange()}
 // gravando num modo, os outros ficam travados ate parar: senao o aplicativo troca de painel e de carro no meio
-const MODOS={kart:'kart',track:'track day',trajeto:'trajeto',moto:'moto',rally:'rally'};
-function presoNaGravacao(novo){const m=PST?.gravandoModo();if(m){if(m==novo)return false;pergunta('Gravação em andamento',`O modo ${MODOS[m]} está gravando. Para ${novo?'usar outro modo':ehKart()?'sair do kart':'trocar de carro'}, volte para a gravação e pare primeiro.`,'Voltar para a gravação','Fechar').then(v=>{if(v){vai('pista');PST.abre(m)}});return true}
+const MODOS={kart:'kart',track:'track day',trajeto:'trajeto',moto:'moto',rally:'rally',roteiro:'roteiro'};
+function presoNaGravacao(novo){const r=RT?.ocupado();if(r){if(novo=='roteiro')return false;pergunta('Roteiro em andamento',`Você está ${r=='mapeando'?'mapeando um caminho':'seguindo um roteiro'}. Para ${novo?'usar outro modo':ehKart()?'sair do kart':'trocar de carro'}, volte para ele e termine primeiro.`,'Voltar para o roteiro','Fechar').then(v=>{if(v){vai('roteiro');RT.volta()}});return true}const m=PST?.gravandoModo();if(m){if(m==novo)return false;pergunta('Gravação em andamento',`O modo ${MODOS[m]} está gravando. Para ${novo?'usar outro modo':ehKart()?'sair do kart':'trocar de carro'}, volte para a gravação e pare primeiro.`,'Voltar para a gravação','Fechar').then(v=>{if(v){vai('pista');PST.abre(m)}});return true}
  if(LG?.gravando()&&(!novo||novo=='kart')){pergunta('Log em andamento',`Pare o log antes de ${novo?'entrar no modo kart':'trocar de carro'}. O que já foi gravado fica salvo.`,'Ir para os Logs','Fechar').then(v=>{if(v)vai('logs')});return true}return false}
 function entraKart(){if(!ehKart()){guarda('carroantes',carro().id);troca('kart')}}
 $('carb').onclick=()=>{if(presoNaGravacao(''))return;if(!ehKart()){escolheCarro();return}const a=pega('carroantes','fox');troca(CARROS.some(c=>c.id==a&&a!='kart')?a:'fox');vai('inicio')};
@@ -375,8 +375,8 @@ const marcaDe=v=>Object.keys(WMI).find(m=>WMI[m].split(' ').includes(v.slice(0,3
 const anoDe=v=>{if(!/^[1-589]/.test(v))return null;const i='ABCDEFGHJKLMNPRSTVWXY'.indexOf(v[9]);if(i>=0){const a=2010+i;return a<=new Date().getFullYear()+1?a:null}return/[1-9]/.test(v[9])?2000+ +v[9]:null};
 const jaVi=new Set();function lembra(ch,id){const m=pega('chassis',{});delete m[ch];m[ch]=id;const k=Object.keys(m);if(k.length>30)delete m[k[0]];guarda('chassis',m)}
 async function reconhece(ch){if(via==demo||!/^[A-HJ-NPR-Z0-9]{17}$/i.test(ch)||ehKart())return;ch=ch.toUpperCase();const id=pega('chassis',{})[ch];await comLista();
- if(id&&CARROS.some(c=>c.id==id)){if(id!=carro().id&&!LG?.gravando()&&!PST?.gravando()){troca(id);msg('Reconheci pelo chassi: '+carro().n+'.')}return}
- if(jaVi.has(ch)||LG?.gravando()||PST?.gravando()||document.querySelector('dialog[open]'))return;jaVi.add(ch);const m=marcaDe(ch);if(!m)return;const a=anoDe(ch),q=m+(a?' '+a:'');
+ if(id&&CARROS.some(c=>c.id==id)){if(id!=carro().id&&!LG?.gravando()&&!PST?.gravando()&&!RT?.gravando()){troca(id);msg('Reconheci pelo chassi: '+carro().n+'.')}return}
+ if(jaVi.has(ch)||LG?.gravando()||PST?.gravando()||RT?.gravando()||document.querySelector('dialog[open]'))return;jaVi.add(ch);const m=marcaDe(ch);if(!m)return;const a=anoDe(ch),q=m+(a?' '+a:'');
  if(carro().m==m){if(await pergunta('Parece um '+q,`É o ${carro().n}? Se for, da próxima vez eu escolho sozinho. O chassi fica só neste aparelho.`,'É este','Escolher outro')){lembra(ch,carro().id);return}}
  escolheCarro({chassi:ch,titulo:'Parece um '+q,texto:'Qual é o modelo? Da próxima vez eu escolho sozinho. O chassi fica só neste aparelho.',busca:m})}
 $('carro').onchange=()=>{LG?.para('Você trocou de carro. ');guarda('carro',carro().id);if(!ehKart()){if(carro().x)guarda('carrobib',carro().x);guarda('carusados',[carro().id,...pega('carusados',[]).filter(x=>x!=carro().id)].slice(0,6))}rotulo();if(ehKart()){esquece()}if(ehKart()&&via&&via!=demo)manda('@Q').catch(()=>{}).finally(()=>{caiu();conecta(demo)});dashDoVeiculo();salvaDash();montaDash();PST?.conectou();if(tela=='pista')PST?.abriu();$('nota').textContent=carro().nota;soMitsu();xvai=false;xv={};mostraX();ult=null;lida=false;fav=favDe();montaSens();mostraFalhas();mostraHist();botoes();agendaX(900)};$('nota').textContent=carro().nota;rotulo();
@@ -602,7 +602,7 @@ let giro=0,sobra=false;
 // junto com os comuns vao os de fabrica escolhidos nos Logs ou no trajeto
 function lista(){const l=listaP(),x=pedX();if(!x.length)return l;if(l.length+x.length>90)l.length=90-x.length;const c={};let G=1;for(const p of l)G=Math.max(G,c[p]=(c[p]||0)+1);const o=[];l.forEach((p,i)=>{if(i%Math.ceil(l.length/G)==0&&o.length+x.length<90)o.push(...x);o.push(p)});return l.length?o:x}
 function listaP(){const tem=l=>[...new Set(l)].filter(p=>sup.includes(p)),dash=listaDash(),favs=sup.filter(p=>fav.includes(p)).slice(0,12),so=sonda();
- const lg=(LG?.sensores()||[]).filter(p=>sup.includes(p)),pp=(PST?.sensores()||[]).filter(p=>sup.includes(p));
+ const lg=(LG?.sensores()||[]).filter(p=>sup.includes(p)),pp=[...new Set([...(PST?.sensores()||[]),...(RT?.sensores()||[])])].filter(p=>sup.includes(p));
  // na tela Logs le so os escolhidos: assim cada um e lido mais vezes
  if(tela=='logs'&&!pp.length&&LG){const l=LG.vai().filter(p=>sup.includes(p));if(l.length&&l.length<=24)return l}
  let rap=[],meio=[],peso=1,vaga=24;
@@ -617,7 +617,7 @@ function listaP(){const tem=l=>[...new Set(l)].filter(p=>sup.includes(p)),dash=l
  if(!rap.length)return o;if(!o.length)return rap;const G=Math.max(1,Math.min(Math.floor((24-o.length)/rap.length),o.length*peso)),l=[];let k=0;
  for(let g=1;g<=G;g++){l.push(...rap);while(k<Math.round(g*o.length/G))l.push(o[k++])}return l}
 setInterval(()=>{if(sobra&&vivo)polling()},3000);
-let tranca=null;async function acesa(){try{const q=(!!via&&via!=demo||PST?.gravando())&&!document.hidden;if(q&&!tranca){tranca=await navigator.wakeLock?.request('screen')??null;tranca?.addEventListener('release',()=>tranca=null)}else if(!q&&tranca)await tranca.release()}catch(e){}}
+let tranca=null;async function acesa(){try{const q=(!!via&&via!=demo||PST?.gravando()||RT?.gravando())&&!document.hidden;if(q&&!tranca){tranca=await navigator.wakeLock?.request('screen')??null;tranca?.addEventListener('release',()=>tranca=null)}else if(!q&&tranca)await tranca.release()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{acesa();PST?.nota(document.hidden?'tela apagada ou aplicativo atras':'tela acesa')});
 async function polling(){acesa();if(!via||ocupado||espera)return;try{
  if(mlig&&(tela=='mitsu'||mviv||tela=='painel'||tela=='logs'||tela=='analise'&&carro().id=='pajero')){if(tela!='mitsu'){mviv=true;$('mviv').textContent='Parar'}if(vivo){vivo=false;await manda('@S')}if(mviv&&mlig)await manda('@M 17,1A,2A,24,18');return}
@@ -636,11 +636,11 @@ const xid=x=>'x'+x[0].replace(':','')+x[2]+'b'+x[3],xkey=()=>carro().id+'|'+(via
 var XI={},xmarca='',xauto=false,tX=null;
 function xmapa(){const c=xcar(),k=carro().id+!!c;if(k==xmarca)return;xmarca=k;XI={};c?.itens.forEach((x,i)=>{const u=x[11]=='liga'||x[11]=='sim'?'':x[11],f=FXU[u]||[0,100,1];XI[xid(x)]={n:x[10].replace(' de fábrica','')+(x[13]?' (fábrica, conferir)':' (fábrica)'),u,a:f[0],b:f[1],d:f[2],i,x}})}
 const achados=()=>pega('xachou',{})[xkey()]||null,supX=()=>{if(!comum()||!sup.length)return[];xmapa();return(achados()?.ok||[]).filter(p=>XI[p]&&XI[p].x[13]!=1)};
-function pedX(){if(!comum())return[];const p=[...new Set([...(LG?.sensores()||[]),...(PST?.sensores()||[]),...(tela=='logs'?LG?.vai()||[]:[])])].filter(p=>p[0]=='x');if(!p.length)return[];xmapa();const n=achados()?.n||{};return[...new Set(p.filter(p=>XI[p]).map(p=>{const x=XI[p].x,k=x[0]+'>'+x[1]+'>'+x[2];return k+(n[k]<=(x[2].length==6?4:5)?'!':'')}))]}
+function pedX(){if(!comum())return[];const p=[...new Set([...(LG?.sensores()||[]),...(PST?.sensores()||[]),...(RT?.sensores()||[]),...(tela=='logs'?LG?.vai()||[]:[])])].filter(p=>p[0]=='x');if(!p.length)return[];xmapa();const n=achados()?.n||{};return[...new Set(p.filter(p=>XI[p]).map(p=>{const x=XI[p].x,k=x[0]+'>'+x[1]+'>'+x[2];return k+(n[k]<=(x[2].length==6?4:5)?'!':'')}))]}
 function leW(l){const[,t,k,h]=l.split(' ');if(!h)return;xmapa();const c=xcar(),b=(h.match(/../g)||[]).map(x=>parseInt(x,16));c?.itens.forEach((x,i)=>{if(x[0]+'>'+x[1]+'>'+x[2]!=k)return;const v=xconta(b,x);if(v!=null){xv[i]=v;xq=Date.now();ponto(xid(x),+t,v)}})}
 // na primeira vez que liga neste carro, pergunta se quer procurar. Quem diz nao tem o botao na tela Sensores
 const xnao=()=>pega('xnao',[]).includes(xkey());
-function agendaX(ms){clearTimeout(tX);tX=setTimeout(async()=>{if(!comum()||!sup.length||ehKart()||!xcar()||achados()||xnao())return;if(ocupado||document.querySelector('dialog[open]')){agendaX(1500);return}if(LG?.gravando()||PST?.gravando()){agendaX(5000);return}
+function agendaX(ms){clearTimeout(tX);tX=setTimeout(async()=>{if(!comum()||!sup.length||ehKart()||!xcar()||achados()||xnao())return;if(ocupado||document.querySelector('dialog[open]')){agendaX(1500);return}if(LG?.gravando()||PST?.gravando()||RT?.gravando()){agendaX(5000);return}
  const k0=xkey();if(!await pergunta('Procurar os sensores de fábrica?',`O ${carro().n} pode ter sensores próprios da montadora, além dos comuns. A busca leva de 20 segundos a um minuto e só lê o carro. O resultado fica guardado para as próximas vezes.`,'Procurar','Agora não')){guarda('xnao',[...pega('xnao',[]),k0].slice(-30));mostraX();msg('Tudo bem. Se mudar de ideia, o botão fica na tela Sensores.');return}
  if(xkey()!=k0||!via||ocupado){agendaX(1500);return}
  tarefa(async()=>{xauto=true;try{await leX()}finally{xauto=false;xvai=false;const a=achados();mostraX();PST?.conectou();LG?.escolha();if(a&&via)msg(a.ok.length?`Achei ${a.ok.length} sensores de fábrica. Já dá para escolher nos Logs e no Trajeto.`:'Nenhum sensor de fábrica respondeu neste carro. Os comuns continuam funcionando.');else if(via)agendaX(5000)}})},ms)}
@@ -653,7 +653,7 @@ function mostraX(t){const c=xcar();$('xd').hidden=!xcru.length;for(const i of['x
 async function leX(){const c=xcar(),ped=new Map();c.itens.forEach((x,i)=>{const k=x[0]+' '+x[1]+' '+x[2];if(!xda(x))return;ped.set(k,[...ped.get(k)||[],i])});if(!ped.size)throw Error(comum()?'Os sensores próprios deste carro usam outro tipo de rede. Veja se escolheu o carro certo.':'Neste carro, os sensores próprios só funcionam com leitor ELM327.');let vivos=[...ped.keys()],n=0;xv={};xcru=[];xelm=[];const cruIni=Date.now(),ja={},chave=xkey(),tam={};xvai=true;mostraX('Procurando.');if(vivo){vivo=false;await manda('@S')}
  const mudas={},ok={},fora=new Set();
  for(let volta=0;xvai&&(vivos.length||!volta);volta++){const bons=[];
-  for(const k of vivos){if(xauto&&(LG?.gravando()||PST?.gravando()))xvai=false;if(!xvai)break;const h=k.split(' ')[0];if(fora.has(h))continue;
+  for(const k of vivos){if(xauto&&(LG?.gravando()||PST?.gravando()||RT?.gravando()))xvai=false;if(!xvai)break;const h=k.split(' ')[0];if(fora.has(h))continue;
    let l;try{l=(await pede('@X '+k,l=>l.startsWith('@X '),45000)).at(-1)}catch(e){if(!via||!/a tempo/.test(e.message))throw e;l='@X mudo'}n++;if(ja[k]!=l&&xcru.length<20000){ja[k]=l;xcru.push(((Date.now()-cruIni)/1000).toFixed(1)+';'+k+';'+l.slice(3))}
    if(l.startsWith('@X ok ')){const b=(l.slice(6).match(/../g)||[]).map(x=>parseInt(x,16));tam[k.replaceAll(' ','>')]=b.length;let u=0;for(const i of ped.get(k)){const v=xconta(b,c.itens[i]);if(v!=null){xv[i]=v;u=1}}ok[h]=1;if(u)bons.push(k)}
    else if(l=='@X mudo'){if(volta)bons.push(k);else if(!ok[h]&&(mudas[h]=(mudas[h]||0)+1)>=(xauto?2:3))fora.add(h)}else ok[h]=1;
@@ -773,11 +773,16 @@ LG=criaLogs({chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),
  vaiGravar:()=>mlig?MK.map(m=>'m'+m[0]):[...new Set([...listaDash(),...sup.filter(p=>fav.includes(p)).slice(0,12),sonda()])].filter(p=>sup.includes(p)),redesenha:()=>{sujo=true}});
 
 RK=criaRanking({$,esc,nf,msg,pergunta,guarda,pega});
-PST=criaPista({ranking:r=>RK.adiciona(r),$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,corViva,chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),ligaIa:()=>{vai('analise');$('cfg').open=true;msg('Ligue o Claude neste aparelho primeiro. Depois volte em Pista.')},polling:()=>polling(),info:p=>sinfo(p),sup:()=>via&&via!=demo&&!mlig?[...sup,...supX()]:[],carro:()=>carro().id,kart:()=>ehKart(),cores:()=>({...C,escuro:(C.card.match(/\d+/g)||[255])[0]<128})});
+PST=criaPista({outro:()=>{const r=RT?.ocupado();if(r)presoNaGravacao('trajeto');return!!r},ranking:r=>RK.adiciona(r),$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,corViva,chama:t=>chama(t),baixaTexto,semJson,temIa:()=>!!(sample||chave()),ligaIa:()=>{vai('analise');$('cfg').open=true;msg('Ligue o Claude neste aparelho primeiro. Depois volte em Pista.')},polling:()=>polling(),info:p=>sinfo(p),sup:()=>via&&via!=demo&&!mlig?[...sup,...supX()]:[],carro:()=>carro().id,kart:()=>ehKart(),cores:()=>({...C,escuro:(C.card.match(/\d+/g)||[255])[0]<128})});
+RT=criaRoteiro({$,esc,nf,msg,pergunta,guarda,pega,tela2,acesa,polling:()=>polling(),info:p=>sinfo(p),sup:()=>via&&via!=demo&&!mlig?[...sup,...supX()]:[],
+ outro:()=>PST?.gravandoModo()?presoNaGravacao('roteiro'):false,gravacoes:()=>PST.caminhos(),caminho:id=>PST.caminho(id),
+ velCarro:()=>{const d=via&&via!=demo&&dados['0D'];return d&&performance.now()-d.q<3000?d.v/3.6:null},
+ sensor:p=>{const i=sinfo(p);if(i.n=='?')return null;const d=via&&via!=demo&&dados[p];return[i.n,d&&performance.now()-d.q<8000?nf(d.v,i.d||0)+(i.u?' '+i.u:''):'–']},
+ podeLog:()=>!!via&&via!=demo&&sup.length>0,log:q=>q?LG.comeca():LG.gravando()&&LG.para('Você saiu do roteiro. ')});window.ScanRoteiro=RT;
 // no Android, o log do carro tambem continua com outro aplicativo na frente. Um servico so: a Pista tem preferencia
-let fLog=false,fNao=false;setInterval(async()=>{const F=window.ScanFundo;if(!F)return;const g=!!LG?.gravando()&&!!via&&via!=demo;if(!g)fNao=false;const quer=g&&!PST?.gravando()&&!fNao;
+let fLog=false,fNao=false;setInterval(async()=>{const F=window.ScanFundo;if(!F)return;const g=!!LG?.gravando()&&!!via&&via!=demo;if(!g)fNao=false;const quer=g&&!PST?.gravando()&&!RT?.gravando()&&!fNao;
  if(quer&&!fLog){fLog=true;try{await F.comeca({gps:false,som:false,mov:false},{gps(){},mov(){},som(){},audio(){},lote(){},parar(){LG.para('Você parou pela barra. ')}})}catch(e){fLog=false;fNao=true}}
- else if(!quer&&fLog){fLog=false;if(!PST?.gravando())F.para()}},1500);
+ else if(!quer&&fLog){fLog=false;if(!PST?.gravando()&&!RT?.gravando())F.para()}},1500);
 
 // ---------- desenho ----------
 let C={};function cores(){C={ink:css('--ink'),dim:css('--dim'),line:css('--line'),card:css('--card'),ac:'#ff4f00'}}cores();
@@ -814,7 +819,7 @@ function quadro(n){requestAnimationFrame(quadro);juntaGraf(n);if(tela=='painel')
   for(const p of sup){const d=dados[p],on=fav.includes(p);const e=$('v'+p);if(!e)continue;e.closest('.s').classList.toggle('off',!on);if(!d)continue;e.textContent=nf(d.v,P[p][5])+' '+P[p][1];$('m'+p).textContent=`mín. ${nf(d.min,P[p][5])}, máx. ${nf(d.max,P[p][5])}`;const c=$('g'+p);if(on&&c.clientWidth){const[g,W,H]=tela2(c),h=hist[p],u=h.at(-1)[0],q=h.filter(x=>x[0]>u-20000).map(x=>x[1]),mi=Math.min(...q),ma=Math.max(...q),k=Math.max(ma-mi,(P[p][3]-P[p][2])*.03);curva(g,h,u,20000,1,W-1,v=>H-4-(v-mi)/k*(H-8),C.ink,1.5)}}}
  if(tela=='mitsu')for(const m of MK){const d=dados['m'+m[0]];if(d)$('mm'+m[0]).textContent=nf(m[3](d.v),m[4])}}
 addEventListener('resize',()=>{sujo=true;giraTela()});
-if(location.hash=='#teste')window.teste={LG,PT:PST,D,get pos(){return pos},get gps(){return gpsId},lista,get gh(){return gh},listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
+if(location.hash=='#teste')window.teste={LG,PT:PST,RT,D,get pos(){return pos},get gps(){return gpsId},lista,get gh(){return gh},listaDash,montaDash,hist,dados,analisa,veredito,chega,vai,get sup(){return sup}};
 dashDoVeiculo();soMitsu();mostraHist();mostraFalhas();montaDash();vai('inicio');requestAnimationFrame(quadro);conecta(demo);
 }
 if(location.hostname.endsWith('github.io'))navigator.serviceWorker?.register('sw.js').catch(()=>{});

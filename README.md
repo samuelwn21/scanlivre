@@ -14,6 +14,7 @@ Ele abre em modo demonstração, com um carro simulado. Dá para conhecer tudo s
 - Mostra sensores um a um, com gráfico, mínimo, máximo e gravação.
 - Lê sensores próprios da montadora em alguns carros com rede CAN: câmbio, bateria, freios e detalhes do motor. Só leitura.
 - Gráfico da sonda lambda ao vivo, com avaliação da resposta.
+- Roteiro (planilha de trilha pelo GPS): quem mapeia grava o caminho, marca as referências e manda um arquivo; os outros seguem os símbolos e a distância, sem internet. Só testado em simulação.
 - Diagnóstico com o Claude: envia falhas, sensores e o relato do motorista, e recebe hipóteses e testes a fazer. Pode acompanhar ao vivo.
 - Modo Mitsubishi antigo (MUT-II), usado numa Pajero Full 2004 3.2 diesel.
 
