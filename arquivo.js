@@ -24,8 +24,8 @@ async function um(f){
  {const i=t.indexOf('DADOS:'),k=i<0?-1:t.indexOf('{',i);if(k>0&&k-i<12&&!/^\s*[{<]/.test(t)){let d=null;try{d=ArquivoCalc.limpa(JSON.parse(t.slice(k,t.lastIndexOf('}')+1)))}catch(e){throw Error('O relatório chegou cortado. Envie de novo.')}
   if(d?.prova)try{return X.relatorio(d)}catch(e){throw Error(e.message=='defeito'?'O relatório está com defeito.':e.message)}
   if(d?.duracao_do_log_s&&d.valores?.colunas)return X.log(logDe(d,f.name),f.name);throw Error('Este relatório não traz a gravação inteira. No outro aparelho, abra a gravação e toque em Enviar para outro aparelho.')}}
- if(/<(gpx|kml)[\s>]/i.test(c))return X.roteiro(f);let j;try{j=JSON.parse(t)}catch(e){throw Error('Não reconheci este arquivo. Abro logs, gravações da Pista, arrancadas e roteiros do ScanLivre, e também GPX, KML e KMZ.')}
- if(j?.scanlivre=='roteiro')return X.roteiro(f);if(!['pista','arrancada'].includes(j?.scanlivre))throw Error('Este arquivo não é do ScanLivre.');if(!(j.v<=1))throw Error('Este arquivo foi feito numa versão mais nova. Atualize o ScanLivre.');
+ if(/<(gpx|kml)[\s>]/i.test(c))return X.roteiro(f);let j;try{j=JSON.parse(t)}catch(e){throw Error('Não reconheci este arquivo. Abro logs, gravações da Pista, arrancadas, desafios e roteiros do ScanLivre, e também GPX, KML e KMZ.')}
+ if(j?.scanlivre=='roteiro')return X.roteiro(f);if(!['pista','arrancada','desafio'].includes(j?.scanlivre))throw Error('Este arquivo não é do ScanLivre.');if(!(j.v<=1))throw Error('Este arquivo foi feito numa versão mais nova. Atualize o ScanLivre.');
  try{return await X[j.scanlivre](j)}catch(e){throw Error(e.message=='defeito'?'O arquivo está com defeito.':e.message)}}
 async function abre(l){l=[...l].slice(0,40);if(!l.length)return;if(X.ocupado()){msg('Há uma gravação em andamento. Termine e abra o arquivo de novo.');return}let ok=0,ja=0,ult=null,erro='';if(l.length>1)msg('Abrindo os arquivos.');
  for(const f of l)try{const r=await um(f);if(r?.ja)ja++;else ok++;ult=r||ult}catch(e){erro=(l.length>1?f.name+': ':'')+e.message}

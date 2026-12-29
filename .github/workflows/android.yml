@@ -31,7 +31,7 @@ jobs:
       - run: npm run monta
       - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
         working-directory: aplicativo/android
-      - run: mkdir -p ../saida && cp android/app/build/outputs/apk/debug/app-debug.apk "../saida/ScanLivre-teste-0.3.${GITHUB_RUN_NUMBER}.apk"
+      - run: mkdir -p ../saida && cp android/app/build/outputs/apk/debug/app-debug.apk "../saida/ScanLivre-teste-0.4.${GITHUB_RUN_NUMBER}.apk"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ScanLivre-teste
@@ -48,7 +48,7 @@ jobs:
       - run: |
           gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n ScanLivre-teste -D saida
           cd saida && sha256sum *.apk > SHA256.txt && git init -q -b apk-teste && git add .
-          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Aplicativo de teste 0.3.${GITHUB_RUN_NUMBER}"
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Aplicativo de teste 0.4.${GITHUB_RUN_NUMBER}"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q -f "https://github.com/${GITHUB_REPOSITORY}.git" apk-teste
         env:
           GH_TOKEN: ${{ github.token }}
