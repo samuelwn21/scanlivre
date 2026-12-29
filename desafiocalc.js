@@ -9,7 +9,8 @@ const erro=(v0,v1,furo=0)=>Math.round(1000*Math.min(9,hip(ATRASO,LUGAR/Math.max(
 function caminho(g){let L=R.linha(g);if(L.length<2)return L;L=R.mede(L);const p=L.at(-1).d/3800;if(p>4){let u=-1e9;L=R.mede(L.filter((q,i)=>i==L.length-1||q.d-u>=p&&(u=q.d,true)))}return L.map(q=>({x:Math.round(q.x*10)/10,y:Math.round(q.y*10)/10,d:q.d}))}
 // a largada fica um pouco depois do comeco, para dar para passar por ela; a chegada, um pouco antes do fim
 function pontas(L,g){const T=L.at(-1).d,v=g?.length?g.slice(-3).reduce((s,p)=>s+(p.v||0),0)/Math.min(3,g.length):0,f=Math.min(T*.1,20);return{a:Math.round(f),b:Math.round(T-Math.min(T*.1,Math.max(20,v>3?v*1.3:0)))}}
-const pontos=D=>Array.from({length:D.n||0},(_,k)=>(D.b-D.a)*(k+1)/(D.n+1)),fim=D=>D.b-D.a;
+// pontos de controle: escolhidos no mapa (cp, medido no caminho) ou repartidos por igual
+const pontos=D=>Array.isArray(D.cp)?D.cp.map(d=>d-D.a).filter(d=>d>5&&d<D.b-D.a-5).sort((a,b)=>a-b):Array.from({length:D.n||0},(_,k)=>(D.b-D.a)*(k+1)/(D.n+1)),fim=D=>D.b-D.a;
 // linha atravessada no caminho, virada para o lado em que se anda
 function linhaEm(L,d){const p=R.em(L,d),a=R.em(L,Math.max(0,d-8)),b=R.em(L,Math.min(L.at(-1).d,d+8)),h=Math.atan2(b.x-a.x,b.y-a.y);return{x:p.x,y:p.y,s:Math.sin(h),c:Math.cos(h)}}
 function cruza(a,b,l){const fr=p=>(p.x-l.x)*l.s+(p.y-l.y)*l.c,la=p=>(p.x-l.x)*l.c-(p.y-l.y)*l.s,A=fr(a),B=fr(b),n=hip(b.x-a.x,b.y-a.y);if(!(A<0&&B>=0)||b.t-a.t>FURO||n<.3||(B-A)/n<.5)return null;
@@ -43,6 +44,8 @@ function motor(D,L=R.mede(D.l)){const F=fim(D),P=pontos(D),ini=linhaEm(L,D.a),ch
  return s}
 function enxuga(T){const p=Math.max(1,(T.length-1)/390),o=[];for(let i=0;i<T.length-1;i+=p)o.push(T[Math.floor(i)]);o.push(T.at(-1));return o.map(([d,t])=>[Math.round(d*10)/10,Math.round(t)])}
 // a passagem que criou o trecho passa pela mesma conta das outras
+// instrucoes de um roteiro que servem aqui. Escolha do caminho vira so a seta de por onde seguir
+function instrucoes(p){const o=[];for(const q of p||[]){if(['zera','fim'].includes(q.s))continue;const g=q.s=='opcoes'?q.o?.g:null;o.push({d:q.d,s:q.s=='opcoes'?({e:'esq',d:'dir'})[g]||'reto':q.s,x:R.limpa(g?q.o[g]:q.x,40)})}return o}
 function refaz(D,g){const m=motor(D);for(const p of g)for(const e of m.le(p))if(e.e=='chega')return e.r;return null}
 // nota de regularidade: a soma dos erros nos pontos e na chegada
 function regular(D,r){const P=[...pontos(D),fim(D)],l=P.map(d=>{const a=alvoEm(D,d);return a==null?null:Math.round(tempoEm(r.T,d)-a)});return l.some(x=>x==null)?null:{l,soma:l.reduce((s,x)=>s+Math.abs(x),0)}}
@@ -57,7 +60,8 @@ function confere(j){const n=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b,ruim=Error('
  const l=j.l.map(p=>{if(!Array.isArray(p)||!n(p[0],-4e5,4e5)||!n(p[1],-4e5,4e5))throw ruim;return{x:p[0],y:p[1]}}),T=R.mede(l).at(-1).d;if(!n(j.a,0,T)||!n(j.b,j.a+50,T+1))throw ruim;
  const D={id:j.id,nome:tx(j.nome,40)||'Desafio',o:[j.o[0],j.o[1]],l,a:j.a,b:Math.min(j.b,T),n:n(j.n,0,12)?Math.round(j.n):3,tipo:j.tipo=='tempo'?'tempo':'regular',media:n(j.media,0,300)?j.media:0},F=fim(D),P=D.n;
  const r=q=>{if(!q||!n(q.ms,500,864e5)||!Array.isArray(q.T)||q.T.length<2||q.T.length>1000)return null;let a=-1,b=-1;for(const p of q.T){if(!Array.isArray(p)||!n(p[0],a,F+1)||!n(p[1],b,864e5))return null;a=p[0];b=p[1]}if(q.T.at(-1)[0]<F-2)return null;return{q:n(q.q,1,9e15)?q.q:0,ms:q.ms,er:n(q.er,0,1e5)?q.er:1000,vm:n(q.vm,0,150)?q.vm:0,pas:[...pontos(D)].map(d=>Math.round(tempoEm(q.T,d))),T:q.T.map(p=>[p[0],p[1]]),quem:tx(q.quem,24),car:tx(q.car,40)}};
+ if(Array.isArray(j.cp))D.cp=j.cp.filter(d=>n(d,0,T)).slice(0,12);D.p=(Array.isArray(j.p)?j.p:[]).slice(0,200).filter(p=>p&&n(p.d,0,T)&&typeof p.s=='string'&&Object.hasOwn(R.TIPOS,p.s)).map(p=>({d:p.d,s:p.s,x:R.limpa(p.x,40)})).sort((a,b)=>a.d-b.d);
  D.base=r(j.base);D.t=(Array.isArray(j.t)?j.t:[]).slice(0,300).map(r).filter(q=>q?.q);return D}
-const solta=D=>({id:D.id,nome:D.nome,o:D.o,l:D.l.map(p=>[p.x,p.y]),a:D.a,b:D.b,n:D.n,tipo:D.tipo,media:D.media,base:D.base,t:D.t});
-return{MIN,caminho,pontas,pontos,fim,linhaEm,tempoEm,lugarEm,alvoEm,motor,refaz,regular,nota,melhor,compara,pedacos,confere,solta,erro}})();
+const solta=D=>({id:D.id,nome:D.nome,o:D.o,l:D.l.map(p=>[p.x,p.y]),a:D.a,b:D.b,n:D.n,tipo:D.tipo,media:D.media,cp:D.cp,p:D.p||[],base:D.base,t:D.t});
+return{MIN,caminho,pontas,pontos,fim,linhaEm,tempoEm,lugarEm,alvoEm,motor,refaz,regular,nota,melhor,compara,pedacos,instrucoes,confere,solta,erro}})();
 if(typeof module!='undefined')module.exports=DesafioCalc;

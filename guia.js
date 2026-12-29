@@ -64,6 +64,8 @@ export function cria(el,o){
   // referencias em pe, das mais longe para as mais perto
   const M=[];for(const p of o.refs()){if(e.d!=null&&p.d<d0-12)continue;const l=o.em(p.d),[X,Y]=gira(l.x,l.y);if(Y>YM||Y<YL*.9||Math.abs(X)>XL)continue;M.push([Y,vai(t,X,Y),p])}M.sort((a,b)=>a[0]-b[0]);
   for(const[,[x,y,s],p]of M){const q=Math.max(24,Math.min(50,(p==e.alvo?50:40)*s)),h=q*.42;g.fillStyle='#0f1822';g.strokeStyle=p==e.alvo?'#ffd02e':'#fff';g.lineWidth=2.5;g.beginPath();g.moveTo(x,y);g.lineTo(x-6,y-h);g.lineTo(x+6,y-h);g.closePath();g.fill();g.stroke();g.beginPath();g.roundRect(x-q/2,y-h-q,q,q,q*.24);g.fill();g.stroke();const i=imagem(p.s);if(i.complete&&i.naturalWidth)g.drawImage(i,x-q*.4,y-h-q*.9,q*.8,q*.8)}
+  // a melhor tentativa, no Desafio
+  if(e.outro){const[X,Y]=gira(e.outro.x,e.outro.y);if(Y<YM&&Y>YL){const[x,y,s]=vai(t,X,Y),k=Math.max(.6,Math.min(1.15,s));g.save();g.translate(x,y);g.scale(k,k*.8);g.fillStyle='#fff';g.beginPath();g.arc(0,0,17,0,7);g.fill();g.fillStyle='#5b6672';g.beginPath();g.arc(0,0,13,0,7);g.fill();g.restore()}}
   // a pessoa
   if(e.x!=null){const[X,Y]=gira(e.x,e.y);if(Y<YM){const[x,y,s]=vai(t,X,Y),k=Math.max(.6,Math.min(1.15,s));g.save();g.translate(x,y);g.scale(k,k*.8);g.fillStyle='#0005';g.beginPath();g.arc(0,5,26,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(0,0,25,0,7);g.fill();g.rotate((e.h==null?0:lisa(ang,e.h))*RAD);g.fillStyle=e.mudo?'#7c8792':'#ff4f00';g.beginPath();g.moveTo(0,-20);g.lineTo(15,15);g.lineTo(0,7);g.lineTo(-15,15);g.closePath();g.fill();g.restore()}}}
 
@@ -73,7 +75,7 @@ export function cria(el,o){
   if(e.x!=null){if(!pos||Math.hypot(e.x-pos.x,e.y-pos.y)>400)pos={x:e.x,y:e.y};else{const f=Math.min(1,dt*5);pos.x+=(e.x-pos.x)*f;pos.y+=(e.y-pos.y)*f}}else pos??={x:o.linha()[0].x,y:o.linha()[0].y};
   if(solto&&q-ultimo>20000){solto=null;o.solto?.(false)}
   const rumo=e.rumo??e.h;if(!solto&&rumo!=null){ang??=rumo;ang=(ang+lisa(ang,rumo)*Math.min(1,dt*2.6)+360)%360}ang??=0;cen=solto||pos;
-  const cor=o.cor();fundo(t,q,cor);const k=[t.W,t.H,cor,refaz,ang.toFixed(1),(cen.x/esc).toFixed(0),(cen.y/esc).toFixed(0),(pos.x/esc).toFixed(0),(pos.y/esc).toFixed(0),esc.toPrecision(3),e.d?.toFixed(0),e.h?.toFixed(0),e.fora,e.mudo,e.alvo?.d].join();if(k!=chave){chave=k;pinta(t,{...e,x:e.x==null?null:pos.x,y:pos.y},cor)}
+  const cor=o.cor();fundo(t,q,cor);const k=[t.W,t.H,cor,refaz,ang.toFixed(1),(cen.x/esc).toFixed(0),(cen.y/esc).toFixed(0),(pos.x/esc).toFixed(0),(pos.y/esc).toFixed(0),esc.toPrecision(3),e.d?.toFixed(0),e.h?.toFixed(0),e.fora,e.mudo,e.alvo?.d,e.outro&&(e.outro.x/esc).toFixed(0)+'/'+(e.outro.y/esc).toFixed(0)].join();if(k!=chave){chave=k;pinta(t,{...e,x:e.x==null?null:pos.x,y:pos.y},cor)}
   const a=o.mapaOn()&&desenho&&!desenho.tem?semRede()?'Sem internet e sem mapa guardado. Siga pela linha.':'Carregando o mapa':'';if(aviso.textContent!=a)aviso.textContent=a;
   const c=o.mapaOn()?CREDITO:'';if(cred.dataset.c!=c){cred.dataset.c=c;cred.innerHTML=c}cred.className='gk '+cor;aviso.className='ga '+cor}
  const zoom=k=>{fator=Math.max(.3,Math.min(40,fator*k));ultimo=performance.now();o.guardaFator?.(fator)},larga=()=>{if(!solto){solto={x:cen.x,y:cen.y};o.solto?.(true)}ultimo=performance.now()};
