@@ -113,7 +113,7 @@ async function ligaGps(cb,parar,mov){const fu=window.ScanFundo;if(fu){try{const 
  const id=navigator.geolocation.watchPosition(p=>cb({ts:p.timestamp,la:p.coords.latitude,lo:p.coords.longitude,v:p.coords.speed,h:p.coords.heading,ac:p.coords.accuracy,a:agora()}),e=>{if(e.code==1)msg('Sem permissão de localização. Libere e tente de novo.')},{enableHighAccuracy:true,maximumAge:0,timeout:20000});return()=>{navigator.geolocation.clearWatch(id);if(om)removeEventListener('devicemotion',om)}}
 // velocidade e rumo quando o celular nao informa
 function completa(q,u){const dt=u?(q.t-u.t)/1000:0,s=u?Math.hypot(q.x-u.x,q.y-u.y):0;if(!Number.isFinite(q.v)||q.v==null)q.v=dt>0?s/dt:0;if(q.h==null||!Number.isFinite(q.h)||q.v<1)q.h=u&&q.v>1.5&&s>3?(Math.atan2(q.x-u.x,q.y-u.y)*180/Math.PI+360)%360:null;return q}
-function segura(b,f){let t=null;const sai=()=>{clearTimeout(t);b.classList.remove('seg')};b.onpointerdown=()=>{b.classList.add('seg');t=setTimeout(()=>{sai();f()},900)};for(const e of['pointerup','pointerleave','pointercancel'])b.addEventListener(e,sai);b.onclick=e=>{if(!e.detail)f()};b.oncontextmenu=e=>e.preventDefault()}
+function segura(b,f){let t=null;const sai=()=>{clearTimeout(t);b.classList.remove('seg')};b.onpointerdown=()=>{b.classList.add('seg');t=setTimeout(()=>{sai();X.comeToque();f()},900)};for(const e of['pointerup','pointerleave','pointercancel'])b.addEventListener(e,sai);b.onclick=e=>{if(!e.detail)f()};b.oncontextmenu=e=>e.preventDefault()}
 
 // ---------- mapear ----------
 let M=null,F=null,ligando=false;
