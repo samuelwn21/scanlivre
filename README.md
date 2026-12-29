@@ -146,7 +146,7 @@ Além da placa ScanLivre, o aplicativo conversa com leitores ELM327 (`elm.js`). 
 
 ## Levar gravações para outro aparelho
 
-**Enviar para outro aparelho**, dentro de um log, gravação da Pista, arrancada ou roteiro, gera um arquivo. No outro ScanLivre, **Abrir arquivo** reconhece o tipo sozinho e aceita vários de uma vez (`arquivo.js`). O arquivo leva o lugar exato por onde a pessoa passou e não leva o chassi. Também abre GPX, KML e KMZ.
+**Enviar para outro aparelho**, dentro de um log, gravação da Pista, arrancada ou roteiro, gera um arquivo. No outro ScanLivre, **Abrir arquivo** reconhece o tipo sozinho e aceita vários de uma vez (`arquivo.js`). Relatórios em texto de arrancada e de log também abrem, com menos dados. O arquivo leva o lugar exato por onde a pessoa passou e não leva o chassi. Também abre GPX, KML e KMZ.
 
 ## Aplicativo de computador (teste)
 
