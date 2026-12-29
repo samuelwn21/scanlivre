@@ -62,7 +62,7 @@ main>#inicio.on{padding-top:18px}#inicio h2{font-weight:600;margin-bottom:14px}
 #ini .g{height:196px}#ini .l{grid-column:1/-1;height:138px}#ini .h{height:158px}#ini .p{height:92px}#ini .p b{font-size:18px}#ini .p svg{left:auto;right:8px;top:8px;width:54px;height:54px;filter:drop-shadow(0 3px 2px #0005)}
 @media(min-width:760px){#ini{grid-template-columns:repeat(4,1fr)}#ini .g,#ini .l{grid-column:span 1;height:210px}#ini .l{grid-column:span 2}#ini .h{grid-row:span 2;height:198px}}
 </style>
- <h2>O que vamos fazer?</h2>
+ <div class="row" style="margin-bottom:14px;flex-wrap:nowrap"><h2 style="margin:0 auto 0 0;padding-left:12px;border-left:5px solid var(--tom);font-size:clamp(19px,5.4vw,26px);line-height:1.2">O que vamos fazer?</h2><button id="iniab" style="flex:none;white-space:nowrap" title="Log, gravação, arrancada ou roteiro mandado de outro aparelho">Abrir arquivo</button></div>
  <div id="ini">
  <button class="g" data-ir="kart" style="--a:#ff9b3d;--b:#e8390a;--c:#9c2703"><svg viewBox="0 0 170 196" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M-20 128C40 150 62 96 96 66S150 6 200 14" fill="none" stroke="#7a1d02" stroke-width="66" opacity=".45" transform="translate(0 8)"/><path d="M-20 128C40 150 62 96 96 66S150 6 200 14" fill="none" stroke="#fff" stroke-width="66"/><path d="M-20 128C40 150 62 96 96 66S150 6 200 14" fill="none" stroke="#e02418" stroke-width="66" stroke-dasharray="11 11"/><path d="M-20 128C40 150 62 96 96 66S150 6 200 14" fill="none" stroke="#39424d" stroke-width="54"/><g transform="translate(88 72) rotate(47) scale(1.050)"><ellipse cx="4" cy="6" rx="27" ry="34" fill="#0006"/><g fill="#12161b"><rect x="-26" y="-27" width="11" height="18" rx="4"/><rect x="15" y="-27" width="11" height="18" rx="4"/><rect x="-28" y="11" width="13" height="20" rx="4"/><rect x="15" y="11" width="13" height="20" rx="4"/></g><path d="M-15-34h30l4 9H-19Z" fill="#ffd02e"/><path d="M-9-28H9l5 34-4 24H-10L-14 6Z" fill="#ffb300"/><path d="M-9-28H0V30H-10L-14 6Z" fill="#ffd95a"/><path d="M-19-8h7v24h-7ZM12-8h7v24h-7Z" fill="#fff"/><rect x="-11" y="24" width="22" height="9" rx="3" fill="#2a323b"/><circle cy="9" r="10.5" fill="#0c1016"/><circle cy="8" r="9.5" fill="#2f9bff"/><path d="M-7 3a9 9 0 0 1 14 0L5 7H-5Z" fill="#0c1016"/><path d="M-6 13a8 8 0 0 0 5 3" stroke="#fff" stroke-width="2" fill="none"/></g></svg><b>Correr de kart</b><small>Classificação e corrida</small></button>
  <button class="g car" data-ir="track" style="--a:#a866ff;--b:#4b1fc4;--c:#2c0f80"><svg viewBox="0 0 170 196" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><circle cx="126" cy="38" r="24" fill="#ffd9a0"/><path d="M0 76C30 52 52 60 80 68S140 46 170 62V110H0Z" fill="#3a1a9c"/><path d="M0 84h170v112H0Z" fill="#2a7a56"/><path d="M78 84h14L170 196H0Z" fill="#fff"/><path d="M78 84h14l12 17H66ZM54 118h62l16 23H38ZM20 166h130l21 30H-1Z" fill="#e02418"/><path d="M80 84h10l64 112H16Z" fill="#363f4a"/><path d="M84 88h2l1 14h-4ZM83 110h4l2 20h-8ZM80 140h10l3 34H77Z" fill="#fff"/><g transform="translate(85 102) scale(.86)"><ellipse cy="19" rx="33" ry="6" fill="#0007"/><path d="M-22-4-14-20q2-4 6-4H8q4 0 6 4l8 16Z" fill="#cfe6f5"/><path d="M-22-4-14-20q2-4 6-4H8q4 0 6 4l1 3H-13l-6 13Z" fill="#12212e"/><rect x="-29" y="-6" width="58" height="20" rx="7" fill="#ff4438"/><path d="M-29 1q0-7 7-7h44q7 0 7 7Z" fill="#ff8074"/><rect x="-26" y="1" width="13" height="5" rx="2" fill="#fff3b0"/><rect x="13" y="1" width="13" height="5" rx="2" fill="#fff3b0"/><rect x="-26" y="12" width="11" height="8" rx="2" fill="#0c1016"/><rect x="15" y="12" width="11" height="8" rx="2" fill="#0c1016"/><rect x="-10" y="4" width="20" height="5" rx="2" fill="#7d120a"/></g></svg><b>Track day</b><small>Seu carro na pista</small></button>
@@ -142,7 +142,7 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
 .s label{display:grid;place-items:center;height:44px}.s input{width:22px;height:22px;accent-color:var(--ac)}
 .s p{line-height:1.25}.s small{color:var(--dim);font-size:13px}.s canvas{width:90px;height:34px}.s strong{text-align:right;font-size:20px;font-weight:500}
 .s.off strong,.s.off canvas{opacity:.35}
-#xfa{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:11px 14px;border-radius:10px;background:color-mix(in oklab,var(--tom) 18%,var(--card));border-left:4px solid var(--tom);line-height:1.35}#xfa[hidden]{display:none}#xfa button{flex:none}#sba{margin-top:16px}#sba p{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}#sba strong{font-size:20px;font-weight:600}#sba>div{position:relative;height:14px;margin:7px 0 9px;border-radius:7px;background:linear-gradient(90deg,#2f8dff,#54b8d8 30%,#22b45e 43% 57%,#f0b400 70%,#e8391f)}#sba i{position:absolute;top:-5px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);transition:left .25s}#sba .dim{display:block;font-size:14px}@media(prefers-reduced-motion:reduce){#sba i{transition:none}}
+#xfa{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:11px 14px;border-radius:10px;background:color-mix(in oklab,var(--tom) 18%,var(--card));border-left:4px solid var(--tom);line-height:1.35}#xfa[hidden]{display:none}#xfa button{flex:none}#pdc{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:11px 14px;border-radius:10px;background:var(--card);line-height:1.35}#pdc[hidden]{display:none}#pdc button{flex:none}#sba{margin-top:16px}#sba p{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}#sba strong{font-size:20px;font-weight:600}#sba>div{position:relative;height:14px;margin:7px 0 9px;border-radius:7px;background:linear-gradient(90deg,#2f8dff,#54b8d8 30%,#22b45e 43% 57%,#f0b400 70%,#e8391f)}#sba i{position:absolute;top:-5px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);transition:left .25s}#sba .dim{display:block;font-size:14px}@media(prefers-reduced-motion:reduce){#sba i{transition:none}}
 #grande{width:100%;height:220px;display:block;background:var(--card);margin-top:14px}
 .xx{list-style:none;padding:0;margin:0 0 14px}.xx li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}.xx strong{white-space:nowrap;font-weight:500}
 #sensores .dim a{color:inherit}
@@ -155,6 +155,7 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
  <div id="sba" hidden><p><span>Pobre</span><strong id="sbt" role="status"></strong><span>Rica</span></p><div><i id="sbi"></i></div><p class="dim" id="sbl"></p></div>
  <canvas id="grande" role="img" aria-label="Gráfico do sensor escolhido"></canvas><p id="gnome" class="dim" style="font-size:14px"></p>
  <div id="lbd" hidden><p id="ver" role="status"></p><div id="lst"></div><p class="dim" style="font-size:14px;max-width:68ch;margin-top:8px">Teste com o motor quente e a uns 2.5 rpm. A sonda antes do catalisador deve oscilar. A de depois deve ficar quase parada.</p></div>
+ <div id="pdc" hidden><p id="pdt"></p><button id="pdb"></button></div>
  <div id="ls"></div>
  <h2 id="xh" style="margin-top:30px">Sensores de fábrica</h2>
  <p class="dim" id="xs" style="max-width:66ch;margin-top:6px"></p>
@@ -181,9 +182,9 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
 #cfg input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:0 10px;font-size:16px;margin:4px 0 12px}
 </style>
  <h2>Diagnóstico com o Claude</h2>
- <p class="dim" style="margin-top:6px;max-width:66ch">Ele recebe as falhas e os sensores do carro e diz o que parece estar acontecendo. É uma hipótese para você conferir, não um laudo.</p>
+ <p class="dim" style="margin-top:6px;max-width:66ch">Ele recebe as falhas e os sensores do carro e diz o que parece estar acontecendo. É uma hipótese para você conferir, não um laudo. No guiado, ele pede testes com o carro parado e o ScanLivre mede.</p>
  <textarea id="aq" aria-label="O que o carro está fazendo" placeholder="O que o carro está fazendo? Ex.: marcha lenta oscila com o motor quente"></textarea>
- <div class="row"><button id="aa" class="pri">Analisar agora</button><button id="av1">Acompanhar ao vivo</button><button id="ac" disabled>Copiar diagnóstico</button></div>
+ <div class="row"><button id="aa" class="pri">Analisar agora</button><button id="agd">Diagnóstico guiado</button><button id="av1">Acompanhar ao vivo</button><button id="ac" disabled>Copiar diagnóstico</button></div>
  <p id="as" class="dim" role="status" style="margin-top:10px"></p>
  <div id="ar"></div>
  <details id="cfg"><summary>Ligar o Claude neste aparelho</summary>
@@ -223,6 +224,7 @@ dialog p{margin:10px 0 18px}
 <dialog id="lei" aria-labelledby="leit"><h3 id="leit">Qual é o seu leitor?</h3>
 <style>#lei{width:min(440px,94vw)}#leo{display:grid;gap:10px;margin:14px 0}#leo button{text-align:left;padding:12px 14px;font-weight:600;line-height:1.3}#leo small{display:block;font-weight:400;font-size:14px;color:var(--dim);margin-top:2px}#leo button.pri small{color:inherit}</style>
 <div id="leo"></div><button id="lec">Cancelar</button></dialog>
+<dialog id="pdd" aria-labelledby="pdh"><h3 id="pdh"></h3><p id="pdp" style="margin-bottom:8px"></p><p id="pdv" class="num" role="status" style="font-size:26px;font-weight:600;line-height:1.2;min-height:2.4em;margin:0 0 14px"></p><div class="row"><button id="pdn">Cancelar</button><button id="pdo" class="pri" disabled></button></div></dialog>
 <dialog id="dlg"><h3 id="dt"></h3><p id="dp"></p><div class="row"><button id="dn">Cancelar</button><button id="ds" class="pri"></button></div></dialog>
 
 <script src="logs.js"></script>
@@ -237,6 +239,8 @@ dialog p{margin:10px 0 18px}
 <script src="arrancada.js"></script>
 <script src="som.js"></script>
 <script src="ranking.js"></script>
+<script src="guiado.js"></script>
+<script src="arquivo.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

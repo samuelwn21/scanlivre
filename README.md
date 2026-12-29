@@ -65,6 +65,8 @@ Depois de aberto uma vez, o aplicativo abre sem internet. Ele usa Web Bluetooth.
 
 Cada pessoa usa a própria chave da API da Anthropic, digitada no aplicativo. Ela fica só no aparelho e vai direto para a Anthropic. O uso é cobrado na conta da chave. **Nunca coloque uma chave neste repositório.** Os dados do carro só saem do aparelho quando você pede a análise. O chassi não é enviado.
 
+No **diagnóstico guiado**, o Claude escolhe testes de uma lista fixa (`guiado.js`), a pessoa faz com o carro parado e o aplicativo mede. O aplicativo para se o carro andar, se a água passar do limite ou se a rotação subir demais. Nenhum comando vai para o carro.
+
 ## Formas de usar com o Claude
 
 A mesma placa serve para todas: o programa fala por Bluetooth e pelo cabo USB.
@@ -142,6 +144,10 @@ Além da placa ScanLivre, o aplicativo conversa com leitores ELM327 (`elm.js`). 
 - No Android, a gravação com a tela apagada usa um serviço com aviso fixo na barra. O microfone só liga se você marcar "Som do motor", e o áudio só é guardado se você pedir.
 - O ranking não tem servidor. Os códigos trocados levam apelido, pista e tempos, sem o trajeto. Quem manda o código pode mentir o tempo.
 
+## Levar gravações para outro aparelho
+
+**Mandar para outro aparelho**, dentro de um log, gravação da Pista, arrancada ou roteiro, gera um arquivo. No outro ScanLivre, **Abrir arquivo** reconhece o tipo sozinho e aceita vários de uma vez (`arquivo.js`). O arquivo leva o lugar exato por onde a pessoa passou e não leva o chassi. Também abre GPX, KML e KMZ.
+
 ## Aplicativo de computador (teste)
 
 A pasta `computador/` monta o ScanLivre para Windows (Electron). Ele tem as mesmas telas, liga a placa pelo **cabo USB** e conversa direto com o aplicativo do Claude:
@@ -175,4 +181,10 @@ O Claude só lê: estado, sensores, falhas e gravações. Não existe pedido de 
 | Sensores do carro com outro aplicativo na frente (Bluetooth comum) | não | sim |
 | Cabo USB | não | sim |
 | Ranking | não se aplica | sim |
-| Aplicativo de Windows e ligação com o Claude | não | sim, em demonstração |
+| Aplicativo de Windows e ligação com o Claude | sim, no Clio 2014 com ELM327 por Bluetooth, só leitura | sim |
+| Pedal em %, com calibração | as tensões e a conta, no Clio 2014 parado; a tela nova não | sim |
+| Sensores de fábrica na tela Sensores | não | sim, com leitor imitado |
+| Combustível do Clio pelo painel | não: pedidos da OBDb, falta ver se o carro brasileiro responde | sim, com leitor imitado |
+| Diagnóstico guiado | não | sim, com leitor e respostas imitados |
+| Levar gravações de um aparelho para outro | não se aplica | sim |
+| Desenhar caminho e ligar trechos na mão | não | sim |

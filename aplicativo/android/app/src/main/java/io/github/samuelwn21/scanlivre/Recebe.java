@@ -15,11 +15,11 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 
-/** Arquivo de roteiro aberto ou compartilhado de outro aplicativo, como o WhatsApp. So le o que a pessoa mandou abrir e entrega para a pagina. */
+/** Arquivo de log, gravacao, arrancada ou roteiro aberto ou compartilhado de outro aplicativo, como o WhatsApp. So le o que a pessoa mandou abrir e entrega para a pagina. */
 @CapacitorPlugin(name = "Recebe")
 public class Recebe extends Plugin {
 
-    private static final int LIMITE = 12 * 1024 * 1024;
+    private static final int LIMITE = 40 * 1024 * 1024;
     private Uri espera;
 
     @Override

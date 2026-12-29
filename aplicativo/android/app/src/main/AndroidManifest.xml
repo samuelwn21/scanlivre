@@ -27,7 +27,7 @@
 
             <!-- roteiro recebido pelo WhatsApp e outros: tocar no arquivo ou compartilhar com o ScanLivre.
                  octet-stream porque muito aplicativo manda GPX e KML sem dizer o tipo -->
-            <intent-filter android:label="Abrir como roteiro">
+            <intent-filter android:label="Abrir no ScanLivre">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:mimeType="application/gpx+xml" />
@@ -42,8 +42,11 @@
                 <data android:scheme="content" android:mimeType="text/xml" />
                 <data android:scheme="content" android:mimeType="application/json" />
                 <data android:scheme="content" android:mimeType="application/octet-stream" />
+                <data android:scheme="content" android:mimeType="application/gzip" />
+                <data android:scheme="content" android:mimeType="text/csv" />
+                <data android:scheme="content" android:mimeType="text/comma-separated-values" />
             </intent-filter>
-            <intent-filter android:label="Abrir como roteiro">
+            <intent-filter android:label="Abrir no ScanLivre">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/gpx+xml" />
@@ -58,6 +61,9 @@
                 <data android:mimeType="text/xml" />
                 <data android:mimeType="application/json" />
                 <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
             </intent-filter>
 
         </activity>
