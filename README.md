@@ -146,7 +146,7 @@ Além da placa ScanLivre, o aplicativo conversa com leitores ELM327 (`elm.js`). 
 
 ## Levar gravações para outro aparelho
 
-**Mandar para outro aparelho**, dentro de um log, gravação da Pista, arrancada ou roteiro, gera um arquivo. No outro ScanLivre, **Abrir arquivo** reconhece o tipo sozinho e aceita vários de uma vez (`arquivo.js`). O arquivo leva o lugar exato por onde a pessoa passou e não leva o chassi. Também abre GPX, KML e KMZ.
+**Enviar para outro aparelho**, dentro de um log, gravação da Pista, arrancada ou roteiro, gera um arquivo. No outro ScanLivre, **Abrir arquivo** reconhece o tipo sozinho e aceita vários de uma vez (`arquivo.js`). O arquivo leva o lugar exato por onde a pessoa passou e não leva o chassi. Também abre GPX, KML e KMZ.
 
 ## Aplicativo de computador (teste)
 
@@ -167,7 +167,8 @@ O Claude só lê: estado, sensores, falhas e gravações. Não existe pedido de 
 | Moto, rally, altitude e inclinação | não | sim |
 | Roteiro de trilha | não, só o teste parado no celular | sim |
 | Arrancada, sem o leitor | uma vez, no Clio | sim |
-| Arrancada com o leitor ligado | falhou na 0.2.24, corrigida depois | sim |
+| Arrancada com o leitor ligado | sim, no Fox 2015 e no Clio 2014; a conta que segue as rodas foi refeita com as leituras dessas 8 medições | sim |
+| Retomada começando andando | não | sim |
 | Marcha engatada | só com logs gravados do Clio e do Fox | sim |
 | Sensores de fábrica do Fox 2015 e do Clio 2014 | sim, parte respondeu; alguns valores falta conferir | sim |
 | Sensores de fábrica dentro dos Logs | sim, no Clio 2014 | sim |
@@ -182,9 +183,9 @@ O Claude só lê: estado, sensores, falhas e gravações. Não existe pedido de 
 | Cabo USB | não | sim |
 | Ranking | não se aplica | sim |
 | Aplicativo de Windows e ligação com o Claude | sim, no Clio 2014 com ELM327 por Bluetooth, só leitura | sim |
-| Pedal em %, com calibração | as tensões e a conta, no Clio 2014 parado; a tela nova não | sim |
+| Pedal em % | sim, no Clio 2014 andando | sim |
 | Sensores de fábrica na tela Sensores | não | sim, com leitor imitado |
 | Combustível do Clio pelo painel | não: pedidos da OBDb, falta ver se o carro brasileiro responde | sim, com leitor imitado |
-| Diagnóstico guiado | não | sim, com leitor e respostas imitados |
+| Diagnóstico guiado | uma vez, no Clio: encerrou sem pedir teste, corrigido depois | sim, com leitor e respostas imitados |
 | Levar gravações de um aparelho para outro | não se aplica | sim |
 | Desenhar caminho e ligar trechos na mão | não | sim |

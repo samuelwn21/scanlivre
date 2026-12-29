@@ -24,7 +24,7 @@ $('logs').innerHTML=`<style>
 <h3>Sensores</h3><div id="lgs" style="margin-top:8px"></div>
 <h3>Resumo do trecho</h3><p class="dim" id="lgk" style="font-size:14px"></p><table id="lgr"></table>
 <h3>Marcas</h3><ul id="lgm"></ul><button id="lgma">Marcar neste ponto</button>
-<h3>Arquivo</h3><div class="row" style="margin-top:8px"><button id="lgc3" class="pri">Mandar para outro aparelho</button></div><div class="row" style="margin-top:8px"><button id="lgc1">Baixar para Excel</button><button id="lgc4">Baixar para análise</button><button id="lgdl">Apagar</button></div><p class="dim" style="font-size:14px;margin-top:8px;max-width:60ch">O arquivo para análise leva a pergunta e os números, para o Claude, o ChatGPT ou o Gemini. Não leva o chassi.</p><details style="margin-top:8px"><summary>Mais opções</summary><div class="row"><button id="lgct">Guardar só este trecho</button><button id="lgc2">Baixar leituras exatas</button></div></details></div>`;
+<h3>Arquivo</h3><div class="row" style="margin-top:8px"><button id="lgc3" class="pri">Enviar para outro aparelho</button></div><div class="row" style="margin-top:8px"><button id="lgc5">Enviar relatório</button><button id="lgc4">Baixar relatório</button><button id="lgc1">Baixar planilha</button><button id="lgdl">Apagar</button></div><p class="dim" style="font-size:14px;margin-top:8px;max-width:60ch">O arquivo para análise leva a pergunta e os números, para o Claude, o ChatGPT ou o Gemini. Não leva o chassi.</p><p class="dim" style="font-size:14px;margin-top:10px;max-width:62ch">Para outro aparelho, o log abre inteiro no ScanLivre dele. O relatório é um texto com os números e a pergunta pronta, para mandar a alguém ou a uma IA. A planilha é para o Excel.</p><details style="margin-top:8px"><summary>Mais opções</summary><div class="row"><button id="lgct">Guardar só este trecho</button><button id="lgc2">Baixar planilha com todas as leituras</button></div></details></div>`;
 const rec=document.createElement('div');rec.id='rec';rec.innerHTML='<b class="num" id="rect"></b><button id="recm">Marcar</button><button id="recp" class="pri" style="background:#ff4f00;border-color:#ff4f00;color:#111214">Parar</button>';$('nav').before(rec);
 
 // ---------- banco ----------
@@ -149,7 +149,7 @@ async function pedeIa(){if(iaOc)return;if(!X.temIa()){X.ligaIa();return}iaOc=tru
 // ---------- arquivo ----------
 // no arquivo cabe mais detalhe: uma linha a cada 0,2 s nos logs curtos
 const nArq=()=>Math.max(60,Math.min(600,Math.round((B-A)/200)+1)),paraIa=()=>['ScanLivre '+L.m.nome,X.semJson(REGRA,'Diga em poucas palavras o que está normal, o que chamou atenção e como conferir cada ponto, e termine com uma única coisa para eu fazer agora.')+'\nDADOS:\n'+JSON.stringify(pacote(nArq()))];
-$('lgc4').onclick=()=>X.baixaTexto(...paraIa());
+$('lgc5').onclick=()=>X.manda([X.arqTexto(...paraIa())]);$('lgc4').onclick=()=>X.baixaTexto(...paraIa());
 const comLog=f=>async id=>{const z=await carrega(id);if(!z?.N)return null;const v=[L,A,B];[L,A,B]=[z.L,0,z.L.dur];try{return f()}finally{[L,A,B]=v}};X.varios($('lgl'),comLog(()=>arq(exato(),'')),comLog(()=>X.arqTexto(...paraIa())));
 const cel=t=>{t=String(t).replace(/[;"\s]+/g,' ').trim();return/^[=+\-@\t]/.test(t)?"'"+t:t},vir=(v,d)=>String(+v.toFixed(d)).replace('.',',');
 const cab=m=>`#ScanLivre;1;${cel(m.nome)};${cel(m.carro)};${new Date(m.ini).toISOString()};${m.demo?'demonstracao':'carro'};${Math.round(m.dur)}`;

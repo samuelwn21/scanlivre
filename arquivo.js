@@ -15,8 +15,8 @@ const{msg,vai}=X,i=document.createElement('input');i.type='file';i.multiple=true
 async function um(f){
  if(f.size>8e7)throw Error('Arquivo grande demais.');const h=new Uint8Array(await f.slice(0,2).arrayBuffer());if(h[0]==80&&h[1]==75)return X.roteiro(f);
  let t;try{t=(await ArquivoCalc.abre(f)).replace(/^\ufeff/,'')}catch(e){throw Error(e.message=='grande'?'Arquivo grande demais.':'O arquivo chegou com defeito. Mande de novo.')}const c=t.slice(0,3000);
- if(/^#ScanLivre pista;/.test(c))throw Error('Este é o arquivo para Excel, que não volta para o ScanLivre. No outro aparelho, abra a gravação e toque em Mandar para outro aparelho.');
- if(/^#ScanLivre;/.test(c))return X.log(t,f.name);if(/^ScanLivre /.test(c))throw Error('Este é o arquivo de texto para IA, que não volta para o ScanLivre. Mande de novo escolhendo Para o ScanLivre.');
+ if(/^#ScanLivre pista;/.test(c))throw Error('Esta é a planilha, que não volta para o ScanLivre. No outro aparelho, abra a gravação e toque em Enviar para outro aparelho.');
+ if(/^#ScanLivre;/.test(c))return X.log(t,f.name);if(/^ScanLivre /.test(c))throw Error('Este é um relatório em texto, que não abre no ScanLivre. No outro aparelho, abra a gravação e toque em Enviar para outro aparelho.');
  if(/<(gpx|kml)[\s>]/i.test(c))return X.roteiro(f);let j;try{j=JSON.parse(t)}catch(e){throw Error('Não reconheci este arquivo. Abro logs, gravações da Pista, arrancadas e roteiros do ScanLivre, e também GPX, KML e KMZ.')}
  if(j?.scanlivre=='roteiro')return X.roteiro(f);if(!['pista','arrancada'].includes(j?.scanlivre))throw Error('Este arquivo não é do ScanLivre.');if(!(j.v<=1))throw Error('Este arquivo foi feito numa versão mais nova. Atualize o ScanLivre.');
  try{return await X[j.scanlivre](j)}catch(e){throw Error(e.message=='defeito'?'O arquivo está com defeito.':e.message)}}

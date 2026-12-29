@@ -29,7 +29,7 @@ function analisa(m,g,t0,o={}){
  let f=null,tau=350,seguro=true;if(melhor&&melhor.rm<Math.max(.9,melhor.vm*.16)){f=melhor.c;tau=melhor.tau}
  else{let s=[0,0];for(let i=i0;i<h.length&&h[i].t<ts+1200;i++){s[0]+=h[i].h[0];s[1]+=h[i].h[1]}const k=hip(...s);if(!k)return so(g,t0);f=[s[0]/k,s[1]/k];seguro=false}
  // junta os dois: velocidade e erro lento do acelerometro (celular inclinando, subida). Vai e volta no tempo
- const X=h.slice(Math.max(0,i0-5)),n=X.length,F=[],P1=[],P2=[],gp=usa.map(p=>({t:p.t-tau,v:p.v,s:p.v<1.5?1:.35}));let x=[0,0],C=[1e-5,0,0,.01],k=0;
+ const X=h.slice(Math.max(0,i0-5)),n=X.length,F=[],P1=[],P2=[],gp=usa.map(p=>({t:p.t-tau,v:p.v,s:o.sig||(p.v<1.5?1:.35)}));let x=[0,0],C=[1e-5,0,0,.01],k=0;
  for(let i=0;i<n;i++){const dt=i?Math.min(.2,(X[i].t-X[i-1].t)/1000):0,a=i?(X[i].h[0]*f[0]+X[i].h[1]*f[1]+X[i-1].h[0]*f[0]+X[i-1].h[1]*f[1])/2:0;
   const xp=[x[0]+(X[i].t<=ts?0:(a-x[1])*dt),x[1]],[a0,b0,c0,d0]=C,Cp=[a0-dt*(b0+c0)+dt*dt*d0+(X[i].t<=ts?0:.09*dt),b0-dt*d0,c0-dt*d0,d0+.02*dt];F.push({dt:X[i].t<=ts?0:dt,xp,Cp});x=xp;C=Cp;
   while(k<gp.length&&gp[k].t<=X[i].t){const z=gp[k++],S=C[0]+z.s*z.s,K0=C[0]/S,K1=C[2]/S,y=z.v-x[0];if(Math.abs(y)>4*Math.sqrt(S)+1.5)continue;x=[x[0]+K0*y,x[1]+K1*y];C=[C[0]-K0*C[0],C[1]-K0*C[1],C[2]-K1*C[0],C[3]-K1*C[1]]}P1.push(x);P2.push(C)}
@@ -44,9 +44,12 @@ const LEITOR=100;// a velocidade chega pelo leitor uns 100 ms depois
 // A escala da velocidade do carro fica livre entre 0 e 5% a mais
 function contraCarro(r,l){let s=0,n=0,passa=0;const A=[];for(const p of r.c){if(p.t<1500)continue;const q=noCarro(l,p.t+r.ts+LEITOR);if(q==null||q<8)continue;A.push([p.v,q]);n++;if(p.v>q*1.03+1.2)passa++}if(n<40)return null;const k=Math.max(1,Math.min(1.05,A.reduce((z,[a,b])=>z+a*b,0)/(A.reduce((z,[a])=>z+a*a,0)||1)));for(const[a,b]of A)s+=(a*k-b)**2;return {rm:Math.sqrt(s/n),passa:passa/n}}
 // conta final. carro: velocidade pelo leitor; visto: atrasos do GPS medidos antes neste celular
-// a velocidade do carro serve so para achar o atraso do GPS, porque a escala dela nao e exata
+// com leituras do carro que bastem, a curva segue as rodas; senao, o carro so acerta o atraso do GPS
 function fecha(m,g,t0,{carro=[],visto=[]}={}){const antes=esperado(visto),l=carro.filter(p=>Number.isFinite(p.v)).sort((a,b)=>a.t-b.t);let r=analisa(m,g,t0,{antes});if(!r?.acel)return r;let d=antes.d,de=visto.length?'celular':'padrao';
  if(l.length>10&&contraCarro(r,l)){let q=null;for(let tau=0;tau<=2500;tau+=50){const x=analisa(m,g,t0,{tau});if(!x?.acel)continue;const k=contraCarro(x,l);if(!k)continue;const n=k.rm**2+(x.rm??9)**2+.05*((tau-antes.t)/antes.d)**2;if(!q||n<q.n)q={n,x,k}}if(q&&q.k.rm<2.5){r=q.x;d=150;de='carro';r.rodas=q.k}}
+ // com o leitor, a curva segue as rodas. O atraso do GPS do celular muda no meio da arrancada (Clio, 29/12/2026: de 0,5 a 2 s), e nenhum
+ // atraso fixo conserta. A saida fica de fora, porque a roda pode patinar. A escala do velocimetro entra na margem: 2,5% para cada lado
+ const w=k=>l.filter(p=>p.t>r.ts+1200&&p.v>=2.5).map(p=>({t:p.t,v:(p.v+.08)*k,ac:1})),W=w(1);if(W.length>=8&&W.every((p,i)=>!i||p.t-W[i-1].t<1500)){const x=analisa(m,W,t0,{tau:LEITOR,sig:.45});if(x?.acel&&x.seguro&&x.rm<.9){const dif=contraCarro(r,l)?.rm??0;x.tau=r.tau;x.de='rodas';x.difGps=dif;x.lados=[.975,1.025].map(k=>analisa(m,w(k),t0,{tau:LEITOR,sig:.45})).filter(q=>q?.acel);return x}}
  r.de=de;r.lados=[-d,d].map(k=>analisa(m,g,t0,{tau:Math.round((r.tau+k)/50)*50})).filter(x=>x?.acel);return r}
 function esperado(visto){const l=visto.filter(x=>x>=0&&x<=2500).slice(-9).sort((a,b)=>a-b);return l.length?{t:l[l.length>>1],d:l.length>2?200:300}:{t:1000,d:400}}
 // a duvida do atraso entra na margem: a mesma prova com o atraso um pouco para cada lado
@@ -54,10 +57,12 @@ function margemTotal(r,p,id){const l=(r.lados||[]).map(x=>prova(x,id)?.ms).filte
 // sem acelerometro: so o GPS, em linha reta entre os pontos. Erra mais
 function so(g,t0){const l=g.filter(p=>p.t>=t0-1500);let i=l.findIndex((p,k)=>p.v>1.2&&l[k+1]?.v>p.v);if(i<1)return null;const a=l[i-1],b=l[i],c1=l[i+1],ac=Math.max(.5,(c1.v-b.v)/((c1.t-b.t)/1000)),ts=Math.max(a.t,b.t-b.v/ac*1000);let d=0;const c=[{t:0,v:0,d:0,s:.5}];for(const p of l.slice(i)){const u=c.at(-1);d+=(u.v+p.v)/2*(p.t-ts-u.t)/1000;c.push({t:p.t-ts,v:p.v,d,s:.5})}return{ts,c,vm:Math.max(...c.map(p=>p.v)),tau:0,acel:false,seguro:true,gps:l.length-i,dp:0}}
 
+// retomada: o carro ja vem andando. carro: velocidade pelo leitor, em numero inteiro, por isso a media de tres; g: GPS
+function andando(carro,g){const B=carro.filter(p=>Number.isFinite(p.v)).sort((a,b)=>a.t-b.t),bom=B.length>=8,l=bom?B.map((p,i)=>{const q=B.slice(Math.max(0,i-1),i+2);return i&&i<B.length-1&&q[2].t-q[0].t<1500?{t:p.t,v:(q[0].v+2*q[1].v+q[2].v)/4}:p}):g.filter(p=>Number.isFinite(p.v)&&p.v>=0&&(p.ac==null||p.ac<=30)).sort((a,b)=>a.t-b.t);if(l.length<3)return null;let d=0;const c=l.map((p,i)=>{if(i)d+=(p.v+l[i-1].v)/2*Math.min(3,(p.t-l[i-1].t)/1000);return{t:p.t-l[0].t,v:p.v,d,s:.3}});return{ts:l[0].t,c,vm:Math.max(...c.map(p=>p.v)),tau:0,acel:false,seguro:true,gps:g.length,dp:0,de:bom?'retleitor':'retgps'}}
 // primeira vez que chega nesse valor. de: a partir de que tempo procurar
 function chega(c,k,x,de=0){for(let i=1;i<c.length;i++){if(c[i].t<de||c[i-1][k]>=x||c[i][k]<x)continue;const a=c[i-1],b=c[i],u=(x-a[k])/((b[k]-a[k])||1);return{t:a.t+(b.t-a.t)*u,v:a.v+(b.v-a.v)*u,d:a.d+(b.d-a.d)*u,s:b.s,i}}return null}
 // margem de erro do tempo: quanto a velocidade pode estar errada, dividido por quanto ela sobe ali
-function margem(r,p){if(!p)return null;const c=r.c;if(!r.acel)return 500;let a=p.i,b=p.i;while(a>0&&c[p.i].t-c[a].t<250)a--;while(b<c.length-1&&c[b].t-c[p.i].t<250)b++;const ac=Math.max(.4,(c[b].v-c[a].v)/((c[b].t-c[a].t)/1000||1));return Math.round(Math.min(1500,hip(50,p.s/ac*1000)))}
+function margem(r,p){if(!p)return null;const c=r.c;if(!r.acel)return r.de=='retleitor'?200:500;let a=p.i,b=p.i;while(a>0&&c[p.i].t-c[a].t<250)a--;while(b<c.length-1&&c[b].t-c[p.i].t<250)b++;const ac=Math.max(.4,(c[b].v-c[a].v)/((c[b].t-c[a].t)/1000||1));return Math.round(Math.min(1500,hip(50,p.s/ac*1000)))}
 // 100 metros, ou a distancia que a pessoa digitar: dm seguido dos metros
 const def=id=>{if(Object.hasOwn(PROVAS,id))return PROVAS[id];const m=/^dm([1-9]\d{1,3})$/.exec(id||''),n=m&&+m[1];return n>=20&&n<=2000?[n+' metros',n]:null};
 // a mesma prova medida por outra fonte de velocidade (GPS ou velocimetro), contando da mesma saida. l: [[ms desde a saida, m/s]]
@@ -67,9 +72,9 @@ const PROVAS={v60:['0 a 60 km/h',0,60],v80:['0 a 80 km/h',0,80],v100:['0 a 100 k
 function prova(r,id){const P=def(id);if(!r||!P)return null;if(id[0]=='d'){const p=chega(r.c,'d',P[1]);return p&&{ms:p.t,v:p.v,er:margem(r,p)}}
  const fim=chega(r.c,'v',P[2]/3.6);if(id[0]=='v')return fim&&{ms:fim.t,d:fim.d,er:margem(r,fim)};
  // retomada: a ultima passagem por baixo antes de chegar em cima
- let de=0,melhor=null;for(;;){const f=chega(r.c,'v',P[2]/3.6,de);if(!f)break;let a=null,q=de;for(;;){const x=chega(r.c,'v',P[1]/3.6,q);if(!x||x.t>=f.t)break;a=x;q=r.c[x.i].t+1}if(a){const ms=f.t-a.t;if(!melhor||ms<melhor.ms)melhor={ms,d:f.d-a.d,er:Math.round(hip(margem(r,a),margem(r,f)))}}de=r.c[f.i].t+1}return melhor}
+ let de=0,melhor=null;for(;;){const f=chega(r.c,'v',P[2]/3.6,de);if(!f)break;let a=null,q=de;for(;;){const x=chega(r.c,'v',P[1]/3.6,q);if(!x||x.t>=f.t)break;a=x;q=r.c[x.i].t+1}if(a){const ms=f.t-a.t;if(!melhor||ms<melhor.ms)melhor={ms,ini:a.t,d:f.d-a.d,er:Math.round(hip(margem(r,a),margem(r,f)))}}de=r.c[f.i].t+1}return melhor}
 function parciais(r){const o=[];for(const k of[40,60,80,100,120,140,160,180,200]){const p=chega(r.c,'v',k/3.6);if(p)o.push({n:'0 a '+k+' km/h',ms:p.t,d:p.d})}for(const[n,m]of[['18 metros',18.288],['100 metros',100],['201 metros',201.168],['402 metros',402.336]]){const p=chega(r.c,'d',m);if(p)o.push({n,ms:p.t,v:p.v})}return o}
 // curva curta para guardar
 const enxuga=(c,n=120)=>{const T=c.at(-1).t,o=[];let i=0;for(let k=0;k<=n;k++){const t=T*k/n;while(i<c.length-2&&c[i+1].t<=t)i++;const a=c[i],b=c[i+1]||a,u=(t-a.t)/((b.t-a.t)||1);o.push([Math.round(t),+(a.v+(b.v-a.v)*u).toFixed(2),+(a.d+(b.d-a.d)*u).toFixed(1)])}return o};
-return{PROVAS,def,fecha,esperado,margemTotal,porOutra,repouso,analisa,prova,parciais,enxuga,chega}})();
+return{PROVAS,andando,def,fecha,esperado,margemTotal,porOutra,repouso,analisa,prova,parciais,enxuga,chega}})();
 if(typeof module!='undefined')module.exports=ArrancadaCalc;
