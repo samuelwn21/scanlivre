@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.location.LocationManager;
 import android.os.Build;
 import android.os.SystemClock;
+import android.util.Base64;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -50,12 +51,89 @@ public class Fundo extends Plugin {
                 o.put("grave", grave);
                 notifyListeners("falha", o);
             }
+
+            @Override
+            public void mudo(boolean m) {
+                avisaMudo(m);
+            }
         };
         GravaService.ouvinte = meu;
     }
 
+    private void avisaMudo(boolean m) {
+        JSObject o = new JSObject();
+        o.put("m", m);
+        notifyListeners("mudo", o);
+    }
+
+    // ---------- som do motor no painel, sem gravar. So com a tela aberta: nao precisa de servico ----------
+    private static final class Vez {
+
+        volatile boolean vivo = true;
+    }
+
+    private Vez ouvindo;
+
+    @PluginMethod
+    public void ouve(PluginCall call) {
+        if (getPermissionState("som") == PermissionState.GRANTED) ouveJa(call);
+        else requestPermissionForAlias("som", call, "ouveJa");
+    }
+
+    @PermissionCallback
+    private void ouveJa(PluginCall call) {
+        JSObject r = new JSObject();
+        boolean pode = getPermissionState("som") == PermissionState.GRANTED;
+        r.put("som", pode);
+        calaJa();
+        if (pode) {
+            final Vez v = new Vez();
+            synchronized (this) {
+                ouvindo = v;
+            }
+            new Thread(() -> {
+                try {
+                    Microfone.le(() -> v.vivo, false, new Microfone.Saida() {
+                        @Override
+                        public void som(byte[] o, byte[] w) {
+                            if (!v.vivo) return;
+                            JSObject j = new JSObject();
+                            j.put("d", Base64.encodeToString(o, Base64.NO_WRAP));
+                            notifyListeners("aovivo", j);
+                        }
+
+                        @Override
+                        public void mudo(boolean m) {
+                            if (v.vivo) avisaMudo(m);
+                        }
+                    });
+                } catch (RuntimeException e) {
+                    if (v.vivo) notifyListeners("semsom", new JSObject());
+                }
+            }, "painel-som").start();
+        }
+        call.resolve(r);
+    }
+
+    private synchronized void calaJa() {
+        if (ouvindo != null) ouvindo.vivo = false;
+        ouvindo = null;
+    }
+
+    @PluginMethod
+    public void cala(PluginCall call) {
+        calaJa();
+        call.resolve();
+    }
+
+    @Override
+    protected void handleOnStop() {
+        calaJa();
+    }
+
     @Override
     protected void handleOnDestroy() {
+        calaJa();
         if (GravaService.ouvinte != meu) return; // ja abriu outra tela
         GravaService.ouvinte = null;
         getContext().stopService(new Intent(getContext(), GravaService.class));
@@ -82,6 +160,7 @@ public class Fundo extends Plugin {
         r.put("som", som);
         r.put("gpsLigado", lm != null && lm.isProviderEnabled(LocationManager.GPS_PROVIDER));
         Intent i = new Intent(c, GravaService.class).putExtra("gps", gps).putExtra("som", som).putExtra("mov", call.getBoolean("mov", true)).putExtra("audio", som && call.getBoolean("audio", false));
+        calaJa();
         GravaService.limpa();
         try {
             c.startForegroundService(i);

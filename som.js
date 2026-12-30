@@ -17,8 +17,10 @@ function ouvido(sai){let b=new Float32Array(JAN),n=0,falta=0;return(t,x)=>{for(l
 function rastro(faixa=[0,NB-1]){let c=new Float32Array(NB),v=[],n=0;const[A,B]=faixa;return{poe(o){const d=new Float32Array(NB).fill(1e9),k=new Uint8Array(NB);let mi=1e9;let me=0;for(let i=A;i<=B;i++)me+=o[i];me/=B-A+1;for(let i=A;i<=B;i++){let m=1e9,q=0;for(let j=-4;j<=4;j++){const a=i-j;if(a<A||a>B)continue;const z=c[a]+.035*j*j;if(z<m){m=z;q=j+4}}d[i]=m-(o[i]-me)/40;k[i]=q;if(d[i]<mi)mi=d[i]}for(let i=A;i<=B;i++)d[i]-=mi;c=d;v.push(k);n++},
  agora(){let b=A;for(let i=A;i<=B;i++)if(c[i]<c[b])b=i;return b},caminho(){const p=new Uint8Array(n);let i=this.agora();for(let t=n-1;t>=0;t--){p[t]=i;i-=v[t][i]-4}return p}}}
 // motor: {t: 2 ou 4 tempos, c: cilindros}. Quantas explosoes por volta do virabrequim
-const porVolta=m=>m.c*(m.t==2?1:.5),rpm=(f,m)=>f*60/porVolta(m),faixa=m=>{const i=r=>Math.max(0,Math.min(NB-1,Math.round(Math.log(r/60*porVolta(m)/DE)/Math.log(RAZ))));return m.mt?[i(1100),i(m.t==2?12500:m.c==1?10500:14500)]:[i(m.t==2?2500:1200),i(m.t==2?17000:m.c==1?7500:9000)]};
+const porVolta=m=>m.c*(m.t==2?1:.5),rpm=(f,m)=>f*60/porVolta(m),faixa=m=>{const i=r=>Math.max(0,Math.min(NB-1,Math.round(Math.log(r/60*porVolta(m)/DE)/Math.log(RAZ))));return m.mt?[i(m.c>2?650:1100),i(m.t==2?12500:m.c==1?10500:14500)]:[i(m.t==2?2500:1200),i(m.t==2?17000:m.c==1?7500:9000)]};
 // quadros: [{t,o}]. Devolve a nota em Hz e o quanto ela sobressai
 function serie(q,m){const f=faixa(m),r=rastro(f);for(const x of q)r.poe(x.o);const p=r.caminho();return q.map((x,i)=>{let me=0;for(let k=f[0];k<=f[1];k++)me+=x.o[k];me/=f[1]-f[0]+1;const s=(k)=>p[k]===undefined?p[i]:p[k],z=(s(i-2)+2*s(i-1)+3*p[i]+2*s(i+1)+s(i+2))/9;return{t:x.t,f:nota(z),c:x.o[p[i]]-me}})}
-return{FA,JAN,NB,PASSO,nota,tabela,ouvido,rastro,serie,rpm,faixa,porVolta}})();
+// o quanto a nota sobressai, suavizado. Vento e chiado ficam perto de 27; abaixo de CERTO, melhor nao mostrar numero
+const CERTO=30,firme=(c,o,k,m)=>{const[a,b]=faixa(m);let me=0;for(let i=a;i<=b;i++)me+=o[i];me=o[k]-me/(b-a+1);return c==null?me*.5:c+(me-c)*.1};
+return{CERTO,firme,FA,JAN,NB,PASSO,nota,tabela,ouvido,rastro,serie,rpm,faixa,porVolta}})();
 if(typeof module!='undefined')module.exports=Som;

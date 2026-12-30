@@ -51,8 +51,11 @@ const fundo={async comeca(op,cb){const eu=++vez;if(fo.length)await Fu.para().cat
      if(l.audio){const b=deB64(l.audio);cb.audio(new Blob(wa?[b]:[wav(0xffffffff-36),b],{type:'audio/wav'}));wa=true}
      recebi=l.n;cb.lote()}}catch(e){}indo=false};
   let vivo,grave;const comecou=new Promise((ok,no)=>{vivo=ok;grave=no});comecou.catch(()=>{});
-  fo=[await Fu.addListener('lote',()=>{vivo();busca()}),await Fu.addListener('parar',async()=>{await busca();cb.parar()}),await Fu.addListener('falha',e=>{if(e.grave){grave(Error(e.m));return}const m=document.querySelector('#msg');if(m){m.textContent=e.m;m.style.display='block';setTimeout(()=>m.style.display='none',7000)}})];
+  fo=[await Fu.addListener('lote',()=>{vivo();busca()}),await Fu.addListener('parar',async()=>{await busca();cb.parar()}),await Fu.addListener('mudo',e=>cb.mudo?.(e.m)),await Fu.addListener('falha',e=>{if(e.grave){grave(Error(e.m));return}const m=document.querySelector('#msg');if(m){m.textContent=e.m;m.style.display='block';setTimeout(()=>m.style.display='none',7000)}})];
   let r;try{r=await Fu.comeca(op);const to=setTimeout(()=>grave(Error('O serviço não respondeu.')),5000);try{await comecou}finally{clearTimeout(to)}}catch(e){fundo.para();throw e}for(let i=0;i<6||re.erro>30&&i<14;i++)await acerta();const tm=setInterval(()=>{if(eu!=vez)clearInterval(tm);else{acerta();busca()}},15000);fundo.busca=busca;return r},
+ // so ouve o motor, sem gravar. Devolve se o microfone foi liberado
+ async ouve(cb){await fundo.cala();const l=fundo.ov=[await Fu.addListener('aovivo',e=>{const b=deB64(e.d),i=new Int16Array(b.buffer,0,b.length>>1);cb.som(Float32Array.from(i,v=>v/32768))}),await Fu.addListener('mudo',e=>cb.mudo(e.m)),await Fu.addListener('semsom',()=>cb.parou())];try{const r=await Fu.ouve();if(!r.som){for(const o of l)o.remove();if(fundo.ov==l)fundo.ov=null}return r.som}catch(e){for(const o of l)o.remove();if(fundo.ov==l)fundo.ov=null;throw e}},
+ async cala(){const l=fundo.ov;fundo.ov=null;if(!l)return;for(const o of l)await o.remove();await Fu.cala().catch(()=>{})},
  async larga(){for(const o of fo)await o.remove();fo=[]},para(){if(!fo.length)return;vez++;Fu.para().catch(()=>{});fundo.larga()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)fundo.busca?.()});
 
