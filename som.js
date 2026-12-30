@@ -22,5 +22,7 @@ const porVolta=m=>m.c*(m.t==2?1:.5),rpm=(f,m)=>f*60/porVolta(m),faixa=m=>{const 
 function serie(q,m){const f=faixa(m),r=rastro(f);for(const x of q)r.poe(x.o);const p=r.caminho();return q.map((x,i)=>{let me=0;for(let k=f[0];k<=f[1];k++)me+=x.o[k];me/=f[1]-f[0]+1;const s=(k)=>p[k]===undefined?p[i]:p[k],z=(s(i-2)+2*s(i-1)+3*p[i]+2*s(i+1)+s(i+2))/9;return{t:x.t,f:nota(z),c:x.o[p[i]]-me}})}
 // o quanto a nota sobressai, suavizado. Vento e chiado ficam perto de 27; abaixo de CERTO, melhor nao mostrar numero
 const CERTO=30,firme=(c,o,k,m)=>{const[a,b]=faixa(m);let me=0;for(let i=a;i<=b;i++)me+=o[i];me=o[k]-me/(b-a+1);return c==null?me*.5:c+(me-c)*.1};
-return{CERTO,firme,FA,JAN,NB,PASSO,nota,tabela,ouvido,rastro,serie,rpm,faixa,porVolta}})();
+// depois da gravacao: tira os pedacos em que a nota nao sobressai (silencio, vento, chiado) e o que sobra curto demais para ser motor
+function certas(l){const n=l.length,s=[0];for(const p of l)s.push(s.at(-1)+p.c);const ok=l.map((p,i)=>{const a=Math.max(0,i-10),b=Math.min(n,i+11);return(s[b]-s[a])/(b-a)>=CERTO+3}),o=[];for(let i=0;i<n;){let j=i;while(j<n&&ok[j]==ok[i])j++;if(ok[i]&&j-i>=10)for(let k=i;k<j;k++)o.push(l[k]);i=j}return o}
+return{CERTO,certas,firme,FA,JAN,NB,PASSO,nota,tabela,ouvido,rastro,serie,rpm,faixa,porVolta}})();
 if(typeof module!='undefined')module.exports=Som;

@@ -44,6 +44,8 @@
                 <data android:scheme="content" android:mimeType="application/octet-stream" />
                 <data android:scheme="content" android:mimeType="application/gzip" />
                 <data android:scheme="content" android:mimeType="text/csv" />
+                <!-- texto so em "Abrir com": no Compartilhar, o ScanLivre apareceria para qualquer texto ou link -->
+                <data android:scheme="content" android:mimeType="text/plain" />
                 <data android:scheme="content" android:mimeType="text/comma-separated-values" />
             </intent-filter>
             <intent-filter android:label="Abrir no ScanLivre">

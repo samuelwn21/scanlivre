@@ -137,6 +137,7 @@ if __name__ == '__main__':
         partes = n.split('-'); m = MARCA.get(partes[0], partes[0]); mod = NOME.get(n) or ' '.join(partes[2 if partes[0] in ('Land', 'Mercedes') else 1:])
         i = 'b_' + re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', n.lower())); anos = sorted({a for q in l for a in q[12]})
         jeito = 'x' if any(':' in q[0] for q in l) else 'l' if any(len(q[0]) > 3 for q in l) else 'n'
+        if m == 'Peugeot' and '6A9' in cent: cent['6A9'] = 'Câmbio e rodas'
         B[i] = {'origem': m + ' ' + mod, 'tipo': 'lib', 'centrais': {k: v for k, v in cent.items() if v}, 'itens': l}; I.append([i, m, mod, anos[0], anos[-1], len(l), jeito]); tot['carros'] += 1; tot['itens'] += len(l)
     d = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
     open(saida + '/biblioteca.json', 'w').write(d({'fonte': 'OBDb, https://github.com/OBDb', 'licenca': 'CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/', 'mudancas': 'Selecionado, traduzido e convertido por biblioteca/importa.py. Nada aqui foi testado pelo ScanLivre em carro.', 'carros': B}))
