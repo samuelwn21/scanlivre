@@ -107,7 +107,7 @@ public class GravaService extends Service implements SensorEventListener, Locati
     private Handler mao;
     private volatile boolean vivo = false;
     private final float[] giro = new float[3];
-    private boolean temGiro = false, comAudio = false;
+    private boolean temGiro = false, comAudio = false, comSom = false;
 
     @Override
     public IBinder onBind(Intent i) {
@@ -126,6 +126,7 @@ public class GravaService extends Service implements SensorEventListener, Locati
         if (i == null || vivo) return START_NOT_STICKY;
         boolean g = i.getBooleanExtra("gps", false), s = i.getBooleanExtra("som", false);
         comAudio = i.getBooleanExtra("audio", false);
+        comSom = s;
         try {
             int tipo = g ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0;
             if (s && Build.VERSION.SDK_INT >= 30) tipo |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
@@ -173,7 +174,7 @@ public class GravaService extends Service implements SensorEventListener, Locati
             if (!vivo) return;
             Ouvinte o = ouvinte;
             if (o != null) o.temDados();
-            mao.postDelayed(this, 400);
+            mao.postDelayed(this, comSom ? 200 : 400); // com som, a rotacao na tela acompanha melhor
         }
     };
 
