@@ -124,6 +124,8 @@ function velGiro(){let v=0,va=30;return(f,r,w,dt,som)=>{v=Math.max(0,v+f*G*dt);v
 // kart nao tem marcha: a velocidade e a nota do motor vezes um numero. Descobre esse numero sozinho, e so usa se os dois andarem juntos
 function ligaSom(so,v1,som){if(!som||som.length<200)return null;const a=[],b=[];for(const p of som){if(p.c<12)continue;const i=antes(so,p.t);if(i<0||Math.abs(so[i].t-p.t)>300||v1[i]<5)continue;a.push(v1[i]);b.push(p.f)}if(a.length<150)return null;const n=a.length,me=x=>x.reduce((s,v)=>s+v,0)/n,ma=me(a),mb=me(b);let xy=0,xx=0,yy=0;for(let i=0;i<n;i++){xy+=(a[i]-ma)*(b[i]-mb);xx+=(a[i]-ma)**2;yy+=(b[i]-mb)**2}const c=xy/(Math.sqrt(xx*yy)||1),k=a.map((v,i)=>v/b[i]).sort((x,y)=>x-y);const q=x=>k[Math.floor(x*(n-1))];return c>.55&&q(.75)/q(.25)<1.35?{k:q(.5),c}:null}
 function analisaGiro(m,marca,fase0,som){const G0=giro();for(const p of m)G0.poe(p.t,p.w);const ep=ladoGiro(m),o=[];for(const p of m){const e=ep[p.e];if(e){const[r,f]=vira(p,e.ang);o.push({t:p.t,r,f,w:p.w})}}
+ // celular parado o tempo todo: nao da para saber qual lado e a frente, mas a gravacao (e o som) precisa abrir
+ if(!o.length)for(const p of m)o.push({t:p.t,r:0,f:0,w:p.w});
  const so=media(o,3),s2=media(o,7),v1=[];{const a=velGiro();let u=null;for(let i=0;i<so.length;i++){v1.push(a(s2[i].f,s2[i].r,s2[i].w,u?Math.min(.2,(so[i].t-u)/1000):.05));u=so[i].t}}
  const li=ligaSom(so,v1,som);if(li){const a=velGiro();let u=null,j=0;for(let i=0;i<so.length;i++){while(j<som.length-1&&som[j+1].t<=so[i].t)j++;const p=som[j],z=Math.abs(p.t-so[i].t)<200&&p.c>12?p.f*li.k:null;v1[i]=a(s2[i].f,s2[i].r,s2[i].w,u?Math.min(.2,(so[i].t-u)/1000):.05,z);u=so[i].t}}
  // aprende com a sessao inteira: usa como molde a volta que mais se parece com a vizinha
