@@ -27,7 +27,7 @@
 
             <!-- roteiro recebido pelo WhatsApp e outros: tocar no arquivo ou compartilhar com o ScanLivre.
                  octet-stream porque muito aplicativo manda GPX e KML sem dizer o tipo -->
-            <intent-filter android:label="Abrir no ScanLivre">
+            <intent-filter android:label="@string/abrir_no_app">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:mimeType="application/gpx+xml" />
@@ -48,7 +48,7 @@
                 <data android:scheme="content" android:mimeType="text/plain" />
                 <data android:scheme="content" android:mimeType="text/comma-separated-values" />
             </intent-filter>
-            <intent-filter android:label="Abrir no ScanLivre">
+            <intent-filter android:label="@string/abrir_no_app">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/gpx+xml" />

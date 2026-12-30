@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- so na versao de teste, instalada fora da loja: nome e cor diferentes, para os dois ficarem no mesmo celular sem confundir -->
+<resources>
+    <string name="app_name">ScanLivre Dev</string>
+    <string name="title_activity_main">ScanLivre Dev</string>
+    <string name="abrir_no_app">Abrir no ScanLivre Dev</string>
+</resources>

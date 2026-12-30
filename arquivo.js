@@ -4,7 +4,7 @@
 const botaoArq=q=>(typeof document!='undefined'&&document.documentElement.dataset.app=='android'?'Compartilhar ':'Baixar ')+q;
 // o mesmo bloco em todas as telas: compartilhar em cima, texto e planilha embaixo, apagar no fim
 // g: [id, o que e], t: id do texto, p: id da planilha, x: outros [id, nome], a: [id, nome], n: explicacao
-const blocoArq=({g,t,p,x=[],a,n=''})=>{const m=[t&&[t,botaoArq('texto')],p&&[p,botaoArq('planilha')],...x].filter(Boolean);return`<h3>Arquivo</h3><div class="arqb">${g?`<button id="${g[0]}" class="pri tudo">Compartilhar ${g[1]}</button>`:''}${m.map(([i,z],k)=>`<button id="${i}"${m.length%2&&k==m.length-1?' class="tudo"':''}>${z}</button>`).join('')}${a?`<button id="${a[0]}" class="tudo">${a[1]}</button>`:''}</div>${n?`<p class="dim" style="font-size:14px;margin-top:10px;max-width:60ch">${n}</p>`:''}`};
+const blocoArq=({g,t,p,x=[],a,n=''})=>{const m=[t&&[t,botaoArq('para IA')],p&&[p,botaoArq('planilha')],...x].filter(Boolean);return`<h3>Arquivo</h3><div class="arqb">${g?`<button id="${g[0]}" class="pri tudo">Compartilhar ${g[1]}</button>`:''}${m.map(([i,z],k)=>`<button id="${i}"${m.length%2&&k==m.length-1?' class="tudo"':''}>${z}</button>`).join('')}${a?`<button id="${a[0]}" class="tudo">${a[1]}</button>`:''}</div>${n?`<p class="dim" style="font-size:14px;margin-top:10px;max-width:60ch">${n}</p>`:''}`};
 const ArquivoCalc=(()=>{const TIPOS={Float64Array,Float32Array,Uint32Array,Uint8Array};
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
 const guarda=a=>({t:a.constructor.name,d:b64(new Uint8Array(a.buffer,a.byteOffset,a.byteLength))});
