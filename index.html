@@ -94,8 +94,8 @@ main>#painel.on{max-width:none;height:100%;padding:0;--hb:56px}
 .al::after{content:"";position:absolute;right:4px;bottom:4px;width:22px;height:22px;border-radius:6px;background:var(--ac)}
 #dst{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:13px;color:var(--dim);pointer-events:none;white-space:nowrap}
 #dvz{position:absolute;inset:0;display:none;place-content:center;text-align:center;color:var(--dim);padding:20px}
-#dsai{position:absolute;right:8px;top:8px;z-index:9;display:none;background:#24262acc;border-color:#3b3e44;color:#fff}
-body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}body.cheio #dash{height:100%}body.cheio #dsai{display:block}body.cheio #dsai.some{opacity:0}
+#dzr{position:absolute;right:96px;top:8px;z-index:9;display:none;background:#24262acc;border-color:#3b3e44;color:#fff}#dsai{position:absolute;right:8px;top:8px;z-index:9;display:none;background:#24262acc;border-color:#3b3e44;color:#fff}
+body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}body.cheio #dash{height:100%}body.cheio #dsai{display:block}body.moto.cheio #dzr{display:block}body.cheio #dsai.some,body.cheio #dzr.some{opacity:0}
 @media(max-height:500px){body.edt>header,body.edt>nav{display:none}}
 .w.mapa{overflow:hidden;background:#0d1218;touch-action:none}.w.mapa.cl{background:#e8e6e1}#dash:not(.ed) .w.mapa.jan{border-radius:14px}.mt{position:absolute;inset:0;pointer-events:none}.ml{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}.w .ml canvas{inset:auto;width:256.6px;height:256.6px;opacity:0;transition:opacity .25s}
 .w canvas.mv{pointer-events:none}.w canvas.mv[hidden]{display:none}
@@ -110,8 +110,8 @@ body.cheio>header,body.cheio>nav,body.cheio #db,body.cheio #nota{display:none}bo
 @media(max-width:560px){#db .lg{display:none}#db{gap:6px;padding:6px 8px}#db button{padding:0 11px}#db.ed #dqual,#db.ed .esp{display:none}main>#painel.on.ed{--hb:108px}#db.ed{flex-wrap:wrap}#db.ed #dfl{order:9;flex:1 0 100%}#db.ed #dfl select{flex:1}#db.ed button{flex:1 0 auto;padding:0 7px;font-size:15px}}
 </style>
  <div id="db"><select id="dqual" aria-label="Dash"></select><span class="esp"></span><label id="dfl">Fundo<select id="dfu"></select></label>
-  <button id="dmais" hidden>Adicionar</button><button id="ddes" hidden>Desfazer</button><button id="dres" hidden>Restaurar</button><button id="dgr" aria-label="Gravar log" title="Gravar log"><i></i></button><button id="ded">Editar</button><button id="dch">Tela cheia</button></div>
- <div id="dash"><i id="amb"></i><div id="dvz"><p>Dash vazio.<br>Toque em Editar e depois em Adicionar.</p></div><div id="dst"></div><p id="dcr" hidden><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p><button id="dsai">Sair</button></div>
+  <button id="dmais" hidden>Adicionar</button><button id="ddes" hidden>Desfazer</button><button id="dres" hidden>Restaurar</button><button id="dgr" aria-label="Gravar log" title="Gravar log"><i></i></button><button id="dze" hidden title="Zerar a inclinação" aria-label="Zerar a inclinação">Zerar</button><button id="ded">Editar</button><button id="dch">Tela cheia</button></div>
+ <div id="dash"><i id="amb"></i><div id="dvz"><p>Dash vazio.<br>Toque em Editar e depois em Adicionar.</p></div><div id="dst"></div><p id="dcr" hidden><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p><button id="dzr">Zerar inclinação</button><button id="dsai">Sair</button></div>
  <p id="nota" class="dim"></p>
  <dialog id="edw" aria-labelledby="edt"><h3 id="edt">Mostrador</h3><button id="edk" style="width:100%;margin-top:12px">Colocar o carro 3D</button><button id="edm" style="width:100%;margin-top:8px">Colocar o mapa</button><button id="edr" style="width:100%;margin-top:8px">Colocar o mapinha redondo</button><div id="edc"></div><div class="row" style="margin-top:18px"><button id="edx">Remover</button><button id="edf">Para a frente</button><button id="edb">Para trás</button><button id="edo" class="pri">Pronto</button></div></dialog>
  <dialog id="nvd"><h3>Novo dash</h3><label>Nome<input id="nvn" maxlength="24" placeholder="Ex.: Viagem"></label><label>Começar de<select id="nvb"></select></label><div class="row" style="margin-top:18px"><button id="nvc">Cancelar</button><button id="nvo" class="pri">Criar</button></div></dialog>
@@ -242,6 +242,7 @@ dialog p{margin:10px 0 18px}
 <script src="desafiocalc.js"></script>
 <script src="desafio.js"></script>
 <script src="som.js"></script>
+<script src="moto.js"></script>
 <script src="ranking.js"></script>
 <script src="guiado.js"></script>
 <script src="arquivo.js"></script>

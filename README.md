@@ -148,7 +148,7 @@ Além da placa ScanLivre, o aplicativo conversa com leitores ELM327 (`elm.js`). 
 
 ## Levar gravações para outro aparelho
 
-**Enviar para outro aparelho**, dentro de um log, gravação da Pista, arrancada ou roteiro, gera um arquivo. No outro ScanLivre, **Abrir arquivo** reconhece o tipo sozinho e aceita vários de uma vez (`arquivo.js`). Relatórios em texto de arrancada e de log também abrem, com menos dados. O arquivo leva o lugar exato por onde a pessoa passou e não leva o chassi. Também abre GPX, KML e KMZ.
+**Enviar**, dentro de um log, gravação da Pista, arrancada ou roteiro, gera um arquivo. No outro ScanLivre, **Abrir arquivo** reconhece o tipo sozinho e aceita vários de uma vez (`arquivo.js`). Relatórios em texto de arrancada e de log também abrem, com menos dados. O arquivo leva o lugar exato por onde a pessoa passou e não leva o chassi. Também abre GPX, KML e KMZ.
 
 ## Aplicativo de computador (teste)
 
@@ -187,7 +187,10 @@ O Claude só lê: estado, sensores, falhas e gravações. Não existe pedido de 
 | Cabo USB | não | sim |
 | Ranking | não se aplica | sim |
 | Aplicativo de Windows e ligação com o Claude | sim, no Clio 2014 com ELM327 por Bluetooth, só leitura | sim |
-| Pedal em % | sim, no Clio 2014 andando | sim |
+| Pedal em % | sim, no Clio 2014 e no Fox 2015 andando | sim |
+| Pedal que aprende sozinho | não | sim |
+| Inclinação da moto no painel, parada e andando | não | sim |
+| Tempo da arrancada sem o rolamento antes da saída | conta refeita com 10 medições reais | sim |
 | Sensores de fábrica na tela Sensores | não | sim, com leitor imitado |
 | Combustível do Clio pelo painel | não: pedidos da OBDb, falta ver se o carro brasileiro responde | sim, com leitor imitado |
 | Diagnóstico guiado | uma vez, no Clio: encerrou sem pedir teste, corrigido depois | sim, com leitor e respostas imitados |

@@ -45,7 +45,14 @@ const LEITOR=100;// a velocidade chega pelo leitor uns 100 ms depois
 function contraCarro(r,l){let s=0,n=0,passa=0;const A=[];for(const p of r.c){if(p.t<1500)continue;const q=noCarro(l,p.t+r.ts+LEITOR);if(q==null||q<8)continue;A.push([p.v,q]);n++;if(p.v>q*1.03+1.2)passa++}if(n<40)return null;const k=Math.max(1,Math.min(1.05,A.reduce((z,[a,b])=>z+a*b,0)/(A.reduce((z,[a])=>z+a*a,0)||1)));for(const[a,b]of A)s+=(a*k-b)**2;return {rm:Math.sqrt(s/n),passa:passa/n}}
 // conta final. carro: velocidade pelo leitor; visto: atrasos do GPS medidos antes neste celular
 // com leituras do carro que bastem, a curva segue as rodas; senao, o carro so acerta o atraso do GPS
-function fecha(m,g,t0,{carro=[],visto=[]}={}){const antes=esperado(visto),l=carro.filter(p=>Number.isFinite(p.v)).sort((a,b)=>a.t-b.t);let r=analisa(m,g,t0,{antes});if(!r?.acel)return r;let d=antes.d,de=visto.length?'celular':'padrao';
+// as vezes o carro rola devagar antes de arrancar: soltou o freio ou a embreagem um instante antes. O tempo conta da arrancada de verdade.
+// Acha onde a aceleracao comeca a crescer, seguindo a subida dela para tras. Menos de 200 ms, ou mais de meio metro andado, nao mexe
+function rolou(r){const c=r?.c;if(!r?.acel||c.length<20)return 0;const A=[];for(const p of c){if(p.t>2600)break;let a=c.findLast(q=>q.t<=p.t-60)||c[0],b=c.find(q=>q.t>=p.t+60);if(!b)break;A.push([p.t,(b.v-a.v)/((b.t-a.t)/1000||1)])}
+ const no=(x,de=0)=>{for(let i=1;i<A.length;i++)if(A[i][0]>=de&&A[i-1][1]<x&&A[i][1]>=x)return A[i-1][0]+(A[i][0]-A[i-1][0])*(x-A[i-1][1])/(A[i][1]-A[i-1][1]);return null},a=no(.8),b=a==null?null:no(1.6,a);if(b==null)return 0;
+ const z=Math.round(a-(b-a)),p=c.findLast(q=>q.t<=z);return z>=200&&z<=4000&&p&&p.d<.5&&p.v<1.2?z:0}
+function desconta(r,z){const d0=c=>c.findLast(q=>q.t<=z)?.d||0,x=d0(r.c);r.c=[{...r.c.findLast(q=>q.t<=z),t:0,d:0},...r.c.filter(q=>q.t>z).map(q=>({...q,t:q.t-z,d:q.d-x}))];r.ts+=z;return r}
+function fecha(m,g,t0,o={}){const r=fechaJa(m,g,t0,o),z=rolou(r);if(!z)return r;desconta(r,z);r.rolou=z;for(const x of r.lados||[])desconta(x,z);return r}
+function fechaJa(m,g,t0,{carro=[],visto=[]}={}){const antes=esperado(visto),l=carro.filter(p=>Number.isFinite(p.v)).sort((a,b)=>a.t-b.t);let r=analisa(m,g,t0,{antes});if(!r?.acel)return r;let d=antes.d,de=visto.length?'celular':'padrao';
  if(l.length>10&&contraCarro(r,l)){let q=null;for(let tau=0;tau<=2500;tau+=50){const x=analisa(m,g,t0,{tau});if(!x?.acel)continue;const k=contraCarro(x,l);if(!k)continue;const n=k.rm**2+(x.rm??9)**2+.05*((tau-antes.t)/antes.d)**2;if(!q||n<q.n)q={n,x,k}}if(q&&q.k.rm<2.5){r=q.x;d=150;de='carro';r.rodas=q.k}}
  // com o leitor, a curva segue as rodas. O atraso do GPS do celular muda no meio da arrancada (Clio, 29/12/2026: de 0,5 a 2 s), e nenhum
  // atraso fixo conserta. A saida fica de fora, porque a roda pode patinar. A escala do velocimetro entra na margem: 2,5% para cada lado
