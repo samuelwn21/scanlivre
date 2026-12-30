@@ -24,7 +24,7 @@ $('logs').innerHTML=`<style>
 <h3>Sensores</h3><div id="lgs" style="margin-top:8px"></div>
 <h3>Resumo do trecho</h3><p class="dim" id="lgk" style="font-size:14px"></p><table id="lgr"></table>
 <h3>Marcas</h3><ul id="lgm"></ul><button id="lgma">Marcar neste ponto</button>
-${blocoArq({g:['lgc3','gravação'],t:'lgc5',p:'lgc1',a:['lgdl','Apagar'],n:'A gravação vai completa e abre no ScanLivre de outro celular ou do computador. O texto leva menos leituras e a pergunta pronta para uma IA. A planilha é para o Excel. Nenhum deles leva o chassi.'})}<details style="margin-top:8px"><summary>Mais opções</summary><div class="row"><button id="lgct">Guardar só este trecho</button><button id="lgc2">${botaoArq('planilha')} com todas as leituras</button></div></details></div>`;
+${blocoArq({g:['lgc3','gravação'],c:'lgia',t:'lgc5',p:'lgc1',a:['lgdl','Apagar'],n:'A gravação vai completa e abre no ScanLivre de outro celular ou do computador. O texto leva menos leituras e a pergunta pronta para uma IA. A planilha é para o Excel. Nenhum deles leva o chassi.'})}<details style="margin-top:8px"><summary>Mais opções</summary><div class="row"><button id="lgct">Guardar só este trecho</button><button id="lgc2">${botaoArq('planilha')} com todas as leituras</button></div></details></div>`;
 const rec=document.createElement('div');rec.id='rec';rec.innerHTML='<b class="num" id="rect"></b><button id="recm">Marcar</button><button id="recp" class="pri" style="background:#ff4f00;border-color:#ff4f00;color:#111214">Parar</button>';$('nav').before(rec);
 
 // ---------- banco ----------
