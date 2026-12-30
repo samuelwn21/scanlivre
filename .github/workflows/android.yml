@@ -56,5 +56,9 @@ jobs:
           cd saida && sha256sum *.apk > SHA256.txt && git init -q -b apk-teste && git add .
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Aplicativo de teste 0.4.${GITHUB_RUN_NUMBER}"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q -f "https://github.com/${GITHUB_REPOSITORY}.git" apk-teste
+          cd .. && gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n ScanLivre-loja -D loja
+          cd loja && sha256sum *.aab > SHA256.txt && git init -q -b aab-loja && git add .
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Pacote da loja 0.4.${GITHUB_RUN_NUMBER}, sem assinatura"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q -f "https://github.com/${GITHUB_REPOSITORY}.git" aab-loja
         env:
           GH_TOKEN: ${{ github.token }}
