@@ -29,13 +29,19 @@ jobs:
       - run: npm ci --ignore-scripts && npm rebuild esbuild
       - run: npm audit --audit-level=high
       - run: npm run monta
-      - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - run: chmod +x gradlew && ./gradlew assembleDebug bundleRelease --no-daemon
         working-directory: aplicativo/android
       - run: mkdir -p ../saida && cp android/app/build/outputs/apk/debug/app-debug.apk "../saida/ScanLivre-teste-0.4.${GITHUB_RUN_NUMBER}.apk"
+      - run: mkdir -p ../loja && cp android/app/build/outputs/bundle/release/app-release.aab "../loja/ScanLivre-loja-0.4.${GITHUB_RUN_NUMBER}-sem-assinatura.aab"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ScanLivre-teste
           path: saida/*.apk
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ScanLivre-loja
+          path: loja/*.aab
           retention-days: 30
   # so esta parte pode escrever no repositorio, e ela nao roda codigo de ninguem
   guarda:

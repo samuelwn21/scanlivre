@@ -14,7 +14,7 @@ android {
         applicationId "io.github.samuelwn21.scanlivre"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
-        versionName "0.3." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        versionName "0.4." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -37,9 +37,10 @@ android {
             applicationIdSuffix ".teste"
             signingConfig signingConfigs.debug
         }
+        // sem encolher o codigo: assim o pacote da loja roda igual ao de teste, que e o que foi usado nos carros.
+        // sai sem assinatura; quem assina e o Samuel, com a chave que nunca entra no repositorio
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            minifyEnabled false
         }
     }
 }

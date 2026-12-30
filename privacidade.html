@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Política de privacidade do ScanLivre</title>
+<style>
+:root{color-scheme:light dark}body{margin:0;font:17px/1.6 system-ui,sans-serif;background:#f3f5f7;color:#16191d}main{max-width:68ch;margin:0 auto;padding:28px 20px 60px}h1{font-size:28px;line-height:1.2;margin:0 0 6px}h2{font-size:20px;margin:32px 0 6px}p,ul{margin:8px 0}li{margin:6px 0}a{color:#0a62c4}.d{color:#5b636d}.t{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid #cfd5dc;font-size:16px}
+@media(prefers-color-scheme:dark){body{background:#111417;color:#e8eaed}a{color:#7ab8ff}.d{color:#a5adb7}th,td{border-color:#333a42}}
+</style>
+</head>
+<body><main>
+<p><a href="./">Voltar ao ScanLivre</a></p>
+<h1>Política de privacidade do ScanLivre</h1>
+<p class="d">Vale desde 30 de dezembro de 2026. Aplicativo para Android, Windows e site. Responsável: SAMUAPP.</p>
+
+<p><b>Em resumo:</b> o ScanLivre não tem servidor próprio, não pede cadastro, não tem anúncio e não acompanha o que você faz. Suas gravações ficam no seu aparelho. Alguns recursos usam serviços de outras empresas, e esta página diz quais, o que vai para cada um e como desligar.</p>
+
+<h2>O que fica só no seu aparelho</h2>
+<ul>
+<li>Sensores e falhas lidos do carro, inclusive o chassi.</li>
+<li>Gravações de trajeto, kart, moto, pista, rally, roteiro, desafio e arrancada, com a localização exata.</li>
+<li>Movimento do celular: acelerômetro e giroscópio.</li>
+<li>Som do motor, se você ligar essa opção. Normalmente o aplicativo calcula a rotação e não guarda o áudio. Ele só guarda o áudio se você pedir.</li>
+<li>Configurações, apelido do ranking e a chave da API do Claude, se você usar.</li>
+</ul>
+<p>Os autores do ScanLivre não recebem nada disso.</p>
+
+<h2>O que sai do aparelho</h2>
+<div class="t"><table>
+<tr><th>Para onde</th><th>O que vai</th><th>Quando</th></tr>
+<tr><td>Anthropic (Claude)</td><td>Números dos sensores, falhas, carro escolhido, resumo da gravação e o que você escrever. Sem o chassi e sem as coordenadas.</td><td>Só quando você pede uma análise, com a sua própria chave</td></tr>
+<tr><td>Open-Meteo (clima)</td><td>A região da gravação, arredondada para cerca de 10 km, e o dia</td><td>Ao abrir uma gravação com localização. Dá para desligar em Anotar o clima, na tela Pista</td></tr>
+<tr><td>OpenFreeMap e OpenStreetMap (mapas)</td><td>Quais pedaços do mapa mostrar. Isso revela a região que aparece na tela</td><td>Ao mostrar ou guardar um mapa</td></tr>
+<tr><td>Google Fonts (letras)</td><td>Um pedido comum de internet</td><td>Ao abrir o aplicativo com internet</td></tr>
+</table></div>
+<p>Como em qualquer acesso à internet, esses serviços também recebem o endereço IP do aparelho. Os pedidos vão com conexão criptografada. Cada serviço tem a própria política: <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://open-meteo.com/en/terms">Open-Meteo</a>, <a href="https://openfreemap.org/privacy/">OpenFreeMap</a>, <a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap</a> e <a href="https://policies.google.com/privacy">Google</a>.</p>
+<p>Não vendemos dados nem usamos dados para publicidade.</p>
+
+<h2>Arquivos que você envia</h2>
+<p>Quando você toca em Enviar, o arquivo vai para quem você escolher, pelo aplicativo que você escolher. Arquivos de gravação, roteiro, arrancada e desafio levam o <b>lugar exato</b> por onde você passou. Mande só para quem pode saber. O chassi não vai nesses arquivos. A exceção é o botão <b>Copiar relatório</b>, na tela Falhas: ele copia as falhas com o chassi, para você colar onde quiser.</p>
+
+<h2>Permissões no Android</h2>
+<ul>
+<li><b>Localização exata:</b> velocidade, voltas, trajeto, roteiro, desafio e arrancada. O ScanLivre usa a localização com o aplicativo aberto ou durante uma gravação que você começou. Nesse caso ela continua com a tela apagada, com um aviso fixo na barra, até você parar.</li>
+<li><b>Bluetooth:</b> conversar com o leitor ligado ao carro.</li>
+<li><b>Microfone:</b> só com a opção Som do motor ligada.</li>
+<li><b>Notificações:</b> o aviso de que há uma gravação em andamento.</li>
+</ul>
+<p>Você pode negar qualquer uma. O recurso que depende dela deixa de funcionar, e o resto continua.</p>
+
+<h2>Por quanto tempo e como apagar</h2>
+<p>Os dados ficam no aparelho até você apagar. Cada gravação tem o botão Apagar, e a chave da API tem o Apagar chave. Limpar os dados do aplicativo ou desinstalar apaga tudo. No Android, o ScanLivre não manda cópia para a nuvem do Google. Como não temos servidor, não guardamos nada seu para apagar.</p>
+
+<h2>Crianças</h2>
+<p>O ScanLivre é para quem dirige ou cuida de veículos. Ele não é feito para crianças.</p>
+
+<h2>Seus direitos</h2>
+<p>A LGPD garante acesso, correção e exclusão dos seus dados. No ScanLivre eles estão com você, no seu aparelho. Para o que foi enviado a um serviço da tabela, fale com ele.</p>
+
+<h2>Mudanças e contato</h2>
+<p>Se esta política mudar, a data no começo muda também, e as versões antigas ficam no histórico do projeto. Dúvidas, pedidos e denúncias: <a href="mailto:samuapps21@gmail.com">samuapps21@gmail.com</a>.</p>
+</main></body></html>
