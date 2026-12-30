@@ -461,6 +461,8 @@ const PRONTOS={
   p:[mo('num','0C',0,0,24,6,{c:'neutro'}),mo('regua','0C',0,6,24,3,{c:'laranja',n:0}),...['05','0D','42','0B','0F','11','07','52'].map((s,i)=>mo('num',s,i%2*12,9+(i>>1)*3.5|0,12,3,{c:'neutro',...(s=='05'?Q:s=='42'?B:{})}))]},
  pista:{n:'Pista',noite:1,d:[mo('arco','0C',7,0,10,20,{c:'viva'}),mo('num','0D',0,1,7,8,{c:'neutro'}),mo('barra','turbo',0,10,7,5,{c:'azul'}),mo('barra','11',0,16,7,5,{c:'verde'}),mo('num','05',17,1,7,6,{c:'viva',...Q}),mo('num','0E',17,8,7,6,{c:'neutro'}),mo('graf','0D',17,15,7,8,{c:'amarelo'}),mo('num','42',8,20,8,3,{c:'viva',...B})],
   p:[mo('arco','0C',1,0,22,10,{c:'viva'}),mo('num','0D',0,10,12,4,{c:'neutro'}),mo('num','05',12,10,12,4,{c:'viva',...Q}),mo('barra','turbo',0,14,12,3),mo('barra','11',12,14,12,3,{c:'verde'}),mo('graf','0D',0,17,24,6,{c:'amarelo'})]},
+ // arranjo que o Samuel montou no Fox e escolheu como pronto. O deitado sai dele, na linha depois da viraDash
+ completo:{n:'Completo',noite:1,d:[],p:[mo('num','0D',0,0,12,4,{c:'neutro'}),mo('barra','0C',12,0,12,4,{c:'viva'}),mo('barra','04',0,4,12,4,{c:'viva'}),mo('barra','pedal',12,4,12,4,{c:'verde'}),mo('num','05',0,8,12,4,{c:'viva',...Q}),mo('num','cambio',12,8,12,4),mo('num','0E',0,12,12,4),mo('mistura','mist',12,12,12,4),mo('radar','ruas',0,16,12,8,{z:'auto'}),mo('coluna','52',12,16,6,7),mo('coluna','2F',18,16,6,7)]},
  kart:{n:'Kart',noite:1,d:[{...car(0,0,24,24),c3:'#ff7a1a'},mo('num','kn',0,0,3,4,{c:'neutro'}),mo('delta','kdl',3,0,5,4),mo('num','kvt',8,0,8,5,{c:'neutro'}),mo('num','krs',8,5,8,4,{c:'neutro'}),mo('num','kid',16,0,5,4,{c:'neutro'}),mo('arco','kv',0,4,8,15,{c:'viva'}),mo('arco','kg',16,4,8,15,{c:'viva'}),mo('num','kbe',0,19,7,4,{c:'violeta'}),mo('num','kul',17,19,7,4,{c:'neutro'}),mo('setor','kst',7,19,10,4)],
   p:[{...car(0,0,24,12),c3:'#ff7a1a'},mo('num','kn',0,0,5,3,{c:'neutro'}),mo('delta','kdl',5,0,14,3),mo('num','krs',7,3,10,3,{c:'neutro'}),mo('num','kvt',0,16,14,4,{c:'neutro'}),mo('num','kul',14,16,10,4,{c:'neutro'}),mo('arco','kv',0,9,12,7,{c:'viva'}),mo('arco','kg',12,9,12,7,{c:'viva'}),mo('setor','kst',0,20,14,3),mo('num','kbe',14,20,10,3,{c:'violeta'}),mo('num','kid',19,0,5,3,{c:'neutro'})]},
  moto:{n:'Moto',noite:1,d:[mo('arco','kv',7,0,10,16,{c:'viva',b:160}),mo('inclina','ki',0,1,7,13),mo('arco','kg',17,1,7,13,{c:'viva'}),mo('num','krs',0,14,7,5,{c:'neutro'}),mo('num','kte',7,17,10,6,{c:'neutro'}),mo('num','kdi',17,14,7,5,{c:'neutro'}),mo('num','kmx',0,19,7,5,{c:'violeta'}),mo('num','hora',17,19,7,5,{c:'neutro',n:0})],
@@ -473,14 +475,26 @@ function limpa(l){return(Array.isArray(l)?l:[]).slice(0,40).filter((w,i,l)=>w&&(
  if(w.t=='carro')return{...r,f:FORMA[w.f]?w.f:'',c3:/^#[0-9a-f]{6}$/i.test(w.c3)?w.c3:'#c8ccd2',cam:CAMERA[w.cam]?w.cam:'auto'};
  if(w.t=='mapa')return{...r,z:ZOOM[w.z]?w.z:'auto',o:ORI[w.o]?w.o:'carro',e:APA[w.e]?w.e:'escuro'};
  r.s=w.t=='radar'?'ruas':w.t=='delta'?'kdl':w.t=='setor'?'kst':w.t=='mistura'?'mist':w.t=='inclina'?'ki':w.s=='ruas'||w.s=='mist'?'0C':w.s;if(w.t=='radar')r.z=ZOOM[w.z]?w.z:'auto';r.c=w.c in CORES?w.c:'azul';r.n=w.n===0?0:1;for(const k of['a','b','ac','ab'])if(w[k]!=null&&w[k]!==''&&Number.isFinite(+w[k]))r[k]=+w[k];return r})}
-const D={q:'cockpit',l:{}};{const g=pega('dash',null);if(g&&typeof g.l=='object')for(const[i,x]of Object.entries(g.l||{}))if(x&&(PRONTOS[i]||/^m\d+$/.test(i)))D.l[i]={n:String(x.n||'Meu dash').slice(0,24),noite:x.noite?1:0,d:limpa(x.d),p:limpa(x.p)};
+PRONTOS.completo.d=viraDash(limpa(PRONTOS.completo.p),'d');
+const D={q:'cockpit',l:{}};{const g=pega('dash',null);if(g&&typeof g.l=='object')for(const[i,x]of Object.entries(g.l||{}))if(x&&(PRONTOS[i]||/^m\d+$/.test(i)))D.l[i]={n:String(x.n||'Meu dash').slice(0,24),noite:x.noite?1:0,d:limpa(x.d),p:limpa(x.p),...(x.m&&typeof x.m=='object'?{m:{...(x.m.d?{d:1}:{}),...(x.m.p?{p:1}:{})}}:{})};
  for(const i in PRONTOS)D.l[i]??=limpo(i);if(g&&D.l[g.q])D.q=g.q;
  // uma vez so: quem ja tinha o mapa passa para a direcao do carro em cima, igual ao mapinha
  if(g&&!(g.v>=2))for(const x of Object.values(D.l))for(const w of[...x.d,...x.p])if(w.t=='mapa')w.o='carro';
  // uma vez so: rotacao, velocidade, agua e bateria dos dashes prontos passam a mudar de cor
  if(g&&!(g.v>=3))for(const i in PRONTOS)for(const w of[...D.l[i].d,...D.l[i].p])if(w.t=='arco'&&(w.s=='0C'||w.s=='0D')||w.t=='num'&&(w.s=='05'||w.s=='42')&&w.c=='neutro')w.c='viva';if(g&&!(g.v>=4))D.l.kart=limpo('kart');
  // uma vez so: rotacao pelo som no dash do kart, se o lugar dela estiver livre
- if(g&&!(g.v>=5))for(const k of['d','p']){const l=D.l.kart[k],n=PRONTOS.kart[k].find(w=>w.s=='krs');if(!l.some(w=>w.s=='krs'||!fig(w)&&w.x<n.x+n.w&&n.x<w.x+w.w&&w.y<n.y+n.h&&n.y<w.y+w.h))l.push(copiaDe(n))}D.v=5}
+ if(g&&!(g.v>=5))for(const k of['d','p']){const l=D.l.kart[k],n=PRONTOS.kart[k].find(w=>w.s=='krs');if(!l.some(w=>w.s=='krs'||!fig(w)&&w.x<n.x+n.w&&n.x<w.x+w.w&&w.y<n.y+n.h&&n.y<w.y+w.h))l.push(copiaDe(n))}
+ // uma vez so: descobre qual lado de cada dash a pessoa ja mexeu. O que ainda e igual a um pronto, ou esta vazio, conta como nao mexido
+ if(g&&!(g.v>=6)){const j=l=>JSON.stringify(l),pr=Object.keys(PRONTOS).map(i=>limpo(i));for(const x of Object.values(D.l)){x.m={};for(const k of['d','p'])if(x[k].length&&!pr.some(q=>j(q[k])==j(x[k])))x.m[k]=1}}D.v=6}
+// a mesma informacao na outra posicao da tela: metade de cima vira a esquerda, a de baixo vira a direita, e o contrario. Cada mostrador fica quase com a mesma proporcao
+function viraDash(l,para){const cheio=w=>fig(w)&&w.w>19&&w.h>19,A=para=='d'?['y','h','x','w']:['x','w','y','h'],[a,la,b,lb]=A,m=l.filter(w=>!cheio(w));let c=12,me=1e9;
+ for(let k=8;k<=16;k++){const v=m.reduce((s,w)=>s+Math.max(0,Math.min(k-w[a],w[a]+w[la]-k)),0)*10+Math.abs(k-12);if(v<me){me=v;c=k}}
+ const lado1=w=>w[a]+w[la]/2<c,U=m.filter(lado1),V=m.filter(w=>!lado1(w)),f1=Math.max(c,...U.map(w=>w[a]+w[la])),i2=Math.min(c,...V.map(w=>w[a])),B=!U.length?0:!V.length?24:Math.round(24*f1/(f1+24-i2));
+ return limpa(l.map(w=>{if(cheio(w))return{...w,x:0,y:0,w:24,h:24};const u=lado1(w),i=u?0:i2,t=u?f1:24-i2,o=u?0:B,q=u?B:24-B,r=(v,n)=>Math.round(v*n/24),n={...w};
+  n[a]=Math.round((w[a]-i)*24/t);n[la]=Math.max(2,Math.round((w[a]+w[la]-i)*24/t)-n[a]);n[b]=o+r(w[b],q);n[lb]=Math.max(2,o+r(w[b]+w[lb],q)-n[b]);return n}))}
+// enquanto a pessoa nao mexer num lado, ele acompanha o que ela montou no outro
+const outroL=q=>q=='d'?'p':'d',mexi=()=>{const x=D.l[D.q];x.m={...x.m,[lado]:1}};
+function acompanha(){const x=D.l[D.q],o=outroL(lado);if(!x.m?.[lado]&&x.m?.[o]&&!edita)x[lado]=viraDash(x[o],lado)}
 function limpo(i){const x=copiaDe(PRONTOS[i]);return{...x,d:limpa(x.d),p:limpa(x.p)}}
 // o kart tem o dash dele; ao voltar para o carro, volta o que estava antes
 function dashDoVeiculo(){const k=modoFixo();if(k&&D.q!=k&&!/^m\d/.test(D.q)){if(!FIXO.includes(D.q))D.qc=D.q;D.q=k}else if(!k&&FIXO.includes(D.q))D.q=D.l[D.qc]?D.qc:'cockpit'}
@@ -491,8 +505,8 @@ const formaCarro=()=>({asx:'suv',nivus:'suv',cherokee:'suv',pajero:'suv',p2008:'
 const listaDash=()=>[...new Set(atual().flatMap(w=>w.t=='carro'?['0D']:w.t=='mapa'?[]:deps(w.s)))].filter(p=>sup.includes(p));
 // com a janela de ajuste aberta, o teclado encolhe a tela: nao e o celular que deitou
 const ladoJa=()=>$('edw').open?lado:pe()?'p':'d';
-function montaDash(){lado=ladoJa();const d=D.l[D.q];caixa.classList.toggle('noite',!!d.noite);caixa.classList.toggle('ed',edita);
- $('dqual').innerHTML=Object.entries(D.l).filter(([i])=>/^m\d/.test(i)||(FIXO.includes(i)?i==modoFixo():!semOBD())).map(([i,x])=>`<option value="${i}">${esc(x.n)}</option>`).join('')+'<option value="+">+ Novo dash</option>';$('dqual').value=D.q;$('dqual').disabled=edita;$('db').classList.toggle('ed',edita);$('painel').classList.toggle('ed',edita);document.body.classList.toggle('edt',edita);
+function montaDash(){lado=ladoJa();acompanha();const d=D.l[D.q];caixa.classList.toggle('noite',!!d.noite);caixa.classList.toggle('ed',edita);
+ $('dqual').innerHTML=Object.entries(D.l).filter(([i])=>/^m\d/.test(i)||(FIXO.includes(i)?i==modoFixo():!semOBD())).map(([i,x])=>`<option value="${i}">${esc(x.n)}</option>`).join('')+'<option value="+">+ Criar o meu</option>';$('dqual').value=D.q;$('dqual').disabled=edita;$('db').classList.toggle('ed',edita);$('painel').classList.toggle('ed',edita);document.body.classList.toggle('edt',edita);
  for(const v of vis)if(!fig(v.w))v.e.remove();
  const l=atual();if(selW&&!l.includes(selW))selW=null;vis=l.map(w=>{let e=w.t=='carro'?c3m:w.t=='mapa'?mpE:null;if(!e){e=document.createElement('div');e.className='w'+(w.t=='carro'?' car':w.t=='mapa'?' mapa':'');e.innerHTML=(w.t=='mapa'?'<div class="mi"></div>':'<canvas></canvas>')+'<i class="al"></i>'}if(w.t=='carro')c3m=e;else if(w.t=='mapa')mpE=e;else caixa.insertBefore(e,$('dvz'));e.tabIndex=edita?0:-1;const v={w,e,c:e.firstChild,m:null,k:''};poeW(v);return v});
  // carro e mapa ficam sempre atras, senao pegam todos os toques
@@ -515,7 +529,7 @@ async function poeCarro(w){const o={forma:w.f||formaCarro(),cor:w.c3,modo:w.cam}
  const n=++c3n;c3={k};try{const m=await import('./carro3d.js');if(n!=c3n||!c3m)return;c3=m.cria(c3m.firstChild,o);c3.k=k;const a=atual().find(x=>x.t=='carro');if(a)poeCarro(a)}catch(e){if(n==c3n)c3={k:'erro'};msg('O carro 3D não abriu neste aparelho. O resto do dash funciona.')}}
 $('dqual').onchange=()=>{const v=$('dqual').value;if(v=='+'){$('dqual').value=D.q;$('nvn').value='';$('nvb').innerHTML='<option value="">Vazio</option>'+Object.entries(D.l).map(([i,x])=>`<option value="${i}">Cópia de ${esc(x.n)}</option>`).join('');$('nvb').value=D.q;$('nvd').showModal();return}D.q=v;desfaz=[];selW=null;salvaDash();montaDash();polling()};
 $('nvc').onclick=()=>$('nvd').close();$('nvo').onclick=()=>{let i=1;while(D.l['m'+i])i++;const b=D.l[$('nvb').value];D.l['m'+i]={...(b?copiaDe(b):{noite:1,d:[],p:[]}),n:$('nvn').value.trim()||'Meu dash '+i};D.q='m'+i;$('nvd').close();desfaz=[];edita=true;salvaDash();montaDash();polling()};
-const guardaPasso=()=>{desfaz.push(JSON.stringify(atual()));if(desfaz.length>40)desfaz.shift();$('ddes').disabled=false};
+const guardaPasso=()=>{mexi();desfaz.push(JSON.stringify(atual()));if(desfaz.length>40)desfaz.shift();$('ddes').disabled=false};
 function mudou(){salvaDash();montaDash();polling()}
 $('ded').onclick=()=>{edita=!edita;selW=null;desfaz=[];montaDash();if(edita)msg('Arraste para mover. Puxe o canto laranja para mudar o tamanho. Toque de novo para escolher a informação.')};
 $('ddes').onclick=()=>{const u=desfaz.pop();if(u){D.l[D.q][lado]=limpa(JSON.parse(u));selW=null;mudou()}};
@@ -554,7 +568,7 @@ caixa.addEventListener('pointermove',e=>{if(!arr)return;const dx=e.clientX-arr.x
  if(arr.tam){w.w=Math.max(2,Math.min(24-w.x,o.w+gx));w.h=Math.max(2,Math.min(24-w.y,o.h+gy))}else{w.x=Math.max(0,Math.min(24-w.w,o.x+gx));w.y=Math.max(0,Math.min(24-w.h,o.y+gy))}poeW(arr.v);arr.v.W=arr.v.e.clientWidth;arr.v.H=arr.v.e.clientHeight;arr.v.k=''});
 // a janela so abre no fim do toque. Antes, abria ao soltar o dedo e o mesmo toque acertava o que estivesse embaixo dele na janela
 let abreT=0;const abreJa=()=>{clearTimeout(abreT);abreT=0;if(edita&&selW&&!$('edw').open)abreW()};caixa.addEventListener('click',()=>{if(abreT)abreJa()});
-const solta=e=>{clearTimeout(seg0);const a=arr;arr=null;if(!a||!edita||!a.v)return;if(a.foi){if(JSON.stringify(atual())!=a.antes){desfaz.push(a.antes);$('ddes').disabled=false}salvaDash()}else if(a.ja&&e.type=='pointerup'){clearTimeout(abreT);abreT=setTimeout(abreJa,350)}};
+const solta=e=>{clearTimeout(seg0);const a=arr;arr=null;if(!a||!edita||!a.v)return;if(a.foi){if(JSON.stringify(atual())!=a.antes){mexi();desfaz.push(a.antes);$('ddes').disabled=false}salvaDash()}else if(a.ja&&e.type=='pointerup'){clearTimeout(abreT);abreT=setTimeout(abreJa,350)}};
 caixa.addEventListener('pointerup',solta);caixa.addEventListener('pointercancel',solta);caixa.addEventListener('contextmenu',e=>e.preventDefault());
 caixa.addEventListener('keydown',e=>{if(!edita)return;const v=vis.find(x=>x.e==e.target);if(!v)return;const w=v.w,k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];selW=w;vis.forEach(poeW);
  if(e.key=='Enter'){e.preventDefault();abreW()}else if(k){e.preventDefault();guardaPasso();if(e.shiftKey){w.w=Math.max(2,Math.min(24-w.x,w.w+k[0]));w.h=Math.max(2,Math.min(24-w.y,w.h+k[1]))}else{w.x=Math.max(0,Math.min(24-w.w,w.x+k[0]));w.y=Math.max(0,Math.min(24-w.h,w.y+k[1]))}poeW(v);medeDash();salvaDash()}});

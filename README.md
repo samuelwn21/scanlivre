@@ -27,7 +27,7 @@ Ele abre em modo demonstração, com um carro simulado. Dá para conhecer tudo s
 |---|---|---|
 | MUT-II (Mitsubishi) | 7, com o 1 no terra | Funcionou na Pajero, com o circuito de transistores |
 | ISO 9141-2 e KWP2000 | 7 | Passou no simulador, falta testar em carro |
-| CAN 11 e 29 bits, 250k e 500k | 6 e 14 | Na placa, passou no simulador e falta testar em carro. Com leitor ELM327, funcionou em CAN de 11 bits |
+| CAN 11 e 29 bits, 250k e 500k | 6 e 14; outros pinos pelo seletor da placa (ex.: 3 e 8 no Peugeot 3008), ainda sem teste em carro | Na placa, passou no simulador e falta testar em carro. Com leitor ELM327, funcionou em CAN de 11 bits |
 | J1850 VPW (Chrysler e GM antigos) | 2 | Passou no simulador, falta montar e testar |
 
 O Bluetooth da placa conectou no aplicativo pelo Chrome do computador, ainda sem ler um carro. **É um projeto em desenvolvimento.**
