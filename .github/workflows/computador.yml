@@ -1,9 +1,8 @@
 # Monta o aplicativo de teste para Windows, abre ele em demonstracao e confere a ligacao com o Claude.
 # As acoes ficam presas a um codigo exato, para ninguem trocar o conteudo por baixo.
 name: Aplicativo de computador
+# parado a pedido do Samuel em 30/12/2026: por enquanto so o Android e atualizado. Para montar, rodar na mao
 on:
-  push:
-    branches: [android]
   workflow_dispatch:
 permissions: {}
 jobs:
