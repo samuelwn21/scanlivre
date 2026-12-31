@@ -85,6 +85,7 @@ public class GravaService extends Service implements SensorEventListener, Locati
             o.put("mov", mov.toString());
             o.put("som", Base64.encodeToString(som.toByteArray(), Base64.NO_WRAP));
             o.put("somT", somT);
+            o.put("somG", Microfone.ganho);
             o.put("audio", Base64.encodeToString(audio.toByteArray(), Base64.NO_WRAP));
             o.put("cheio", cheio);
             zera();
