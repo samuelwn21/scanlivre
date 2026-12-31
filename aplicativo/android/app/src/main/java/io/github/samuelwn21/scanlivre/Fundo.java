@@ -99,7 +99,6 @@ public class Fundo extends Plugin {
                             if (!v.vivo) return;
                             JSObject j = new JSObject();
                             j.put("d", Base64.encodeToString(o, Base64.NO_WRAP));
-                            j.put("g", Microfone.ganho);
                             notifyListeners("aovivo", j);
                         }
 

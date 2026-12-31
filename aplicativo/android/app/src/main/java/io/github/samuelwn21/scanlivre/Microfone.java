@@ -19,9 +19,6 @@ final class Microfone {
         void mudo(boolean m);
     }
 
-    /** UNPROCESSED entrega o mesmo som uns 18 dB mais baixo que os outros (regra do Android). Isto iguala, para medir o silencio. */
-    static volatile int ganho = 1;
-
     private Microfone() {}
 
     /** Fica lendo enquanto vivo disser que sim. Lanca RuntimeException se o microfone nao abrir ou parar. */
@@ -37,7 +34,6 @@ final class Microfone {
                 AudioRecord c = new AudioRecord(x, fa, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, fa * 2));
                 if (c.getState() == AudioRecord.STATE_INITIALIZED) {
                     r = c;
-                    ganho = x == MediaRecorder.AudioSource.UNPROCESSED ? 8 : 1;
                     break;
                 }
                 c.release();
