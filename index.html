@@ -25,7 +25,7 @@ button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius
 .arqb{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;margin-top:8px}.arqb button{min-height:48px;width:100%;margin:0}.arqb .tudo{grid-column:1/-1}
 button{box-shadow:0 2px 0 var(--line)}button:active{transform:translateY(2px);box-shadow:none}button.pri{background:linear-gradient(#ff8340,#ff5208);border-color:#e04400;color:#111214;font-weight:600;box-shadow:inset 0 1px #ffffff70,0 3px 0 #b83800}button.pri:active{box-shadow:inset 0 1px #ffffff70}
 main>section>style+h2,#lgp>h2,#pth>h2,#ranking>h2{padding-left:14px;position:relative}main>section>style+h2::before,#lgp>h2::before,#pth>h2::before,#ranking>h2::before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:5px;border-radius:3px;background:var(--tom)}
-body:not(.semobd)[data-tela=pista] #carb,body[data-tela=pista] #est,body[data-tela=pista] #denovo,body.semobd #denovo,body.semobd #dgr,body[data-tela=roteiro] #est,body[data-tela=arrancada] #est,body.kart #ini .car,body.moto #ini :is([data-ir=kart],[data-ir=ranking],[data-ir=falhas],[data-ir=sensores],[data-ir=analise],[data-ir=track],[data-ir=trajeto],[data-ir=rally]),body[data-tela=desafio] #est,body.semobd[data-tela=pista] #ligar{display:none}#ini [data-ir=ranking]{grid-column:1/-1}body.kart #ini [data-ir=kart]{grid-column:1/-1}body.kart #ini [data-ir=ranking]{grid-column:auto;height:120px}body.kart #ini [data-ir=kart]{height:260px}body.kart #ini [data-ir=painel]{height:120px}body.moto #ini [data-ir=moto]{grid-column:1/-1;height:230px}
+body[data-tela=pista] #escuta,body.semobd #escuta,body:not(.semobd)[data-tela=pista] #carb,body[data-tela=pista] #est,body[data-tela=pista] #denovo,body.semobd #denovo,body.semobd #dgr,body[data-tela=roteiro] #est,body[data-tela=arrancada] #est,body.kart #ini .car,body.moto #ini :is([data-ir=kart],[data-ir=ranking],[data-ir=falhas],[data-ir=sensores],[data-ir=analise],[data-ir=track],[data-ir=trajeto],[data-ir=rally]),body[data-tela=desafio] #est,body.semobd[data-tela=pista] #ligar{display:none}#ini [data-ir=ranking]{grid-column:1/-1}body.kart #ini [data-ir=kart]{grid-column:1/-1}body.kart #ini [data-ir=ranking]{grid-column:auto;height:120px}body.kart #ini [data-ir=kart]{height:260px}body.kart #ini [data-ir=painel]{height:120px}body.moto #ini [data-ir=moto]{grid-column:1/-1;height:230px}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 select{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:0 10px;font-size:16px;max-width:100%}
@@ -50,7 +50,7 @@ header button:not(.pri){background:#24262a;border-color:#3b3e44;color:#fff;box-s
  <h1>ScanLivre</h1>
  <select id="carro" aria-label="Carro" hidden></select><button id="carb" aria-label="Carro escolhido. Toque para trocar"></button>
  <button id="ligar" class="pri">Conectar</button>
- <p id="est" role="status"></p><button id="denovo" hidden style="order:5">Procurar o carro de novo</button>
+ <p id="est" role="status"></p><button id="denovo" hidden style="order:5">Procurar o carro de novo</button><button id="escuta" hidden style="order:5">Escutar a rede (só ouve)</button>
 </div></header>
 <dialog id="ecd" aria-labelledby="ect"><h3 id="ect" tabindex="-1" style="outline:none"></h3><p id="ecp" class="dim" style="margin-top:6px" hidden></p><input type="search" id="ecq" placeholder="Marca, modelo ou ano" aria-label="Buscar o carro" autocomplete="off"><div id="ecl"></div><button id="ecx">Fechar</button></dialog>
 <main>
