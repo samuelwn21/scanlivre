@@ -71,21 +71,23 @@ function criaElm(manda,sai,anota=()=>{},nat=null){
    if(falhou[h]==1)try{const r=await cmd('0100',3000);anota(tx+' 0100 (controle) -> '+r.replace(/[\r\n]+/g,' ').trim());
     // com o endereco de uma central so, duas respostas querem dizer que a pergunta saiu para todas
     if(!lg&&msgs(r).filter(a=>a[0]==0x41&&a[1]==0).length>1){surdo=true;anota('este leitor diz OK, mas nao troca de central')}}catch(e){cab='indo';anota(tx+' 0100 (controle) -> sem resposta')}}sai(nao?'@X nao '+hex(nao[2]||0):surdo?'@X surdo':'@X mudo')}
- // escuta a rede CAN sem perguntar nada: para moto ou carro que nao responde ao OBD2. Modo silencioso (ATCSM1): o leitor nem confirma o que ouve
+ // escuta a rede CAN sem perguntar nada: para moto ou carro que nao responde ao OBD2. Modo silencioso (ATCSM1): o leitor nem confirma o que ouve.
+ // Leitor sem esse modo so escuta se a pessoa aceitar (@O sim): so em 500k, e para no primeiro erro
  const monitora=ms=>{const p=fila.then(async()=>{if(fim)throw Error('fechado');const ouve=ms=>new Promise(ok=>{const to=setTimeout(()=>{esp=null;ok(null)},ms);esp=t=>{clearTimeout(to);esp=null;ok(t)}});buf='';ouvindo=true;try{const r=ouve(ms);await manda('ATMA\r');let t=await r;if(t==null){const q=ouve(1500);await manda('\r');t=await q??buf}return t}finally{ouvindo=false;buf=''}});fila=p.catch(()=>{});return p};
- async function escuta(){const eu=vez,poe=async(c,ms)=>{let r='';try{r=(await cmd(c,ms)).replace(/[\r\n]+/g,' ').trim()}catch(e){r='sem resposta'}sai('@O # '+c+' -> '+r);return r};cab=false;pr='';sup=new Set();
+ async function escuta(arg){const eu=vez,poe=async(c,ms)=>{let r='';try{r=(await cmd(c,ms)).replace(/[\r\n]+/g,' ').trim()}catch(e){r='sem resposta'}sai('@O # '+c+' -> '+r);return r};cab=false;pr='';sup=new Set();
   await poe('ATZ',4000);for(const c of['ATE0','ATL0','ATI','ATS1','ATH1'])await poe(c);
-  if(!/OK/i.test(await poe('ATCSM1'))){sai('@O fim sem-silencio');return}
+  const sil=/OK/i.test(await poe('ATCSM1'));if(!sil&&arg!='sim'){sai('@O fim sem-silencio');return}
+  if(!sil)sai('@O # sem modo silencioso, aceito pela pessoa: so 500k');
   let n=0;const t0=Date.now();
-  for(const p of['6','8']){await poe('ATSP'+p);await poe('ATCAF0');const ini=Date.now();let ate=ini+15000,falha=0;
-   while(Date.now()<ate&&n<20000&&eu==vez&&!fim){let t;try{t=await monitora(Math.min(3000,Math.max(500,ate-Date.now())))}catch(e){break}
+  for(const p of sil?['6','8']:['6']){await poe('ATSP'+p);await poe('ATCAF0');const ini=Date.now();let ate=ini+15000,falha=0;
+   while(Date.now()<ate&&n<20000&&eu==vez&&!fim){let t;try{t=await monitora(Math.min(sil?3000:1000,Math.max(500,ate-Date.now())))}catch(e){break}
     const s=((Date.now()-t0)/1000).toFixed(1);let v=0;for(const l of t.split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean)){if(/^([0-9A-F]{3}|[0-9A-F]{2}( [0-9A-F]{2}){3})( [0-9A-F]{2}){1,8}$/i.test(l)){v++;if(++n<=20000)sai('@O '+s+' '+l)}else if(l!='STOPPED')sai('@O # '+s+' '+l)}
-    if(v)ate=ini+60000;else if(/ERROR|\?/.test(t)&&++falha>3)break}
+    if(!sil&&/ERROR/.test(t))break;if(v)ate=ini+60000;else if(/ERROR|\?/.test(t)&&++falha>3)break}
    if(n)break}
   await poe('ATPC',1500);sai('@O fim '+n)}
  async function faz(t){const c=t[1],a=t.slice(2).trim();if(t[0]!='@'){sai('Este leitor comum não faz o modo Mitsubishi. Use a placa ScanLivre.');sai('@E este leitor nao faz o modo Mitsubishi');return}
   if(!'CQSO'.includes(c)&&!sup.size){sai('@E conecte primeiro');return}
-  if(c=='O')await escuta();else if(c=='C')await conecta(a);else if(c=='L')vivo(a.split(',').map(x=>x.trim().toUpperCase()));else if(c=='F')await falhas();else if(c=='A')await apaga(a);else if(c=='I')await chassi();else if(c=='X')await extra(a);else if(c=='S')sai('@S');else if(c=='Q'){try{await cmd('ATPC',1500)}catch(e){}sai('@Q')}else sai('@E este leitor nao faz o modo Mitsubishi')}
+  if(c=='O')await escuta(a);else if(c=='C')await conecta(a);else if(c=='L')vivo(a.split(',').map(x=>x.trim().toUpperCase()));else if(c=='F')await falhas();else if(c=='A')await apaga(a);else if(c=='I')await chassi();else if(c=='X')await extra(a);else if(c=='S')sai('@S');else if(c=='Q'){try{await cmd('ATPC',1500)}catch(e){}sai('@Q')}else sai('@E este leitor nao faz o modo Mitsubishi')}
  return{chegou,envia(t){t=t.trim();if(!t)return;vez++;acorda?.();ordem=ordem.then(()=>faz(t)).catch(()=>{})},fecha(){fim=true;vez++;acorda?.();esp=null}}}
 // escolhe os canais de um leitor de baixa energia: cada marca usa um servico
 const ELM_SERVICOS=['0000fff0-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455'];

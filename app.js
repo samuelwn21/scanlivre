@@ -389,9 +389,11 @@ $('ligar').onclick=()=>{if(semOBD()){vai('pista');PST?.abre(modoFixo());return}i
 let mlig=false,mviv=false;$('denovo').onclick=()=>{tent=0;religa()};
 // escuta da rede, so com leitor ELM327: grava o que passa no CAN, sem perguntar nada, e entrega um texto para compartilhar
 const ehElm=()=>via==elm||via==spp||via==esr;let escutando=false;
-$('escuta').onclick=async()=>{const eu=via;if(escutando||!ehElm())return;if(!confirm('Veículo parado, em ponto morto. Ligue o motor e, enquanto escuta, acelere de leve. Leva até um minuto e meio. Começar?'))return;escutando=true;$('escuta').disabled=true;
+$('escuta').onclick=async()=>{const eu=via;if(escutando||!ehElm())return;if(!confirm('Veículo parado, em ponto morto, chave ligada. Leva até um minuto e meio. Começar?'))return;escutando=true;$('escuta').disabled=true;
  try{clearTimeout(tTent);estado('Preparando a escuta. Espere.');while(ocupado){await new Promise(r=>setTimeout(r,500));clearTimeout(tTent)}if(via!=eu)return;
-  await tarefa(async()=>{estado('<b>Escutando a rede.</b> Acelere de leve.');const L=await pede('@O',l=>l.startsWith('@O fim'),150000),f=L.at(-1).slice(7),n=+f||0,ids=new Set(L.filter(l=>/^@O \d/.test(l)).map(l=>l.split(' ')[2]));
+  await tarefa(async()=>{const ouve=t=>pede(t,l=>l.startsWith('@O fim'),150000);estado('<b>Escutando a rede.</b> Com o motor ligado, acelere de leve.');let L=await ouve('@O');
+   if(L.at(-1).endsWith('sem-silencio')&&confirm('Este leitor não tem o modo só de escuta. Ele não faz perguntas, mas confirma o que recebe, e numa velocidade errada pode atrapalhar a rede. Na primeira vez, deixe o MOTOR DESLIGADO. Se o painel mostrar algum aviso, desligue a chave. Se ouvir mensagens e o painel estiver normal, repita com o motor ligado. Escutar assim mesmo?')){estado('<b>Escutando a rede</b> em 500k.');L=await ouve('@O sim')}
+   const f=L.at(-1).slice(7),n=+f||0,ids=new Set(L.filter(l=>/^@O \d/.test(l)).map(l=>l.split(' ')[2]));
    estado(f=='sem-silencio'?'Este leitor não aceita o modo só de escuta, então não escutei.':n?`<b>Ouvi ${n} mensagens</b> de ${ids.size} endereços. Compartilhe o arquivo.`:'Não ouvi nada na rede. Compartilhe o arquivo mesmo assim.');
    baixaTexto('ScanLivre escuta '+new Date().toLocaleString('sv').slice(0,16).replace(':','h'),['ScanLivre, escuta da rede CAN',new Date().toLocaleString('pt-BR'),...L.map(l=>l.slice(3))].join('\n'))})}
  finally{escutando=false;$('escuta').disabled=false}};
